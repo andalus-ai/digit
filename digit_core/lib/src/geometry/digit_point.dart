@@ -28,3 +28,5 @@ final class DigitPoint {
   @override
   String toString() => 'LayoutPoint($x, $y)';
 }
+/// Backward-compatible name retained for existing consumers.
+typedef LayoutPoint = DigitPoint;
