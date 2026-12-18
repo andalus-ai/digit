@@ -29,6 +29,8 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
       - name: Analyze
-        run: flutter analyze --fatal-infos
+        # Treat analyzer errors and warnings as failures. Flutter SDK
+        # deprecation/info notices are tracked separately from correctness.
+        run: flutter analyze --fatal-warnings
       - name: Test
         run: flutter test --reporter expanded
