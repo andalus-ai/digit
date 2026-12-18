@@ -24,6 +24,10 @@ void main() {
             'parentId': 'zone-01',
             'status': 'occupied',
             'locked': true,
+            'visible': false,
+            'domainEntityId': 'warehouse-rack-entity-01',
+            'groupId': 'rack-row-a',
+            'kindVersion': 2,
             'properties': {
               'capacity': 24,
               'extension': {'aisle': 'A'},
@@ -44,6 +48,10 @@ void main() {
       expect(node.geometry.height, 1.2);
       expect(node.transform.rotationDegrees, 90);
       expect(node.isLocked, isTrue);
+      expect(node.isVisible, isFalse);
+      expect(node.domainEntityId, 'warehouse-rack-entity-01');
+      expect(node.groupId, 'rack-row-a');
+      expect(node.kindVersion, 2);
       expect(node.properties['capacity'], 24);
 
       final encoded = DigitStudioDocumentAdapter.encode(snapshot);
@@ -54,6 +62,10 @@ void main() {
       expect(encoded['futureRootField'], {'vendor': 'extension-x'});
       expect(element['parentId'], 'zone-01');
       expect(element['status'], 'occupied');
+      expect(element['visible'], isFalse);
+      expect(element['domainEntityId'], 'warehouse-rack-entity-01');
+      expect(element['groupId'], 'rack-row-a');
+      expect(element['kindVersion'], 2);
       expect(element['futureElementField'], ['kept', 42]);
       expect(element['properties'], {
         'capacity': 24,
