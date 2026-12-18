@@ -1,5 +1,5 @@
-name: alhambra_digit_archive
-description: ZIP archive adapter for portable Alhambra layout packages.
+name: alhambra_layout_archive
+description: ZIP archive adapter for portable Digit layout packages.
 version: 0.1.0
 publish_to: none
 
@@ -7,7 +7,7 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
-  alhambra_digit_core:
+  alhambra_layout_core:
     path: ../digit_core
   archive: ^4.7.1
 
