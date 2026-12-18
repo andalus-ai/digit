@@ -83,7 +83,7 @@ The previous implementation is a source of proven capabilities and compatibility
 - Do not bulk-copy the duplicated legacy layout-builder trees.
 - Do not claim a migration is complete until source and target tests and consumer integration are verified.
 
-The first source baseline is documented in [D1 — source and migration inventory](../migration/D1-SOURCE-INVENTORY.md). D1 identifies package and manifest risks, but does not establish a passing build or complete consumer graph. Treat its unresolved gates as prerequisites to source extraction.
+The first source baseline is documented in [D1 — source and migration inventory](../migration/source-inventory-d1.md). D1 identifies package and manifest risks, but does not establish a passing build or complete consumer graph. Treat its unresolved gates as prerequisites to source extraction.
 
 ## 11. Quality attributes
 
