@@ -47,7 +47,7 @@ class DigitShapeDefinition {
     this.description,
   }) : commands = List.unmodifiable(commands);
 
-  final LayoutAssetReference reference;
+  final DigitAssetVersionReference reference;
   final String displayName;
   final String? description;
   final List<DigitPathCommand> commands;
@@ -80,7 +80,7 @@ class DigitShapePart {
   /// Stable identity within the owning composite. Null is accepted only for
   /// pre-M35 in-memory/legacy definitions until normalized or encoded.
   final String? partId;
-  final LayoutAssetReference shape;
+  final DigitAssetVersionReference shape;
   final double left, top, width, height;
   final double rotationDegrees;
 
@@ -106,7 +106,7 @@ class DigitCompositeShapeDefinition {
     this.description,
   }) : parts = List.unmodifiable(parts);
 
-  final LayoutAssetReference reference;
+  final DigitAssetVersionReference reference;
   final String displayName;
   final String? description;
   final List<DigitShapePart> parts;
