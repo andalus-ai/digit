@@ -1,6 +1,6 @@
 /// A two-dimensional point in logical layout units.
 final class DigitPoint {
-  const LayoutPoint(this.x, this.y);
+  const DigitPoint(this.x, this.y);
 
   final double x;
   final double y;
