@@ -1,5 +1,5 @@
-import 'layout_point.dart';
-import 'layout_size.dart';
+import 'digit_point.dart';
+import 'digit_size.dart';
 
 /// An axis-aligned rectangle in logical layout units.
 final class DigitRect {
