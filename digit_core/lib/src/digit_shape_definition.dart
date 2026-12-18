@@ -1,4 +1,4 @@
-import 'layout_asset_metadata.dart';
+import 'digit_asset_metadata.dart';
 
 /// Geometry-neutral vector path commands in a normalized 0..1 coordinate space.
 enum DigitPathOperation { moveTo, lineTo, quadraticTo, cubicTo, close }
