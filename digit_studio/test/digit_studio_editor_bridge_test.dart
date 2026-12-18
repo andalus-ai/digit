@@ -32,6 +32,49 @@ void main() {
       expect(snapshot.document.nodes.single.geometry.left, 5);
     });
 
+    test('lossless JSON entry point retains unknown fields through edits', () {
+      final snapshot = DigitStudioEditorBridge.openJson({
+        'id': 'factory-a',
+        'name': 'Factory A',
+        'domainType': 'factory',
+        'canvasSize': {'width': 100, 'depth': 60},
+        'gridSize': 0.5,
+        'updatedAt': '2026-12-18T10:00:00.000Z',
+        'futureRootField': {'vendor': 'extension-x'},
+        'elements': [
+          {
+            'id': 'machine-01',
+            'typeId': 'factory.machine',
+            'label': 'Machine 01',
+            'position': {'x': 5, 'y': 8},
+            'size': {'width': 4, 'depth': 3},
+            'futureElementField': 'preserve-element',
+          },
+        ],
+      });
+      final changed = snapshot.document.transformNodes({
+        'machine-01': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(
+            left: 15,
+            top: 18,
+            width: 4,
+            height: 3,
+          ),
+        ),
+      });
+
+      final result = DigitStudioEditorBridge.applyChange(
+        snapshot: snapshot,
+        document: changed,
+      );
+      final json = DigitStudioDocumentAdapter.encode(result.snapshot);
+      final element = (json['elements'] as List).single as Map;
+
+      expect(json['futureRootField'], {'vendor': 'extension-x'});
+      expect(element['futureElementField'], 'preserve-element');
+      expect((element['position'] as Map)['x'], 15);
+    });
+
     test('applies Core geometry edits without losing modeled Studio data', () {
       final schema = LayoutSchema.fromJson({
         'id': 'parking-a',
