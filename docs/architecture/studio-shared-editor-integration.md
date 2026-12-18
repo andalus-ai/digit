@@ -21,14 +21,17 @@ This document defines the migration boundary; it does not claim that Studio has 
 - `StudioScreen` currently creates and renders `LayoutCanvas` in a fixed `Row` with optional palette, inspector and operation panel.
 - `StudioController` owns selection, history, snapping, element mutations, generators, JSON import/export and repository persistence.
 - `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation and extension gesture capture.
+- The current `LayoutEditorCanvas` is not yet a controlled-history component: it creates a private `LayoutDocumentHistory`, commits gestures/arrange operations into it, and exposes its own undo/redo toolbar actions. Its document and selection callbacks do not let Studio own that history today. This is a concrete integration blocker, not merely a host wiring task.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 - Existing adapter tests cover metadata/unknown-field round trips, geometry edits with sidecar retention, and empty layouts. Expand them before switching the production screen.
 
 ## Migration sequence
 
-### D2d.1 — Define a host-facing editor session
+### D2d.1 — Establish controlled editor ownership, then define the host session
 
-Create a Studio-owned session/controller adapter that holds the paired `DigitStudioDocument` snapshot, selection/session state and command dispatch. It must not copy Core nodes into a second mutable model. Keep repository persistence and legacy JSON import/export in Studio.
+Before Studio can provide one authoritative history, refactor `LayoutEditorCanvas` so history ownership is explicit. Add a controlled integration mode (or a lower-level canvas API) where the host supplies the current document and receives completed immutable commands/updates, while the editor does not create a competing `LayoutDocumentHistory` or expose independent undo/redo actions. Preserve the existing self-managed mode as a compatibility default until consumers migrate.
+
+Then create a Studio-owned session/controller adapter that holds the paired `DigitStudioDocument` snapshot, selection/session state and command dispatch. It must not copy Core nodes into a second mutable model. Keep repository persistence and legacy JSON import/export in Studio.
 
 Required invariants:
 - The Core document ID remains stable across edits.
@@ -62,12 +65,13 @@ Required invariants:
 
 ### D2d.4 — Rollout and removal criteria
 
-1. Add widget tests for compact, medium and wide composition.
-2. Add interaction tests for add, select, multi-select, move, resize, rotate, delete, duplicate, undo/redo and save/load.
-3. Add round-trip fixtures for root metadata, hierarchy, statuses, unknown fields, visibility/locking, properties and stable IDs.
-4. Run Studio and Core CI with formatter, analyzer and tests green.
-5. Compare old and new editor behavior on representative Restaurant, Warehouse, Factory and Parking fixtures.
-6. Only then switch the default Studio screen to the shared editor. Retain the old canvas as a compatibility fallback until migration evidence supports removal in a separate PR.
+1. Add tests proving controlled mode has no private history/undo path and emits exactly one completed command per edit.
+2. Add widget tests for compact, medium and wide composition.
+3. Add interaction tests for add, select, multi-select, move, resize, rotate, delete, duplicate, undo/redo and save/load.
+4. Add round-trip fixtures for root metadata, hierarchy, statuses, unknown fields, visibility/locking, properties and stable IDs.
+5. Run Studio and Core CI with formatter, analyzer and tests green.
+6. Compare old and new editor behavior on representative Restaurant, Warehouse, Factory and Parking fixtures.
+7. Only then switch the default Studio screen to the shared editor. Retain the old canvas as a compatibility fallback until migration evidence supports removal in a separate PR.
 
 ## Explicit non-goals
 
