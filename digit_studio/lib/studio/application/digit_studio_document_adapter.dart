@@ -93,7 +93,7 @@ abstract final class DigitStudioDocumentAdapter {
           width: element.size.width,
           height: element.size.depth,
         ).validated(),
-        transform: LayoutTransform(
+        transform: DigitTransform(
           rotationDegrees: rotation is num ? rotation.toDouble() : element.rotationDeg,
         ).validated(),
         isLocked: element.locked,
