@@ -1,6 +1,6 @@
 import 'dart:ui' show Canvas, Rect;
 
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 /// Paints one extension-owned component in document world coordinates.
 ///
