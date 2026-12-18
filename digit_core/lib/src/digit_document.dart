@@ -11,7 +11,7 @@ import 'layout_transform.dart';
 /// reference to a domain-owned entity and is never generated or changed by
 /// duplicate/move/resize operations.
 final class DigitNode {
-  LayoutNode({
+  DigitNode({
     required this.id,
     required this.kind,
     required this.geometry,
@@ -183,7 +183,7 @@ final class DigitNode {
 
 /// Optional atomic transform patch for one node in [LayoutDocument.transformNodes].
 final class DigitNodeTransformPatch {
-  const LayoutNodeTransformPatch({this.geometry, this.transform})
+  const DigitNodeTransformPatch({this.geometry, this.transform})
       : assert(geometry != null || transform != null);
 
   final LayoutRect? geometry;
@@ -195,7 +195,7 @@ final class DigitNodeTransformPatch {
 /// This is an in-memory editing contract, not a persistence schema. Hosts own
 /// serialization, authorization, concurrency and durable revision checks.
 final class DigitDocument {
-  LayoutDocument({
+  DigitDocument({
     required this.id,
     required Iterable<LayoutNode> nodes,
     this.revision = 0,
@@ -466,7 +466,7 @@ final class DigitDocument {
 /// audit log, cross-device history, or collaborative conflict-resolution
 /// protocol.
 final class DigitDocumentHistory {
-  LayoutDocumentHistory(LayoutDocument initial) : _current = initial;
+  DigitDocumentHistory(DigitDocument initial) : _current = initial;
 
   LayoutDocument _current;
   final List<LayoutDocument> _undo = [];
@@ -564,3 +564,9 @@ Map<String, Object?> _copyJsonMap(Map<String, Object?> source) =>
 
 double _minDouble(double a, double b) => a < b ? a : b;
 double _maxDouble(double a, double b) => a > b ? a : b;
+
+/// Backward-compatible names retained for existing Digit package consumers.
+typedef LayoutNode = DigitNode;
+typedef LayoutNodeTransformPatch = DigitNodeTransformPatch;
+typedef LayoutDocument = DigitDocument;
+typedef LayoutDocumentHistory = DigitDocumentHistory;
