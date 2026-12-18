@@ -489,6 +489,7 @@ void _validateArgb(int value, String field) {
 typedef LayoutImageFit = DigitImageFit;
 typedef LayoutBackgroundKind = DigitBackgroundKind;
 typedef LayoutBackgroundPattern = DigitBackgroundPattern;
+/// Backward-compatible Layout-prefixed names for existing consumers.
 typedef LayoutImageCalibration = DigitImageCalibration;
 typedef LayoutImagePhysicalDimensions = DigitImagePhysicalDimensions;
 typedef LayoutAssetVersionRef = DigitAssetVersionRef;
