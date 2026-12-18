@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'geometry/layout_point.dart';
-import 'geometry/layout_rect.dart';
+import 'geometry/digit_point.dart';
+import 'geometry/digit_rect.dart';
 import 'digit_transform.dart';
 
 /// Immutable, domain-neutral node in a layout document.
@@ -15,7 +15,7 @@ final class DigitNode {
     required this.id,
     required this.kind,
     required this.geometry,
-    this.transform = const LayoutTransform(),
+    this.transform = const DigitTransform(),
     this.kindVersion,
     this.domainEntityId,
     this.name,
@@ -50,28 +50,28 @@ final class DigitNode {
   final bool isVisible;
   /// Whether direct selection and geometry editing are disabled.
   final bool isLocked;
-  final LayoutRect geometry;
+  final DigitRect geometry;
   /// Rotation and normalized pivot; position/size remain in [geometry].
-  final LayoutTransform transform;
+  final DigitTransform transform;
 
   /// Four world-space corners after applying this node's rotation and pivot.
-  List<LayoutPoint> get transformedCorners {
-    final pivot = LayoutPoint(
+  List<DigitPoint> get transformedCorners {
+    final pivot = DigitPoint(
       geometry.left + geometry.width * transform.pivotX,
       geometry.top + geometry.height * transform.pivotY,
     );
     final radians = (transform.rotationDegrees % 360) * math.pi / 180;
     final cosine = math.cos(radians);
     final sine = math.sin(radians);
-    return List<LayoutPoint>.unmodifiable([
-      LayoutPoint(geometry.left, geometry.top),
-      LayoutPoint(geometry.right, geometry.top),
-      LayoutPoint(geometry.right, geometry.bottom),
-      LayoutPoint(geometry.left, geometry.bottom),
+    return List<DigitPoint>.unmodifiable([
+      DigitPoint(geometry.left, geometry.top),
+      DigitPoint(geometry.right, geometry.top),
+      DigitPoint(geometry.right, geometry.bottom),
+      DigitPoint(geometry.left, geometry.bottom),
     ].map((point) {
       final dx = point.x - pivot.x;
       final dy = point.y - pivot.y;
-      return LayoutPoint(
+      return DigitPoint(
         pivot.x + dx * cosine - dy * sine,
         pivot.y + dx * sine + dy * cosine,
       );
@@ -79,13 +79,13 @@ final class DigitNode {
   }
 
   /// Axis-aligned world-space bounds enclosing the rotated node.
-  LayoutRect get visualBounds {
+  DigitRect get visualBounds {
     final corners = transformedCorners;
     final left = corners.map((point) => point.x).reduce(_minDouble);
     final top = corners.map((point) => point.y).reduce(_minDouble);
     final right = corners.map((point) => point.x).reduce(_maxDouble);
     final bottom = corners.map((point) => point.y).reduce(_maxDouble);
-    return LayoutRect(
+    return DigitRect(
       left: left,
       top: top,
       width: right - left,
@@ -107,8 +107,8 @@ final class DigitNode {
     bool clearGroupId = false,
     bool? isVisible,
     bool? isLocked,
-    LayoutRect? geometry,
-    LayoutTransform? transform,
+    DigitRect? geometry,
+    DigitTransform? transform,
     Map<String, Object?>? properties,
   }) =>
       LayoutNode(
@@ -140,7 +140,7 @@ final class DigitNode {
         // entity reference. The host may explicitly bind a new entity later.
         isVisible: true,
         isLocked: false,
-        geometry: LayoutRect(
+        geometry: DigitRect(
           left: geometry.left + offsetX,
           top: geometry.top + offsetY,
           width: geometry.width,
@@ -186,8 +186,8 @@ final class DigitNodeTransformPatch {
   const DigitNodeTransformPatch({this.geometry, this.transform})
       : assert(geometry != null || transform != null);
 
-  final LayoutRect? geometry;
-  final LayoutTransform? transform;
+  final DigitRect? geometry;
+  final DigitTransform? transform;
 }
 
 /// Immutable layout document with stable node identity and monotonic revision.
@@ -260,7 +260,7 @@ final class DigitDocument {
   LayoutDocument rotateNodes(
     Iterable<String> nodeIds,
     double deltaDegrees, {
-    LayoutPoint? pivot,
+    DigitPoint? pivot,
   }) {
     if (!deltaDegrees.isFinite) {
       throw ArgumentError.value(deltaDegrees, 'deltaDegrees');
@@ -272,7 +272,7 @@ final class DigitDocument {
       throw ArgumentError('All rotated node IDs must belong to this document.');
     }
     final bounds = _visualBounds(selected);
-    final center = pivot ?? LayoutPoint(
+    final center = pivot ?? DigitPoint(
       bounds.left + bounds.width / 2,
       bounds.top + bounds.height / 2,
     );
@@ -283,18 +283,18 @@ final class DigitDocument {
     final patches = <String, LayoutNodeTransformPatch>{};
     for (final node in selected) {
       final rect = node.geometry;
-      final localPivot = LayoutPoint(
+      final localPivot = DigitPoint(
         rect.left + rect.width * node.transform.pivotX,
         rect.top + rect.height * node.transform.pivotY,
       );
       final dx = localPivot.x - center.x;
       final dy = localPivot.y - center.y;
-      final rotatedPivot = LayoutPoint(
+      final rotatedPivot = DigitPoint(
         center.x + dx * cosine - dy * sine,
         center.y + dx * sine + dy * cosine,
       );
       patches[node.id] = LayoutNodeTransformPatch(
-        geometry: LayoutRect(
+        geometry: DigitRect(
           left: rotatedPivot.x - rect.width * node.transform.pivotX,
           top: rotatedPivot.y - rect.height * node.transform.pivotY,
           width: rect.width,
@@ -439,19 +439,19 @@ final class DigitDocument {
     return _next(next);
   }
 
-  LayoutDocument _next(List<LayoutNode> nextNodes) => LayoutDocument._(
+  LayoutDocument _next(List<LayoutNode> nextNodes) => DigitDocument._(
         id: id,
         revision: revision + 1,
         nodes: nextNodes,
       );
 
-  LayoutDocument _restoredAt(int nextRevision) => LayoutDocument._(
+  LayoutDocument _restoredAt(int nextRevision) => DigitDocument._(
         id: id,
         revision: nextRevision,
         nodes: nodes,
       );
 
-  LayoutDocument._({
+  DigitDocument._({
     required this.id,
     required this.revision,
     required this.nodes,
@@ -505,7 +505,7 @@ final class DigitDocumentHistory {
   LayoutDocument commitRotation(
     Iterable<String> nodeIds,
     double deltaDegrees, {
-    LayoutPoint? pivot,
+    DigitPoint? pivot,
   }) {
     final next = _current.rotateNodes(
       nodeIds,
@@ -531,13 +531,13 @@ final class DigitDocumentHistory {
   }
 }
 
-LayoutRect _visualBounds(List<LayoutNode> nodes) {
+DigitRect _visualBounds(List<LayoutNode> nodes) {
   final bounds = nodes.map((node) => node.visualBounds).toList();
   final left = bounds.map((rect) => rect.left).reduce(_minDouble);
   final top = bounds.map((rect) => rect.top).reduce(_minDouble);
   final right = bounds.map((rect) => rect.right).reduce(_maxDouble);
   final bottom = bounds.map((rect) => rect.bottom).reduce(_maxDouble);
-  return LayoutRect(
+  return DigitRect(
     left: left,
     top: top,
     width: right - left,
