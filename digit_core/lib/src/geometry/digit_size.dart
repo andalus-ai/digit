@@ -1,6 +1,6 @@
 /// A width and height measured in logical layout units.
 final class DigitSize {
-  const LayoutSize(this.width, this.height);
+  const DigitSize(this.width, this.height);
 
   final double width;
   final double height;
@@ -10,7 +10,7 @@ final class DigitSize {
   bool get isValid => isFinite && isNonNegative;
 
   /// Returns this size after validating finite, non-negative dimensions.
-  LayoutSize validated() {
+  DigitSize validated() {
     if (!isValid) {
       throw ArgumentError.value(
         this,
@@ -23,7 +23,7 @@ final class DigitSize {
 
   @override
   bool operator ==(Object other) =>
-      other is LayoutSize &&
+      other is DigitSize &&
       other.width == width &&
       other.height == height;
 
@@ -31,5 +31,9 @@ final class DigitSize {
   int get hashCode => Object.hash(width, height);
 
   @override
-  String toString() => 'LayoutSize($width, $height)';
+  String toString() => 'DigitSize($width, $height)';
 }
+
+
+/// Backward-compatible Layout geometry name for existing consumers.
+typedef LayoutSize = DigitSize;
