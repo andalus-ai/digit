@@ -6,7 +6,7 @@ This roadmap carries forward the layout-builder milestones while broadening the 
 
 - [ ] **D0 — Product and architecture foundation:** establish Digit identity, domain-neutral architecture, package ownership, migration rules, and roadmap. Draft PR: [#1](https://github.com/andalus-ai/digit/pull/1).
 - [x] **D1 — Source and provenance inventory baseline:** inventory the 14 existing packages, 126 Dart files, 48 test files, M0–M40 docs, legacy trees and manifest-level risks. See [D1 source inventory](migration/source-inventory-d1.md). This is an audit baseline, not a migration authorization or compile/test sign-off.
-- [ ] **D2 — Canonical package structure and first vertical slice:** resolve D1 blockers, establish workspace/package boundaries, then transfer only the pure-Dart spatial core with exact provenance and compatibility fixtures. Do not bulk-copy the full subsystem.
+- [ ] **D2 — Reconcile the existing Digit package graph:** audit the code already present in Digit, repair manifest/package mismatches, resolve duplicate editor boundaries, and verify workspace dependencies and tests. Do not re-transfer or duplicate existing packages.
 - [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations, and deprecation policy.
 - [ ] **D4 — Build and quality gates:** establish Dart/Flutter SDK constraints, CI matrix, format/analyze/test gates, package dependency checks, and supported platforms.
 
