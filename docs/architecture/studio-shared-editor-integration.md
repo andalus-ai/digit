@@ -2,7 +2,7 @@
 
 ## Status
 
-This document defines the migration boundary; it does not claim that Studio has already switched to the shared canvas. The current Studio screen still composes `LayoutCanvas`, while `digit_editor` exposes `LayoutEditorCanvas` and generic editor commands. Keep both paths intact until the integration is implemented and characterized.
+Studio has a lossless document bridge and a first domain-renderer adapter, but it has **not** switched its production screen to the shared canvas. The current Studio screen still composes the legacy `LayoutCanvas`. Keep that path intact until the shared session, responsive composition and interaction parity work is implemented and characterized.
 
 ## Ownership map
 
@@ -12,26 +12,40 @@ This document defines the migration boundary; it does not claim that Studio has 
 | Canonical spatial nodes, geometry, transforms and document revisions | `digit_core` | Domain-neutral; no Studio status or workflow. |
 | Legacy Studio JSON and Studio-only fields | Studio adapter + sidecar | Preserve `domainType`, canvas/grid, hierarchy, status and unknown fields. |
 | Palette, domain presets and generators | Studio/domain extension | Continue creating domain-typed nodes through host commands. |
+| Domain asset renderers | Studio/domain presentation adapter | Adapt `DomainPreset` definitions to `LayoutComponentRegistry`; never add domain catalogs to Core/editor. |
 | Inspector | Studio/domain extension | Edits generic geometry through shared editor commands; domain properties remain extension-owned. |
 | Operation mode/status overlays | Studio host | Read-only over spatial geometry; live status must not enter design-time history. |
 | Persistence, repository, authorization and tenant scope | Studio host | Shared editor emits immutable changes; host persists them. |
 
 ## Current implementation facts
 
-- `StudioScreen` currently creates and renders `LayoutCanvas` in a fixed `Row` with optional palette, inspector and operation panel.
+- `StudioScreen` currently creates and renders legacy `LayoutCanvas` in a fixed `Row` with optional palette, inspector and operation panel.
 - `StudioController` owns selection, history, snapping, element mutations, generators, JSON import/export and repository persistence.
-- `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation and extension gesture capture.
-- The current `LayoutEditorCanvas` is not yet a controlled-history component: it creates a private `LayoutDocumentHistory`, commits gestures/arrange operations into it, and exposes its own undo/redo toolbar actions. Its document and selection callbacks do not let Studio own that history today. This is a concrete integration blocker, not merely a host wiring task.
+- `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation, renderer registry and extension gesture capture.
+- PR #13 introduced the Studio/Core adapter; PR #16 introduced `DigitStudioEditorBridge`, including `openJson` for lossless raw persisted JSON input.
+- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
-- Existing adapter tests cover metadata/unknown-field round trips, geometry edits with sidecar retention, and empty layouts. Expand them before switching the production screen.
 
 ## Migration sequence
 
-### D2d.1 — Establish controlled editor ownership, then define the host session
+### D2d.0 — Document bridge (merged)
 
-Before Studio can provide one authoritative history, refactor `LayoutEditorCanvas` so history ownership is explicit. Add a controlled integration mode (or a lower-level canvas API) where the host supplies the current document and receives completed immutable commands/updates, while the editor does not create a competing `LayoutDocumentHistory` or expose independent undo/redo actions. Preserve the existing self-managed mode as a compatibility default until consumers migrate.
+- Pair the Core document with the Studio sidecar for the full editing session.
+- Support typed schema input and lossless raw JSON input.
+- Reject document identity changes at the bridge boundary.
+- Keep repository persistence and operational status host-owned.
 
-Then create a Studio-owned session/controller adapter that holds the paired `DigitStudioDocument` snapshot, selection/session state and command dispatch. It must not copy Core nodes into a second mutable model. Keep repository persistence and legacy JSON import/export in Studio.
+### D2d.1 — Domain renderer adapter (implementation in progress)
+
+- Adapt each `ElementTypeDef` from a selected `DomainPreset` into an immutable shared editor renderer registry.
+- Support shape, palette color and optional label rendering.
+- Allow host color overrides without mutating domain presets.
+- Keep unknown kinds on the shared editor fallback renderer.
+- Keep operational status, freshness and runtime telemetry outside design-time renderers.
+
+### D2d.2 — Define a host-facing editor session
+
+Create a Studio-owned session/controller adapter that holds the paired `DigitStudioDocument` snapshot and command dispatch. It must not copy Core nodes into a second mutable model. Keep repository persistence and legacy JSON import/export in Studio.
 
 Required invariants:
 - The Core document ID remains stable across edits.
@@ -41,7 +55,7 @@ Required invariants:
 - Sidecar metadata follows stable node IDs through edits, reorder and deletion; newly created nodes receive explicit host defaults.
 - A document replacement must replace the Core snapshot and sidecar atomically.
 
-### D2d.2 — Map existing Studio commands
+### D2d.3 — Map existing Studio commands
 
 | Existing Studio capability | Shared-editor integration |
 |---|---|
@@ -55,7 +69,7 @@ Required invariants:
 | Generator | Studio generator emits domain-aware node additions/updates, then commits through the same host command boundary. |
 | Status simulation/live feed | Studio runtime projection only; never mutate Core design-time document history. |
 
-### D2d.3 — Responsive host composition
+### D2d.4 — Responsive host composition
 
 - Compact phones: canvas is the primary surface; palette and inspector open as bottom sheets or focused full-screen panels; operation details use a sheet/list rather than a permanent side rail.
 - Tablets: canvas remains primary with collapsible side panels and touch-friendly controls.
@@ -63,7 +77,7 @@ Required invariants:
 - Use the same shared canvas and command model at every breakpoint. Responsive layout must not change world geometry or serialized units.
 - Avoid creating nested gesture detectors around the shared canvas. Extension gestures must use the editor's gesture-capture API.
 
-### D2d.4 — Rollout and removal criteria
+### D2d.5 — Rollout and removal criteria
 
 1. Add tests proving controlled mode has no private history/undo path and emits exactly one completed command per edit.
 2. Add widget tests for compact, medium and wide composition.
