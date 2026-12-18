@@ -1,0 +1,82 @@
+{
+  "id": "layout-m4-pos-characterization",
+  "name": "POS characterization layout",
+  "components": [
+    {
+      "id": "node-pos-label-001",
+      "type": "text_label",
+      "x": 24,
+      "y": 32,
+      "width": 180,
+      "height": 48,
+      "style": {
+        "backgroundColor": 4294967295,
+        "borderRadius": 8,
+        "borderWidth": 0,
+        "borderColor": null,
+        "padding": 8,
+        "isResizable": true,
+        "isDraggable": true
+      },
+      "properties": {
+        "style": {},
+        "attributes": {
+          "label": "Cashier"
+        },
+        "events": {},
+        "parentId": null,
+        "childrenIds": null
+      },
+      "responsiveProperties": {
+        "tablet": {
+          "x": 16,
+          "y": 24,
+          "width": 160,
+          "height": 44,
+          "isVisible": true
+        }
+      },
+      "constraints": {
+        "horizontalAnchor": "start",
+        "verticalAnchor": "start",
+        "maintainAspectRatio": false,
+        "minWidth": 80,
+        "minHeight": null,
+        "maxWidth": null,
+        "maxHeight": null
+      },
+      "isLocked": false,
+      "isVisible": true
+    }
+  ],
+  "gridSettings": {
+    "gridSize": 20,
+    "opacity": 0.3,
+    "enabled": true,
+    "snapToGrid": true,
+    "gridColor": 4288585374,
+    "showSubgrid": true
+  },
+  "config": {
+    "gridSize": 20,
+    "canvasWidth": 1200,
+    "canvasHeight": 760,
+    "minComponentWidth": 100,
+    "minComponentHeight": 80,
+    "snapToGrid": true,
+    "showGrid": true,
+    "layoutMechanism": "grid",
+    "tabularColumnCount": 12,
+    "tabularColumnGap": 12,
+    "tabularRowHeight": 64,
+    "autoGridColumnCount": 4,
+    "autoGridGap": 16,
+    "autoGridRowHeight": 140
+  },
+  "selectedComponentId": "node-pos-label-001",
+  "selectedComponentIds": [
+    "node-pos-label-001"
+  ],
+  "gridColumns": 12,
+  "gridRows": 12
+}

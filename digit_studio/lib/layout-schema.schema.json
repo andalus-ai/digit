@@ -1,0 +1,92 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://digitaltwin.example/schemas/layout-schema.json",
+  "title": "Digital Twin Layout Schema",
+  "description": "Serialized output of the Digital Twin Studio visual designer: a 2D floor-plan layout for one domain (port terminal, warehouse, parking, restaurant, office, ...). Produced by StudioController.exportJson() and consumed by StudioController.importJson() / LayoutSchema.fromJson().",
+  "type": "object",
+  "required": ["id", "name", "domainType", "canvasSize", "gridSize", "elements", "updatedAt"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Stable identifier of this saved layout."
+    },
+    "name": {
+      "type": "string"
+    },
+    "domainType": {
+      "type": "string",
+      "description": "Which domain preset this layout was authored against. Built-in values shown; custom domains may add their own.",
+      "examples": ["port_terminal", "warehouse", "parking", "restaurant", "office"]
+    },
+    "canvasSize": { "$ref": "#/$defs/size2d" },
+    "gridSize": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "Snap-to-grid spacing, in meters."
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "elements": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/layoutElement" }
+    }
+  },
+  "$defs": {
+    "point2d": {
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": {
+        "x": { "type": "number", "description": "Meters from the canvas's left edge." },
+        "y": { "type": "number", "description": "Meters from the canvas's top edge." }
+      }
+    },
+    "size2d": {
+      "type": "object",
+      "required": ["width", "depth"],
+      "additionalProperties": false,
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "depth": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "elementStatus": {
+      "type": "string",
+      "enum": ["available", "occupied", "reserved", "outOfService", "unknown"]
+    },
+    "layoutElement": {
+      "type": "object",
+      "required": ["id", "typeId", "label", "position", "rotationDeg", "size", "status", "locked", "properties"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "typeId": {
+          "type": "string",
+          "description": "References an ElementTypeDef.id from the domain preset in use, e.g. 'rack', 'bay', 'parking_spot', 'accessible_spot', 'table_4', 'chair', 'desk', 'meeting_room', 'yard_block', 'container_slot', 'crane', 'berth', 'zone', 'wall', 'door'."
+        },
+        "label": { "type": "string" },
+        "position": { "$ref": "#/$defs/point2d" },
+        "rotationDeg": { "type": "number", "minimum": 0, "maximum": 360 },
+        "size": { "$ref": "#/$defs/size2d" },
+        "parentId": {
+          "type": "string",
+          "description": "Id of a containing element, e.g. a bay's parent rack or a chair's parent table. Omitted for top-level elements."
+        },
+        "status": { "$ref": "#/$defs/elementStatus" },
+        "locked": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the element ignores move/resize/rotate in the Studio's Workbench until unlocked."
+        },
+        "properties": {
+          "type": "object",
+          "description": "Free-form domain-specific data, e.g. { \"seats\": 4 }.",
+          "additionalProperties": true
+        }
+      }
+    }
+  }
+}
