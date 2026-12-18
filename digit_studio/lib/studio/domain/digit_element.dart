@@ -2,11 +2,10 @@ import 'element_status.dart';
 import 'geometry.dart';
 
 /// One placed item on the layout: a rack, a parking spot, a table, a
-/// crane, and so on. *Which* kind of item it is comes entirely from
-/// [typeId], resolved against the active domain's `ElementTypeDef`
-/// (see `domain_preset.dart`) — this class has no domain-specific fields
-/// of its own, which is what lets a single Studio serve every domain.
-class DigitElement {
+/// crane, and so on. Which kind of item it is comes from [typeId],
+/// resolved against the active domain's ElementTypeDef. This model
+/// deliberately contains no domain-specific fields.
+class LayoutElement {
   final String id;
   final String typeId;
   final String label;
@@ -14,20 +13,15 @@ class DigitElement {
   final double rotationDeg;
   final Size2D size;
 
-  /// Id of a containing element, e.g. a bay's parent rack, or a chair's
-  /// parent table. Set once at creation time; reparenting is out of scope
-  /// for this version.
+  /// Id of a containing element, e.g. a bay's parent rack or a chair's
+  /// parent table.
   final String? parentId;
-
   final ElementStatus status;
 
-  /// When true, the element ignores move/resize/rotate (from the canvas,
-  /// the Inspector, and keyboard nudging alike) until unlocked. Purely a
-  /// design-time authoring aid — it has no bearing on Operate mode.
+  /// Design-time lock; it does not represent operational availability.
   final bool locked;
 
-  /// Free-form, domain-specific data (e.g. `{'seats': 4}`). Kept generic
-  /// so new domains never require a new `LayoutElement` subclass.
+  /// Namespaced, domain-specific metadata retained without core changes.
   final Map<String, dynamic> properties;
 
   const LayoutElement({
@@ -94,3 +88,7 @@ class DigitElement {
     );
   }
 }
+
+/// Compatibility name for consumers that adopted the newer DigitElement
+/// symbol while the Studio contract still used LayoutElement.
+typedef DigitElement = LayoutElement;
