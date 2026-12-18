@@ -1,39 +1,48 @@
-<!--
-This README describes the package. If you publish this package to pub.dev,
-this README's contents appear on the landing page for your package.
+# Digit Studio
 
-For information about how to write a good package README, see the guide for
-[writing package pages](https://dart.dev/tools/pub/writing-package-pages).
+Digit Studio is the Flutter workbench and operation viewer for the Digit spatial platform. It provides a domain-preset-driven authoring surface for environments such as restaurants, warehouses, parking facilities, offices and port terminals.
 
-For general information about developing packages, see the Dart guide for
-[creating packages](https://dart.dev/guides/libraries/create-packages)
-and the Flutter guide for
-[developing packages and plugins](https://flutter.dev/to/develop-packages).
--->
+## Current capabilities
 
-TODO: Put a short description of the package here that helps potential users
-know whether this package might be useful for them.
+- Workbench mode for placing, moving, resizing, rotating, grouping and inspecting spatial elements.
+- Domain presets and generators for supported environment types.
+- JSON import/export and schema validation.
+- Local undo/redo and repository abstraction.
+- Operation-view mode with status overlays and utilization summaries.
+- In-memory repository by default, with an optional HTTP repository adapter.
 
-## Features
+## Package boundaries
 
-TODO: List what your package can do. Maybe include images, gifs, or videos.
+Studio is an application/presentation package, not the spatial source of truth. Its current `LayoutSchema` and `LayoutElement` model are a legacy Studio document contract. They are not interchangeable with `alhambra_digit_core`'s `LayoutDocument` and `LayoutNode`.
+
+The next integration milestone must add an explicit, lossless adapter between the Studio schema and Digit Core, then move canvas interaction to the shared `alhambra_digit_editor` package. Do not silently replace the Studio JSON wire format or delete its current canvas before compatibility fixtures and host consumers are migrated.
+
+Domain presets and generators are initial extension examples. Future domain packs should register catalogs, generators, inspectors and runtime projections instead of adding domain-specific branches throughout the shared editor.
+
+## Persistence
+
+`LayoutRepository` is the persistence boundary. The in-memory implementation is the default. `RestLayoutRepository` is optional and expects an HTTP backend that stores the Studio schema as JSON. It is a development adapter, not a complete multi-tenant production persistence contract: authentication, tenant/workspace authorization, optimistic concurrency, audit and durable publication must be enforced by the host/backend.
 
 ## Getting started
 
-TODO: List prerequisites and provide or point to information on how to
-start using the package.
-
-## Usage
-
-TODO: Include short and useful examples for package users. Add longer examples
-to `/example` folder.
+Add `digit_studio` to a Flutter application and wrap the Studio screen in a `ProviderScope`:
 
 ```dart
-const like = 'sample';
+import 'package:digit_studio/digit_studio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+void main() {
+  runApp(
+    const ProviderScope(
+      child: MaterialApp(home: StudioScreen()),
+    ),
+  );
+}
 ```
 
-## Additional information
+Override `layoutBackendConfigProvider` at application startup to use a configured backend. Otherwise the Studio runs with an in-memory repository.
 
-TODO: Tell users more about the package: where to find more information, how to
-contribute to the package, how to file issues, what response they can expect
-from the package authors, and more.
+## Validation
+
+Run `flutter pub get`, `flutter analyze` and `flutter test` from this package directory. The repository integration CI is not yet established, so package-local checks must be recorded separately from cross-package integration results.
