@@ -115,6 +115,7 @@ void main() {
       expect((element['position'] as Map)['y'], 13);
       expect(element['parentId'], 'zone-east');
       expect(element['status'], 'reserved');
+      expect(element.containsKey('visible'), isFalse);
       expect(element['properties'], {'accessible': true});
     });
 
