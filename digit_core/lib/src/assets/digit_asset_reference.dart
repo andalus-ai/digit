@@ -3,7 +3,7 @@
 /// This record describes metadata only. It never embeds bytes, filesystem
 /// paths, signed URLs, credentials or storage-provider identifiers.
 final class DigitAssetReference {
-  LayoutAssetReference({
+  DigitAssetReference({
     required this.id,
     required this.kind,
     required this.mimeType,
@@ -78,7 +78,7 @@ final class DigitAssetReference {
     if (height != null) 'height': height,
   };
 
-  factory LayoutAssetReference.fromJson(Map<String, Object?> json) {
+  factory DigitAssetReference.fromJson(Map<String, Object?> json) {
     final id = json['id'];
     final kind = json['kind'];
     final mimeType = json['mimeType'];
@@ -105,7 +105,7 @@ final class DigitAssetReference {
       throw const FormatException('Asset dimensions must be integers.');
     }
     try {
-      return LayoutAssetReference(
+      return DigitAssetReference(
         id: id,
         kind: kind,
         mimeType: mimeType,
@@ -124,3 +124,7 @@ final class DigitAssetReference {
 void _requireNonBlank(String value, String field) {
   if (value.trim().isEmpty) throw ArgumentError.value(value, field);
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetReference = DigitAssetReference;
