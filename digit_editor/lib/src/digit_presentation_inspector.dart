@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
 
 /// Callback-driven inspector for one placed image.
