@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:alhambra_digit_core/digit_core.dart';
 
-import '../domain/element_status.dart';
 import '../domain/digit_schema.dart';
 
 /// A Core document paired with the Studio-owned fields that Core deliberately
@@ -77,7 +76,6 @@ abstract final class DigitStudioDocumentAdapter {
     final payload = _copyMap(studioJson);
     final schema = LayoutSchema.fromJson(payload.cast<String, dynamic>());
     final nodes = schema.elements.map((element) {
-      final source = element.toJson();
       final raw = _findRawElement(payload, element.id);
       final rotation = raw['rotationDeg'];
       return LayoutNode(
