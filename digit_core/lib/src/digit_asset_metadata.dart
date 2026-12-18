@@ -1,18 +1,18 @@
 /// Domain-neutral, versioned metadata for reusable layout assets.
 ///
 /// Binary bytes are deliberately not stored here. A host resolves
-/// [LayoutAssetReference] through its authorized asset repository.
-enum LayoutAssetKind { image, vector, shape, texture, model3d, font, other }
+/// [DigitAssetReference] through its authorized asset repository.
+enum DigitAssetKind { image, vector, shape, texture, model3d, font, other }
 
-enum LayoutAssetOwnerScope { system, workspace, personal }
+enum DigitAssetOwnerScope { system, workspace, personal }
 
 /// Unambiguous public alias for the version pin used by shape definitions.
 /// The legacy manifest reference has a separate public type with the same
 /// historical name, so new extension APIs should prefer this alias.
-typedef LayoutMetadataAssetReference = LayoutAssetReference;
+typedef LayoutMetadataAssetReference = DigitAssetReference;
 
 class DigitAssetReference {
-  const LayoutAssetReference({required this.assetId, required this.version});
+  const DigitAssetReference({required this.assetId, required this.version});
 
   final String assetId;
   final int version;
@@ -28,8 +28,8 @@ class DigitAssetReference {
         'version': version,
       };
 
-  factory LayoutAssetReference.fromJson(Map<String, Object?> json) {
-    final value = LayoutAssetReference(
+  factory DigitAssetReference.fromJson(Map<String, Object?> json) {
+    final value = DigitAssetReference(
       assetId: _requiredString(json, 'assetId'),
       version: _requiredInt(json, 'version'),
     );
@@ -39,7 +39,7 @@ class DigitAssetReference {
 }
 
 class DigitAssetProvenance {
-  const LayoutAssetProvenance({
+  const DigitAssetProvenance({
     this.source,
     this.creator,
     this.sourceUri,
@@ -54,7 +54,7 @@ class DigitAssetProvenance {
 }
 
 class DigitAssetLicense {
-  const LayoutAssetLicense({
+  const DigitAssetLicense({
     required this.identifier,
     this.name,
     this.attribution,
@@ -68,7 +68,7 @@ class DigitAssetLicense {
 }
 
 class DigitAssetVariant {
-  const LayoutAssetVariant({
+  const DigitAssetVariant({
     required this.id,
     required this.mimeType,
     required this.byteLength,
@@ -95,7 +95,7 @@ class DigitAssetVariant {
 
 /// Immutable descriptive record; storage and authorization remain host-owned.
 class DigitAssetMetadata {
-  LayoutAssetMetadata({
+  DigitAssetMetadata({
     required this.reference,
     required this.kind,
     required this.mimeType,
@@ -109,38 +109,38 @@ class DigitAssetMetadata {
     this.height,
     this.license,
     this.provenance,
-    Iterable<LayoutAssetVariant> variants = const [],
+    Iterable<DigitAssetVariant> variants = const [],
     this.createdAtUtc,
     this.updatedAtUtc,
   }) : variants = List.unmodifiable(variants);
 
-  final LayoutAssetReference reference;
-  final LayoutAssetKind kind;
+  final DigitAssetReference reference;
+  final DigitAssetKind kind;
   final String mimeType;
   final int byteLength;
   final String sha256;
-  final LayoutAssetOwnerScope ownerScope;
+  final DigitAssetOwnerScope ownerScope;
   /// Required for workspace/personal scope; must be null for system scope.
   final String? ownerId;
   final String? displayName;
   final String? description;
   final int? width;
   final int? height;
-  final LayoutAssetLicense? license;
-  final LayoutAssetProvenance? provenance;
-  final List<LayoutAssetVariant> variants;
+  final DigitAssetLicense? license;
+  final DigitAssetProvenance? provenance;
+  final List<DigitAssetVariant> variants;
   final DateTime? createdAtUtc;
   final DateTime? updatedAtUtc;
 
-  LayoutAssetMetadata validated() {
+  DigitAssetMetadata validated() {
     reference.validate();
     if (mimeType.trim().isEmpty || byteLength < 0 || !_isSha256(sha256)) {
       throw ArgumentError('Asset metadata requires MIME type, non-negative byte length and SHA-256.');
     }
-    if (ownerScope == LayoutAssetOwnerScope.system && ownerId != null) {
+    if (ownerScope == DigitAssetOwnerScope.system && ownerId != null) {
       throw ArgumentError('System assets cannot have a workspace or personal owner ID.');
     }
-    if (ownerScope != LayoutAssetOwnerScope.system &&
+    if (ownerScope != DigitAssetOwnerScope.system &&
         (ownerId == null || ownerId!.trim().isEmpty)) {
       throw ArgumentError('Workspace and personal assets require an owner ID.');
     }
@@ -180,3 +180,13 @@ int _requiredInt(Map<String, Object?> json, String key) {
   if (value is int) return value;
   throw FormatException('Expected "$key" to be an integer.');
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetKind = DigitAssetKind;
+typedef LayoutAssetOwnerScope = DigitAssetOwnerScope;
+typedef LayoutAssetReference = DigitAssetReference;
+typedef LayoutAssetProvenance = DigitAssetProvenance;
+typedef LayoutAssetLicense = DigitAssetLicense;
+typedef LayoutAssetVariant = DigitAssetVariant;
+typedef LayoutAssetMetadata = DigitAssetMetadata;
