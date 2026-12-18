@@ -58,3 +58,5 @@ A domain extension must not own or fork generic geometry, coordinate transforms,
 ## Naming
 
 Use **Digit** for the product/repository. Use “layout” only for the authored spatial-layout capability, not as the product-wide name. Avoid restaurant-specific names in shared packages.
+
+26. **Shared-editor history must be host-controllable before Studio migration.** The current `LayoutEditorCanvas` owns a private `LayoutDocumentHistory` and exposes its own undo/redo actions; document/selection callbacks alone do not establish one authoritative Studio history. Add a controlled mode or lower-level command API that disables private history for host-integrated use, retain self-managed behavior for compatibility, and test exactly one commit per completed edit before switching Studio.
