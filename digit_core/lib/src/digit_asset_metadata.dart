@@ -180,3 +180,9 @@ int _requiredInt(Map<String, Object?> json, String key) {
   if (value is int) return value;
   throw FormatException('Expected "$key" to be an integer.');
 }
+/// Backward-compatible Layout-prefixed names for existing consumers.
+typedef LayoutAssetReference = DigitAssetReference;
+typedef LayoutAssetProvenance = DigitAssetProvenance;
+typedef LayoutAssetLicense = DigitAssetLicense;
+typedef LayoutAssetVariant = DigitAssetVariant;
+typedef LayoutAssetMetadata = DigitAssetMetadata;
