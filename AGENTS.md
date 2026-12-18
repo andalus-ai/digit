@@ -44,7 +44,7 @@ A domain extension must not own or fork generic geometry, coordinate transforms,
 - Clearly distinguish authored tests from tests actually executed.
 - Update package README, architecture docs, roadmap, and these instructions when ownership or contracts change.
 - Avoid giant README/AGENTS documents; put detailed capability guidance beside its package and link it here.
-- Use [the D1 source inventory](docs/migration/source-inventory-d1.md) as the initial migration baseline; update it when source evidence changes.
+- Use [the D1 source inventory](docs/migration/D1-SOURCE-INVENTORY.md) as the initial migration baseline; update it when source evidence changes.
 
 ## Naming
 
