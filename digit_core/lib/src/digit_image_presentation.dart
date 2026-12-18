@@ -496,3 +496,5 @@ typedef LayoutNormalizedCrop = DigitNormalizedCrop;
 typedef LayoutImagePlacement = DigitImagePlacement;
 typedef LayoutGradientStop = DigitGradientStop;
 typedef LayoutCanvasBackground = DigitCanvasBackground;
+
+typedef LayoutImagePresentationCodec = DigitImagePresentationCodec;
