@@ -1,4 +1,4 @@
-name: alhambra_layout_asset_processing
+name: alhambra_digit_asset_processing
 description: Provider-neutral asset processing jobs and immutable rendition contracts for Digit.
 version: 0.1.0
 publish_to: none
@@ -7,7 +7,7 @@ environment:
   sdk: ^3.12.2
 
 dependencies:
-  alhambra_layout_core:
+  alhambra_digit_core:
     path: ../digit_core
 
 dev_dependencies:
