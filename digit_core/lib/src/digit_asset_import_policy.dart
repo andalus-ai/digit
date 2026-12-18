@@ -209,3 +209,10 @@ abstract final class DigitAssetPreviewPresets {
     quality: 86,
   );
 }
+/// Backward-compatible Layout-prefixed names for existing consumers.
+typedef LayoutAssetImportLimits = DigitAssetImportLimits;
+typedef LayoutAssetImportInspection = DigitAssetImportInspection;
+typedef LayoutAssetImportAssessment = DigitAssetImportAssessment;
+typedef LayoutAssetImportPolicy = DigitAssetImportPolicy;
+typedef LayoutAssetPreviewSpec = DigitAssetPreviewSpec;
+typedef LayoutAssetPreviewPresets = DigitAssetPreviewPresets;
