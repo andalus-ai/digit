@@ -483,3 +483,11 @@ void _validateArgb(int value, String field) {
     throw ArgumentError.value(value, field, 'Expected an unsigned 32-bit ARGB color.');
   }
 }
+/// Backward-compatible Layout-prefixed names for existing consumers.
+typedef LayoutImageCalibration = DigitImageCalibration;
+typedef LayoutImagePhysicalDimensions = DigitImagePhysicalDimensions;
+typedef LayoutAssetVersionRef = DigitAssetVersionRef;
+typedef LayoutNormalizedCrop = DigitNormalizedCrop;
+typedef LayoutImagePlacement = DigitImagePlacement;
+typedef LayoutGradientStop = DigitGradientStop;
+typedef LayoutCanvasBackground = DigitCanvasBackground;
