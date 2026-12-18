@@ -1,10 +1,10 @@
 import 'layout_asset_metadata.dart';
 
 /// Geometry-neutral vector path commands in a normalized 0..1 coordinate space.
-enum LayoutPathOperation { moveTo, lineTo, quadraticTo, cubicTo, close }
+enum DigitPathOperation { moveTo, lineTo, quadraticTo, cubicTo, close }
 
-class LayoutPathCommand {
-  const LayoutPathCommand({
+class DigitPathCommand {
+  const DigitPathCommand({
     required this.operation,
     this.x1,
     this.y1,
@@ -14,16 +14,16 @@ class LayoutPathCommand {
     this.y3,
   });
 
-  final LayoutPathOperation operation;
+  final DigitPathOperation operation;
   final double? x1, y1, x2, y2, x3, y3;
 
   void validate() {
     final coordinates = [x1, y1, x2, y2, x3, y3];
     final requiredCount = switch (operation) {
-      LayoutPathOperation.moveTo || LayoutPathOperation.lineTo => 2,
-      LayoutPathOperation.quadraticTo => 4,
-      LayoutPathOperation.cubicTo => 6,
-      LayoutPathOperation.close => 0,
+      DigitPathOperation.moveTo || DigitPathOperation.lineTo => 2,
+      DigitPathOperation.quadraticTo => 4,
+      DigitPathOperation.cubicTo => 6,
+      DigitPathOperation.close => 0,
     };
     for (var index = 0; index < coordinates.length; index++) {
       final value = coordinates[index];
@@ -39,23 +39,23 @@ class LayoutPathCommand {
 }
 
 /// A reusable, immutable vector shape. It contains no Flutter Path or widget.
-class LayoutShapeDefinition {
-  LayoutShapeDefinition({
+class DigitShapeDefinition {
+  DigitShapeDefinition({
     required this.reference,
     required this.displayName,
-    required Iterable<LayoutPathCommand> commands,
+    required Iterable<DigitPathCommand> commands,
     this.description,
   }) : commands = List.unmodifiable(commands);
 
   final LayoutAssetReference reference;
   final String displayName;
   final String? description;
-  final List<LayoutPathCommand> commands;
+  final List<DigitPathCommand> commands;
 
-  LayoutShapeDefinition validated() {
+  DigitShapeDefinition validated() {
     reference.validate();
     if (displayName.trim().isEmpty || commands.isEmpty ||
-        commands.first.operation != LayoutPathOperation.moveTo) {
+        commands.first.operation != DigitPathOperation.moveTo) {
       throw ArgumentError('A shape needs a name and a path beginning with moveTo.');
     }
     for (final command in commands) {
@@ -66,8 +66,8 @@ class LayoutShapeDefinition {
 }
 
 /// Places one shape inside a normalized parent template rectangle.
-class LayoutShapePart {
-  const LayoutShapePart({
+class DigitShapePart {
+  const DigitShapePart({
     required this.shape,
     required this.left,
     required this.top,
@@ -98,20 +98,20 @@ class LayoutShapePart {
 }
 
 /// Reusable composite shape template. Parts reference versioned shape assets.
-class LayoutCompositeShapeDefinition {
-  LayoutCompositeShapeDefinition({
+class DigitCompositeShapeDefinition {
+  DigitCompositeShapeDefinition({
     required this.reference,
     required this.displayName,
-    required Iterable<LayoutShapePart> parts,
+    required Iterable<DigitShapePart> parts,
     this.description,
   }) : parts = List.unmodifiable(parts);
 
   final LayoutAssetReference reference;
   final String displayName;
   final String? description;
-  final List<LayoutShapePart> parts;
+  final List<DigitShapePart> parts;
 
-  LayoutCompositeShapeDefinition validated() {
+  DigitCompositeShapeDefinition validated() {
     reference.validate();
     if (displayName.trim().isEmpty || parts.isEmpty) {
       throw ArgumentError('A composite shape needs a name and at least one part.');
@@ -131,19 +131,19 @@ class LayoutCompositeShapeDefinition {
   ///
   /// Hosts should provide globally unique IDs (for example UUID/ULID). This
   /// callback is also used by legacy migrations and must be deterministic there.
-  LayoutCompositeShapeDefinition withStablePartIds({
-    required String Function(int index, LayoutShapePart part) idFactory,
+  DigitCompositeShapeDefinition withStablePartIds({
+    required String Function(int index, DigitShapePart part) idFactory,
   }) {
     validated();
     final used = <String>{};
-    final normalized = <LayoutShapePart>[];
+    final normalized = <DigitShapePart>[];
     for (var index = 0; index < parts.length; index++) {
       final part = parts[index];
       final id = part.partId ?? idFactory(index, part);
       if (id.trim().isEmpty || !used.add(id)) {
         throw ArgumentError('Part ID factory must return unique nonblank IDs.');
       }
-      normalized.add(LayoutShapePart(
+      normalized.add(DigitShapePart(
         partId: id,
         shape: part.shape,
         left: part.left,
@@ -153,7 +153,7 @@ class LayoutCompositeShapeDefinition {
         rotationDegrees: part.rotationDegrees,
       ));
     }
-    return LayoutCompositeShapeDefinition(
+    return DigitCompositeShapeDefinition(
       reference: reference,
       displayName: displayName,
       description: description,
@@ -165,3 +165,11 @@ class LayoutCompositeShapeDefinition {
   String legacyPartId(int index) =>
       'legacy:${reference.assetId}@${reference.version}:$index';
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutPathOperation = DigitPathOperation;
+typedef LayoutPathCommand = DigitPathCommand;
+typedef LayoutShapeDefinition = DigitShapeDefinition;
+typedef LayoutShapePart = DigitShapePart;
+typedef LayoutCompositeShapeDefinition = DigitCompositeShapeDefinition;
