@@ -12,7 +12,7 @@ dependencies:
     path: ../digit_core
   alhambra_digit_editor:
     path: ../digit_editor
-  alhambra_digit_shape:
+  alhambra_digit_asset_shape:
     path: ../digit_asset_shape
 dev_dependencies:
   flutter_test:
