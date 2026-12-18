@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemMouseCursor;
 
 /// Which resize handle is being dragged, in the box's own (unrotated)
 /// local frame.
