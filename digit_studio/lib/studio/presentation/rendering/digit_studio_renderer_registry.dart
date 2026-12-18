@@ -1,8 +1,7 @@
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
-import 'package:alhambra_digit_editor/digit_editor.dart';
 import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:alhambra_digit_editor/digit_editor.dart';
 import 'package:flutter/material.dart';
 
 import '../../domain/domain_preset.dart';
@@ -55,13 +54,14 @@ abstract final class DigitStudioRendererRegistry {
     required Color color,
     required bool showLabel,
   }) {
+    final safeScale = math.max(scale, 0.001).toDouble();
     final fill = Paint()
       ..color = color.withOpacity(selected ? 0.42 : 0.24)
       ..isAntiAlias = true;
     final outline = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = (selected ? 2 : 1) / math.max(scale, 0.001)
+      ..strokeWidth = (selected ? 2 : 1) / safeScale
       ..isAntiAlias = true;
 
     if (shape == ElementShape.circle) {
@@ -69,7 +69,7 @@ abstract final class DigitStudioRendererRegistry {
       canvas.drawOval(bounds, outline);
     } else {
       final radius = Radius.circular(
-        math.min(4 / math.max(scale, 0.001), bounds.shortestSide / 5),
+        math.min(4 / safeScale, bounds.shortestSide / 5).toDouble(),
       );
       final rect = RRect.fromRectAndRadius(bounds, radius);
       canvas.drawRRect(rect, fill);
@@ -77,7 +77,10 @@ abstract final class DigitStudioRendererRegistry {
     }
 
     final label = node.name?.trim() ?? '';
-    if (!showLabel || label.isEmpty || bounds.width < 16 / scale || bounds.height < 12 / scale) {
+    if (!showLabel ||
+        label.isEmpty ||
+        bounds.width < 16 / safeScale ||
+        bounds.height < 12 / safeScale) {
       return;
     }
 
@@ -86,14 +89,16 @@ abstract final class DigitStudioRendererRegistry {
         text: label,
         style: TextStyle(
           color: const Color(0xFF1E293B),
-          fontSize: 11 / math.max(scale, 0.001),
+          fontSize: 11 / safeScale,
         ),
       ),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
       maxLines: 1,
       ellipsis: '…',
-    )..layout(maxWidth: math.max(0, bounds.width - 8 / scale));
+    )..layout(
+        maxWidth: math.max(0, bounds.width - 8 / safeScale).toDouble(),
+      );
     text.paint(
       canvas,
       Offset(
