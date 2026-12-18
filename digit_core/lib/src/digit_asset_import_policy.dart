@@ -4,10 +4,10 @@
 /// must inspect the actual file signature, decode dimensions with bounded
 /// resource use, sanitize SVG, scan content and only then construct an
 /// inspection for this policy to evaluate.
-enum LayoutAssetImportFormat { png, jpeg, webp, svg }
+enum DigitAssetImportFormat { png, jpeg, webp, svg }
 
 class DigitAssetImportLimits {
-  const LayoutAssetImportLimits({
+  const DigitAssetImportLimits({
     this.maxFileBytes = 20 * 1024 * 1024,
     this.maxRasterDimension = 12000,
     this.maxRasterPixels = 40 * 1000 * 1000,
@@ -35,7 +35,7 @@ class DigitAssetImportLimits {
 /// Never populate this directly from a user-supplied MIME type or document
 /// metadata. [detectedMimeType] must come from signature/content inspection.
 class DigitAssetImportInspection {
-  const LayoutAssetImportInspection({
+  const DigitAssetImportInspection({
     required this.detectedMimeType,
     required this.byteLength,
     this.width,
@@ -55,7 +55,7 @@ class DigitAssetImportInspection {
 }
 
 class DigitAssetImportAssessment {
-  const LayoutAssetImportAssessment({
+  const DigitAssetImportAssessment({
     required this.format,
     required this.mimeType,
     required this.byteLength,
@@ -63,7 +63,7 @@ class DigitAssetImportAssessment {
     this.height,
   });
 
-  final LayoutAssetImportFormat format;
+  final DigitAssetImportFormat format;
   final String mimeType;
   final int byteLength;
   final int? width;
@@ -79,21 +79,21 @@ class DigitAssetImportAssessment {
 /// decompression-bomb-safe decoding, SVG parsing/sanitization, malware
 /// scanning, authorization, quotas, storage and delivery.
 class DigitAssetImportPolicy {
-  LayoutAssetImportPolicy({
-    this.limits = const LayoutAssetImportLimits(),
+  DigitAssetImportPolicy({
+    this.limits = const DigitAssetImportLimits(),
   }) {
     limits.validate();
   }
 
-  final LayoutAssetImportLimits limits;
+  final DigitAssetImportLimits limits;
 
-  LayoutAssetImportAssessment assess(LayoutAssetImportInspection inspection) {
+  DigitAssetImportAssessment assess(DigitAssetImportInspection inspection) {
     final mime = inspection.detectedMimeType.trim().toLowerCase();
     final format = switch (mime) {
-      'image/png' => LayoutAssetImportFormat.png,
-      'image/jpeg' => LayoutAssetImportFormat.jpeg,
-      'image/webp' => LayoutAssetImportFormat.webp,
-      'image/svg+xml' => LayoutAssetImportFormat.svg,
+      'image/png' => DigitAssetImportFormat.png,
+      'image/jpeg' => DigitAssetImportFormat.jpeg,
+      'image/webp' => DigitAssetImportFormat.webp,
+      'image/svg+xml' => DigitAssetImportFormat.svg,
       _ => throw FormatException('Unsupported image/vector MIME type: $mime'),
     };
 
@@ -102,7 +102,7 @@ class DigitAssetImportPolicy {
       throw FormatException('Asset byte length is outside the configured import limit.');
     }
 
-    if (format == LayoutAssetImportFormat.svg) {
+    if (format == DigitAssetImportFormat.svg) {
       if (inspection.byteLength > limits.maxSvgBytes) {
         throw FormatException('SVG exceeds the configured SVG byte limit.');
       }
@@ -123,7 +123,7 @@ class DigitAssetImportPolicy {
           inspection.svgHasExternalReferences) {
         throw FormatException('SVG must be sanitized and contain no active content or external references.');
       }
-      return LayoutAssetImportAssessment(
+      return DigitAssetImportAssessment(
         format: format,
         mimeType: mime,
         byteLength: inspection.byteLength,
@@ -142,7 +142,7 @@ class DigitAssetImportPolicy {
         width > limits.maxRasterPixels ~/ height) {
       throw FormatException('Raster dimensions exceed configured resource limits.');
     }
-    return LayoutAssetImportAssessment(
+    return DigitAssetImportAssessment(
       format: format,
       mimeType: mime,
       byteLength: inspection.byteLength,
@@ -152,7 +152,7 @@ class DigitAssetImportPolicy {
   }
 }
 
-enum LayoutAssetPreviewFit { contain, cover }
+enum DigitAssetPreviewFit { contain, cover }
 
 /// Host-neutral instructions for generating a bounded preview variant.
 ///
@@ -160,12 +160,12 @@ enum LayoutAssetPreviewFit { contain, cover }
 /// import, preserve aspect ratio, strip metadata where appropriate, and write
 /// the result as a separately hashed immutable asset variant.
 class DigitAssetPreviewSpec {
-  const LayoutAssetPreviewSpec({
+  const DigitAssetPreviewSpec({
     required this.id,
     this.maxWidth = 512,
     this.maxHeight = 512,
     this.outputMimeType = 'image/webp',
-    this.fit = LayoutAssetPreviewFit.contain,
+    this.fit = DigitAssetPreviewFit.contain,
     this.quality = 82,
   });
 
@@ -173,7 +173,7 @@ class DigitAssetPreviewSpec {
   final int maxWidth;
   final int maxHeight;
   final String outputMimeType;
-  final LayoutAssetPreviewFit fit;
+  final DigitAssetPreviewFit fit;
   final int quality;
 
   void validate() {
@@ -190,22 +190,32 @@ class DigitAssetPreviewSpec {
 
 /// Standard preview renditions shared by asset-library and editor hosts.
 abstract final class DigitAssetPreviewPresets {
-  static const thumbnail = LayoutAssetPreviewSpec(
+  static const thumbnail = DigitAssetPreviewSpec(
     id: 'thumbnail',
     maxWidth: 160,
     maxHeight: 160,
     quality: 78,
   );
-  static const editorPreview = LayoutAssetPreviewSpec(
+  static const editorPreview = DigitAssetPreviewSpec(
     id: 'editor-preview',
     maxWidth: 1024,
     maxHeight: 1024,
     quality: 84,
   );
-  static const highDensityPreview = LayoutAssetPreviewSpec(
+  static const highDensityPreview = DigitAssetPreviewSpec(
     id: 'editor-preview-2x',
     maxWidth: 2048,
     maxHeight: 2048,
     quality: 86,
   );
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetImportFormat = DigitAssetImportFormat;
+typedef LayoutAssetImportLimits = DigitAssetImportLimits;
+typedef LayoutAssetImportInspection = DigitAssetImportInspection;
+typedef LayoutAssetImportAssessment = DigitAssetImportAssessment;
+typedef LayoutAssetImportPolicy = DigitAssetImportPolicy;
+typedef LayoutAssetPreviewFit = DigitAssetPreviewFit;
+typedef LayoutAssetPreviewSpec = DigitAssetPreviewSpec;
