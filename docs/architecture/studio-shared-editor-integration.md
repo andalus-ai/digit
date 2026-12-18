@@ -79,12 +79,13 @@ Required invariants:
 
 ### D2d.5 — Rollout and removal criteria
 
-1. Add widget tests for compact, medium and wide composition.
-2. Add interaction tests for add, select, multi-select, move, resize, rotate, delete, duplicate, undo/redo and save/load.
-3. Add round-trip fixtures for root metadata, hierarchy, statuses, unknown fields, visibility/locking, properties and stable IDs.
-4. Run Studio and Core CI with formatter, analyzer and tests green.
-5. Compare old and new editor behavior on representative Restaurant, Warehouse, Factory and Parking fixtures.
-6. Only then switch the default Studio screen to the shared editor. Retain the old canvas as a compatibility fallback until migration evidence supports removal in a separate PR.
+1. Add tests proving controlled mode has no private history/undo path and emits exactly one completed command per edit.
+2. Add widget tests for compact, medium and wide composition.
+3. Add interaction tests for add, select, multi-select, move, resize, rotate, delete, duplicate, undo/redo and save/load.
+4. Add round-trip fixtures for root metadata, hierarchy, statuses, unknown fields, visibility/locking, properties and stable IDs.
+5. Run Studio and Core CI with formatter, analyzer and tests green.
+6. Compare old and new editor behavior on representative Restaurant, Warehouse, Factory and Parking fixtures.
+7. Only then switch the default Studio screen to the shared editor. Retain the old canvas as a compatibility fallback until migration evidence supports removal in a separate PR.
 
 ## Explicit non-goals
 
