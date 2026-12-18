@@ -11,9 +11,18 @@ import 'digit_studio_document_adapter.dart';
 /// The [DigitStudioDocument] sidecar must be retained for the whole editing
 /// session so Studio-only fields survive editor document changes.
 abstract final class DigitStudioEditorBridge {
-  /// Creates the initial editor snapshot from the current Studio schema.
+  /// Opens an already-decoded Studio schema.
+  ///
+  /// Fields discarded by [LayoutSchema.fromJson] cannot be recovered here.
+  /// Use [openJson] when the original persisted JSON is available and complete
+  /// unknown-field preservation is required.
   static DigitStudioDocument open(LayoutSchema schema) =>
       DigitStudioDocumentAdapter.decode(schema.toJson());
+
+  /// Opens the original Studio JSON without first narrowing it to the typed
+  /// [LayoutSchema] model. This is the lossless entry point for persisted data.
+  static DigitStudioDocument openJson(Map<String, Object?> studioJson) =>
+      DigitStudioDocumentAdapter.decode(studioJson);
 
   /// Applies a shared-editor document change and returns the corresponding
   /// Studio schema while retaining the original adapter sidecar.
