@@ -1,17 +1,20 @@
-name: alhambra_digit_asset_shape_preview
-description: Optional raster preview renderer for normalized custom layout shapes.
+name: alhambra_layout_asset_shape_preview
+description: Optional raster preview renderer for normalized custom Digit shapes.
 version: 0.1.0
 publish_to: none
+
 environment:
   sdk: ^3.12.2
+
 dependencies:
-  alhambra_digit_core:
+  alhambra_layout_core:
     path: ../digit_core
-  alhambra_digit_asset_processing:
+  alhambra_layout_asset_processing:
     path: ../digit_asset_processing
-  alhambra_digit_shape:
+  alhambra_layout_asset_shape:
     path: ../digit_asset_shape
   image: ^4.13.1
+
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.26.0
