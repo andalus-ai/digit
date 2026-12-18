@@ -42,7 +42,7 @@ final class DigitStudioDocument {
         ..['size'] = {
           'width': node.geometry.width,
           'depth': node.geometry.height,
-        }
+        };
       if (element.containsKey('rotationDeg') || node.transform.rotationDegrees != 0) {
         element['rotationDeg'] = node.transform.rotationDegrees;
       }
