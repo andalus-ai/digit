@@ -1,7 +1,7 @@
 /// Domain-neutral, versioned metadata for reusable layout assets.
 ///
 /// Binary bytes are deliberately not stored here. A host resolves
-/// [DigitAssetReference] through its authorized asset repository.
+/// [DigitAssetVersionReference] through its authorized asset repository.
 enum DigitAssetKind { image, vector, shape, texture, model3d, font, other }
 
 enum DigitAssetOwnerScope { system, workspace, personal }
@@ -9,10 +9,10 @@ enum DigitAssetOwnerScope { system, workspace, personal }
 /// Unambiguous public alias for the version pin used by shape definitions.
 /// The legacy manifest reference has a separate public type with the same
 /// historical name, so new extension APIs should prefer this alias.
-typedef LayoutMetadataAssetReference = DigitAssetReference;
+typedef LayoutMetadataAssetReference = DigitAssetVersionReference;
 
-class DigitAssetReference {
-  const DigitAssetReference({required this.assetId, required this.version});
+class DigitAssetVersionReference {
+  const DigitAssetVersionReference({required this.assetId, required this.version});
 
   final String assetId;
   final int version;
@@ -28,8 +28,8 @@ class DigitAssetReference {
         'version': version,
       };
 
-  factory DigitAssetReference.fromJson(Map<String, Object?> json) {
-    final value = DigitAssetReference(
+  factory DigitAssetVersionReference.fromJson(Map<String, Object?> json) {
+    final value = DigitAssetVersionReference(
       assetId: _requiredString(json, 'assetId'),
       version: _requiredInt(json, 'version'),
     );
@@ -114,7 +114,7 @@ class DigitAssetMetadata {
     this.updatedAtUtc,
   }) : variants = List.unmodifiable(variants);
 
-  final DigitAssetReference reference;
+  final DigitAssetVersionReference reference;
   final DigitAssetKind kind;
   final String mimeType;
   final int byteLength;
@@ -185,8 +185,12 @@ int _requiredInt(Map<String, Object?> json, String key) {
 /// Backward-compatible Layout names for existing consumers.
 typedef LayoutAssetKind = DigitAssetKind;
 typedef LayoutAssetOwnerScope = DigitAssetOwnerScope;
-typedef LayoutAssetReference = DigitAssetReference;
+typedef LayoutAssetReference = DigitAssetVersionReference;
 typedef LayoutAssetProvenance = DigitAssetProvenance;
 typedef LayoutAssetLicense = DigitAssetLicense;
 typedef LayoutAssetVariant = DigitAssetVariant;
 typedef LayoutAssetMetadata = DigitAssetMetadata;
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutMetadataAssetReference = DigitAssetVersionReference;
