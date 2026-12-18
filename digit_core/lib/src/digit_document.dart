@@ -451,7 +451,7 @@ final class DigitDocument {
         nodes: nodes,
       );
 
-  LayoutDocument._({
+  DigitDocument._({
     required this.id,
     required this.revision,
     required this.nodes,
