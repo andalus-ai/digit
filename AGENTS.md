@@ -18,6 +18,10 @@ Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-o
 10. **No duplicate engines.** Before adding a package or abstraction, inspect existing Digit and carried-forward Alhambra capabilities. Extend or consolidate instead of cloning.
 11. **Safe migration.** Do not move/delete legacy source trees until consumers, routes, providers, manifests, persistence keys, serialized fixtures, and characterization tests are traced.
 12. **Tenant and security boundaries.** Hosts enforce authorization, tenant/workspace scope, server time, audit, durable transactions, and asset access. Client presence/leases are not authorization by themselves.
+13. **Preserve source provenance.** Every transferred package records its exact source repository/ref/commit, source paths, package manifest, public exports, and source test inventory. Do not infer provenance from milestone summaries alone.
+14. **No namespace churn during extraction.** First transfer a package boundary with its existing package ID and schema identifiers. Package renames, import rewrites and deprecations require a separate compatibility plan and focused PR.
+15. **Verify the graph, not just manifests.** Inspect package imports, barrels, consumers, routes, provider scopes, generated files and runtime composition. A pubspec dependency graph alone is insufficient.
+16. **Characterize persisted behavior.** Capture real legacy payloads, storage keys, unknown fields and round-trip fixtures before changing codecs or canonical schemas.
 
 ## Domain extension contract
 
@@ -40,6 +44,7 @@ A domain extension must not own or fork generic geometry, coordinate transforms,
 - Clearly distinguish authored tests from tests actually executed.
 - Update package README, architecture docs, roadmap, and these instructions when ownership or contracts change.
 - Avoid giant README/AGENTS documents; put detailed capability guidance beside its package and link it here.
+- Use [the D1 source inventory](docs/migration/source-inventory-d1.md) as the initial migration baseline; update it when source evidence changes.
 
 ## Naming
 
