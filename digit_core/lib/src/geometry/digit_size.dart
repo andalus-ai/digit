@@ -1,6 +1,6 @@
 /// A width and height measured in logical layout units.
 final class DigitSize {
-  const LayoutSize(this.width, this.height);
+  const DigitSize(this.width, this.height);
 
   final double width;
   final double height;
@@ -33,3 +33,5 @@ final class DigitSize {
   @override
   String toString() => 'LayoutSize($width, $height)';
 }
+/// Backward-compatible name retained for existing consumers.
+typedef LayoutSize = DigitSize;

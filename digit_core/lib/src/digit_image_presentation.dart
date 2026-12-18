@@ -13,7 +13,7 @@ import 'dart:math' as math;
 /// Source pixel dimensions are captured from trusted image inspection for the
 /// exact asset version being calibrated.
 final class DigitImageCalibration {
-  const LayoutImageCalibration({
+  const DigitImageCalibration({
     required this.startX,
     required this.startY,
     required this.endX,
@@ -107,7 +107,7 @@ final class DigitImageCalibration {
 
 /// Physical dimensions derived from the complete calibrated source image.
 final class DigitImagePhysicalDimensions {
-  const LayoutImagePhysicalDimensions({
+  const DigitImagePhysicalDimensions({
     required this.widthMm,
     required this.heightMm,
   });
@@ -142,7 +142,7 @@ enum LayoutBackgroundKind { solid, linearGradient, pattern, image }
 enum LayoutBackgroundPattern { grid, dots, diagonal }
 
 final class DigitAssetVersionRef {
-  const LayoutAssetVersionRef({required this.assetId, required this.version});
+  const DigitAssetVersionRef({required this.assetId, required this.version});
 
   final String assetId;
   final int version;
@@ -165,7 +165,7 @@ final class DigitAssetVersionRef {
 
 /// A normalized source rectangle; values are fractions of the original image.
 final class DigitNormalizedCrop {
-  const LayoutNormalizedCrop({
+  const DigitNormalizedCrop({
     this.left = 0,
     this.top = 0,
     this.width = 1,
@@ -206,7 +206,7 @@ final class DigitNormalizedCrop {
 /// is applied around the node center by the renderer. Crop coordinates are
 /// normalized against the source rendition, not world-space dimensions.
 final class DigitImagePlacement {
-  const LayoutImagePlacement({
+  const DigitImagePlacement({
     required this.asset,
     this.fit = LayoutImageFit.contain,
     this.crop = const LayoutNormalizedCrop(),
@@ -272,7 +272,7 @@ final class DigitImagePlacement {
 }
 
 final class DigitGradientStop {
-  const LayoutGradientStop({required this.position, required this.colorArgb});
+  const DigitGradientStop({required this.position, required this.colorArgb});
 
   final double position;
   /// Platform-neutral ARGB color integer.
@@ -302,7 +302,7 @@ final class DigitGradientStop {
 /// Color values use ARGB integers so core has no Flutter Color dependency.
 /// Image backgrounds use an immutable asset version and explicit crop/fit.
 final class DigitCanvasBackground {
-  LayoutCanvasBackground({
+  DigitCanvasBackground({
     required this.kind,
     this.colorArgb,
     Iterable<LayoutGradientStop> gradientStops = const [],
@@ -483,3 +483,11 @@ void _validateArgb(int value, String field) {
     throw ArgumentError.value(value, field, 'Expected an unsigned 32-bit ARGB color.');
   }
 }
+/// Backward-compatible Layout-prefixed names for existing consumers.
+typedef LayoutImageCalibration = DigitImageCalibration;
+typedef LayoutImagePhysicalDimensions = DigitImagePhysicalDimensions;
+typedef LayoutAssetVersionRef = DigitAssetVersionRef;
+typedef LayoutNormalizedCrop = DigitNormalizedCrop;
+typedef LayoutImagePlacement = DigitImagePlacement;
+typedef LayoutGradientStop = DigitGradientStop;
+typedef LayoutCanvasBackground = DigitCanvasBackground;

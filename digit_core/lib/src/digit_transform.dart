@@ -5,7 +5,7 @@
 /// transformed rectangle. Rotation is stored in finite degrees; consumers may
 /// normalize it for display without losing the authored value.
 final class DigitTransform {
-  const LayoutTransform({
+  const DigitTransform({
     this.rotationDegrees = 0,
     this.pivotX = 0.5,
     this.pivotY = 0.5,
@@ -48,3 +48,5 @@ final class DigitTransform {
   @override
   int get hashCode => Object.hash(rotationDegrees, pivotX, pivotY);
 }
+/// Backward-compatible name retained for existing consumers.
+typedef LayoutTransform = DigitTransform;

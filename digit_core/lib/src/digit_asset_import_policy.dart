@@ -7,7 +7,7 @@
 enum LayoutAssetImportFormat { png, jpeg, webp, svg }
 
 class DigitAssetImportLimits {
-  const LayoutAssetImportLimits({
+  const DigitAssetImportLimits({
     this.maxFileBytes = 20 * 1024 * 1024,
     this.maxRasterDimension = 12000,
     this.maxRasterPixels = 40 * 1000 * 1000,
@@ -35,7 +35,7 @@ class DigitAssetImportLimits {
 /// Never populate this directly from a user-supplied MIME type or document
 /// metadata. [detectedMimeType] must come from signature/content inspection.
 class DigitAssetImportInspection {
-  const LayoutAssetImportInspection({
+  const DigitAssetImportInspection({
     required this.detectedMimeType,
     required this.byteLength,
     this.width,
@@ -55,7 +55,7 @@ class DigitAssetImportInspection {
 }
 
 class DigitAssetImportAssessment {
-  const LayoutAssetImportAssessment({
+  const DigitAssetImportAssessment({
     required this.format,
     required this.mimeType,
     required this.byteLength,
@@ -79,7 +79,7 @@ class DigitAssetImportAssessment {
 /// decompression-bomb-safe decoding, SVG parsing/sanitization, malware
 /// scanning, authorization, quotas, storage and delivery.
 class DigitAssetImportPolicy {
-  LayoutAssetImportPolicy({
+  DigitAssetImportPolicy({
     this.limits = const LayoutAssetImportLimits(),
   }) {
     limits.validate();
@@ -160,7 +160,7 @@ enum LayoutAssetPreviewFit { contain, cover }
 /// import, preserve aspect ratio, strip metadata where appropriate, and write
 /// the result as a separately hashed immutable asset variant.
 class DigitAssetPreviewSpec {
-  const LayoutAssetPreviewSpec({
+  const DigitAssetPreviewSpec({
     required this.id,
     this.maxWidth = 512,
     this.maxHeight = 512,
@@ -209,3 +209,10 @@ abstract final class DigitAssetPreviewPresets {
     quality: 86,
   );
 }
+/// Backward-compatible Layout-prefixed names for existing consumers.
+typedef LayoutAssetImportLimits = DigitAssetImportLimits;
+typedef LayoutAssetImportInspection = DigitAssetImportInspection;
+typedef LayoutAssetImportAssessment = DigitAssetImportAssessment;
+typedef LayoutAssetImportPolicy = DigitAssetImportPolicy;
+typedef LayoutAssetPreviewSpec = DigitAssetPreviewSpec;
+typedef LayoutAssetPreviewPresets = DigitAssetPreviewPresets;
