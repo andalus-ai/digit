@@ -24,6 +24,7 @@ Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-o
 16. **Characterize persisted behavior.** Capture real legacy payloads, storage keys, unknown fields and round-trip fixtures before changing codecs or canonical schemas.
 17. **Studio is a host composition, not a second spatial core.** Its current `LayoutSchema`/`LayoutElement` and canvas are legacy application contracts. Add a lossless adapter to `alhambra_digit_core` and migrate interaction to `alhambra_digit_editor`; do not silently fork or delete the current JSON contract.
 18. **One canonical editor engine.** Treat `digit_editor` as the full-featured shared editor candidate. Audit consumers of `digit_editor_flutter` and either make it a thin compatibility facade or deprecate it; do not extend both independently.
+19. **Canonical model names with compatibility aliases.** New Core APIs use `Digit*` declarations and matching constructor names. Preserve existing `Layout*` consumer symbols through explicit typedef aliases until a separately planned deprecation. Never declare a class with a constructor named after a different type.
 
 ## Domain extension contract
 
