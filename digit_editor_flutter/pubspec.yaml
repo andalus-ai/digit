@@ -1,5 +1,5 @@
 name: alhambra_digit_editor_flutter
-description: Legacy lightweight Flutter canvas adapter retained pending editor consolidation.
+description: Deprecated compatibility Flutter canvas adapter; use alhambra_digit_editor for new integrations.
 version: 0.1.0
 publish_to: none
 
