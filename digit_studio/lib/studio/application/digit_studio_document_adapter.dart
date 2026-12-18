@@ -45,8 +45,10 @@ final class DigitStudioDocument {
           'depth': node.geometry.height,
         }
         ..['locked'] = node.isLocked
-        ..['properties'] = node.properties
-        ..['visible'] = node.isVisible;
+        ..['properties'] = node.properties;
+      if (!node.isVisible || element.containsKey('visible')) {
+        element['visible'] = node.isVisible;
+      }
       _writeOptional(element, 'domainEntityId', node.domainEntityId);
       _writeOptional(element, 'groupId', node.groupId);
       _writeOptional(element, 'kindVersion', node.kindVersion);
