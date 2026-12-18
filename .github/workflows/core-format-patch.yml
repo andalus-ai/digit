@@ -1,6 +1,11 @@
 name: Temporary Core formatter patch
 
 on:
+  push:
+    branches:
+      - "docs/d2d-shared-editor-integration-contract"
+    paths:
+      - ".github/workflows/core-format-patch.yml"
   pull_request:
     paths:
       - ".github/workflows/core-format-patch.yml"
