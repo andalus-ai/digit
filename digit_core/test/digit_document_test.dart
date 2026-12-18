@@ -303,4 +303,24 @@ void main() {
       expect(() => history.commit(initial), throwsArgumentError);
     });
   });
+
+  group('canonical Digit model names', () {
+    test('constructs Digit types while retaining Layout compatibility aliases', () {
+      final node = DigitNode(
+        id: 'canonical-node',
+        kind: 'shape.rect',
+        geometry: const LayoutRect(left: 1, top: 2, width: 3, height: 4),
+      );
+      final document = DigitDocument(id: 'canonical-document', nodes: [node]);
+      expect(document.nodeById('canonical-node'), isA<LayoutNode>());
+      expect(document, isA<LayoutDocument>());
+      final patch = const DigitNodeTransformPatch(
+        transform: LayoutTransform(rotationDegrees: 15),
+      );
+      expect(patch, isA<LayoutNodeTransformPatch>());
+      final history = DigitDocumentHistory(document);
+      expect(history.current.id, 'canonical-document');
+      expect(history.current.nodes.single.id, 'canonical-node');
+    });
+  });
 }
