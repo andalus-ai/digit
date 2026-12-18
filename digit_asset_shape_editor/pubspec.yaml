@@ -1,19 +1,22 @@
-name: alhambra_digit_asset_shape_editor
-description: Optional Flutter editor integration for reusable Alhambra vector shape assets.
+name: alhambra_layout_asset_shape_editor
+description: Optional Flutter editor integration for reusable Digit vector shape assets.
 version: 0.1.0
 publish_to: none
+
 environment:
   sdk: ^3.12.2
-  flutter: ">=3.0.0"
+  flutter: ">=3.3.0"
+
 dependencies:
   flutter:
     sdk: flutter
-  alhambra_digit_core:
+  alhambra_layout_core:
     path: ../digit_core
-  alhambra_digit_editor:
+  alhambra_layout_editor:
     path: ../digit_editor
-  alhambra_digit_shape:
+  alhambra_layout_asset_shape:
     path: ../digit_asset_shape
+
 dev_dependencies:
   flutter_test:
     sdk: flutter
