@@ -26,6 +26,9 @@ Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-o
 18. **One canonical editor engine.** Treat `digit_editor` as the full-featured shared editor candidate. Audit consumers of `digit_editor_flutter` and either make it a thin compatibility facade or deprecate it; do not extend both independently.
 19. **Canonical model names with compatibility aliases.** New Core APIs use `Digit*` declarations and matching constructor names. Preserve existing `Layout*` consumer symbols through explicit typedef aliases until a separately planned deprecation. Never declare a class with a constructor named after a different type.
 
+
+20. **Studio adapter sidecars are explicit.** Preserve Studio-only metadata (domain preset, canvas/grid settings, hierarchy, operational status and unknown JSON fields) outside the generic Core document. Never encode operational status as canonical design-time node properties. Carry the adapter sidecar with the Core snapshot when round-tripping the legacy Studio JSON contract; do not claim `CanonicalLayoutCodec` alone can reproduce that legacy payload. The host owns trusted update timestamps and persistence.
+
 ## Domain extension contract
 
 A domain extension may own:
