@@ -47,6 +47,9 @@ final class DigitStudioDocument {
         ..['locked'] = node.isLocked
         ..['properties'] = node.properties
         ..['visible'] = node.isVisible;
+      _writeOptional(element, 'domainEntityId', node.domainEntityId);
+      _writeOptional(element, 'groupId', node.groupId);
+      _writeOptional(element, 'kindVersion', node.kindVersion);
       return element;
     }).toList(growable: false);
     return root;
@@ -92,6 +95,9 @@ abstract final class DigitStudioDocumentAdapter {
           rotationDegrees: rotation is num ? rotation.toDouble() : element.rotationDeg,
         ).validated(),
         isLocked: element.locked,
+        domainEntityId: raw['domainEntityId'] as String?,
+        groupId: raw['groupId'] as String?,
+        kindVersion: raw['kindVersion'] as int?,
         isVisible: raw['visible'] is bool ? raw['visible'] as bool : true,
         properties: _jsonObjectMap(element.properties),
       );
@@ -135,4 +141,12 @@ Map<String, Object?> _stringMap(Map source) {
     result[entry.key as String] = entry.value;
   }
   return result;
+}
+
+void _writeOptional(Map<String, Object?> target, String key, Object? value) {
+  if (value == null) {
+    target.remove(key);
+  } else {
+    target[key] = value;
+  }
 }
