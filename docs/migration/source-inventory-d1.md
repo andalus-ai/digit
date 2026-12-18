@@ -169,3 +169,42 @@ D1 is a source inventory, not a complete consumer migration authorization. The f
 - Source migration, package renaming and persisted schema changes: **not performed**.
 
 D1 is complete as a documented repository/source inventory. D2 remains blocked on the explicit package-boundary, compatibility and test gates above.
+
+
+## 9. Exact tree-count baseline
+
+The recursive Alhambra tree snapshot used for the detailed package count has tree SHA `f489d89e4eef9e2074a83a73e3e888587979a6cd`.
+
+| Measure | Count |
+|---|---:|
+| Dart packages with a `pubspec.yaml` under `modules/digit/` | 14 |
+| Dart files across those packages (including tests) | 126 |
+| Test files matching `test/**/_test.dart` | 48 |
+| Milestone documents M0–M40 | 41 |
+
+These are tracked-path counts only. They do not establish dependency resolution, analyzer success, test pass rate, coverage or runtime integration.
+
+The package-level source/test breakdown from the same tree is:
+
+| Package directory | Dart files | Test files |
+|---|---:|---:|
+| `layout_core` | 29 | 12 |
+| `layout_editor_core` | 13 | 5 |
+| `layout_editor` | 22 | 10 |
+| `layout_editor_flutter` | 4 | 1 |
+| `layout_archive` | 5 | 1 |
+| `layout_import` | 3 | 1 |
+| `layout_asset_library` | 3 | 1 |
+| `layout_asset_processing` | 3 | 1 |
+| `layout_asset_raster` | 3 | 1 |
+| `layout_asset_vector` | 3 | 1 |
+| `layout_asset_shape` | 5 | 1 |
+| `layout_asset_shape_preview` | 4 | 1 |
+| `layout_asset_shape_editor` | 24 | 10 |
+| `layout_collaboration` | 5 | 2 |
+
+## 10. Current-path reconciliation
+
+The current recursive tree has 118 tracked files (111 Dart files) under `modules/digit/layout_builder/`, and 130 tracked files (113 Dart files) under `modules/tools/ky_layout_builder/`. This differs from the earlier M2 audit's historical comparison of `modules/tools/layout_builder/` with the nested `ky_layout_builder/lib/layout_builder/` subtree. The M2 result of 111 byte-identical files remains historical evidence for that snapshot only; it must not be generalized to the current paths without a fresh hash comparison.
+
+The shape package mismatch affects both `layout_asset_shape_editor` and `layout_asset_shape_preview`: both manifests refer to `alhambra_layout_shape` at the shape package path, while the package declares `alhambra_layout_asset_shape`. Resolve both references together and validate source imports before the first package transfer.
