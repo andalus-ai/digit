@@ -1,5 +1,5 @@
-import 'package:alhambra_layout_core/layout_core.dart';
-import 'package:alhambra_layout_editor_core/layout_editor_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:alhambra_digit_editor_core/digit_editor_core.dart';
 import 'package:flutter/material.dart';
 
 import 'layout_component_registry.dart';
