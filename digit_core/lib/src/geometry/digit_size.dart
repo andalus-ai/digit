@@ -33,3 +33,5 @@ final class DigitSize {
   @override
   String toString() => 'LayoutSize($width, $height)';
 }
+/// Backward-compatible name retained for existing consumers.
+typedef LayoutSize = DigitSize;
