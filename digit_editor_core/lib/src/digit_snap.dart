@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 /// Grid snapping policy. A null grid size disables snapping.
 final class LayoutSnapSettings {
