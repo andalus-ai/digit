@@ -25,9 +25,7 @@ Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-o
 17. **Studio is a host composition, not a second spatial core.** Its current `LayoutSchema`/`LayoutElement` and canvas are legacy application contracts. Add a lossless adapter to `alhambra_digit_core` and migrate interaction to `alhambra_digit_editor`; do not silently fork or delete the current JSON contract.
 18. **One canonical editor engine.** Treat `digit_editor` as the full-featured shared editor candidate. Audit consumers of `digit_editor_flutter` and either make it a thin compatibility facade or deprecate it; do not extend both independently.
 19. **Canonical model names with compatibility aliases.** New Core APIs use `Digit*` declarations and matching constructor names. Preserve existing `Layout*` consumer symbols through explicit typedef aliases until a separately planned deprecation. Never declare a class with a constructor named after a different type.
-
-
-20. **Studio adapter sidecars are explicit.** Preserve Studio-only metadata (domain preset, canvas/grid settings, hierarchy, operational status and unknown JSON fields) outside the generic Core document. Never encode operational status as canonical design-time node properties. Carry the adapter sidecar with the Core snapshot when round-tripping the legacy Studio JSON contract; do not claim `CanonicalLayoutCodec` alone can reproduce that legacy payload. The host owns trusted update timestamps and persistence.
+20. **Studio sidecars stay explicit.** Keep Studio-only metadata (domain preset, canvas/grid settings, hierarchy, operational status and unknown JSON fields) outside the generic Core document. Retain the sidecar for the entire editor session and use stable node IDs to reconcile changes. Do not encode operational status as generic Core properties.
 
 ## Domain extension contract
 
