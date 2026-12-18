@@ -1,4 +1,4 @@
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds one extension-owned visual node in the shared editor canvas.
