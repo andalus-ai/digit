@@ -6,11 +6,6 @@ enum DigitAssetKind { image, vector, shape, texture, model3d, font, other }
 
 enum DigitAssetOwnerScope { system, workspace, personal }
 
-/// Unambiguous public alias for the version pin used by shape definitions.
-/// The legacy manifest reference has a separate public type with the same
-/// historical name, so new extension APIs should prefer this alias.
-typedef LayoutMetadataAssetReference = DigitAssetVersionReference;
-
 class DigitAssetVersionReference {
   const DigitAssetVersionReference({required this.assetId, required this.version});
 
@@ -185,7 +180,6 @@ int _requiredInt(Map<String, Object?> json, String key) {
 /// Backward-compatible Layout names for existing consumers.
 typedef LayoutAssetKind = DigitAssetKind;
 typedef LayoutAssetOwnerScope = DigitAssetOwnerScope;
-typedef LayoutAssetReference = DigitAssetVersionReference;
 typedef LayoutAssetProvenance = DigitAssetProvenance;
 typedef LayoutAssetLicense = DigitAssetLicense;
 typedef LayoutAssetVariant = DigitAssetVariant;
