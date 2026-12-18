@@ -128,7 +128,7 @@ Object? _copyJsonValue(Object? value) {
     return value;
   }
   if (value is List) {
-    return value.map(_copyJsonValue).toList(growable: false);
+    return value.map(_copyJsonValue).toList();
   }
   if (value is Map) {
     return _stringKeyedMap(value, 'nested JSON');
