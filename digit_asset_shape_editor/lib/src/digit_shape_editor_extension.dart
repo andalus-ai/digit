@@ -4,7 +4,7 @@ import 'dart:ui' as ui;
 import 'package:alhambra_layout_core/layout_core.dart'
     show LayoutNode, LayoutRect, LayoutMetadataAssetReference;
 import 'package:alhambra_layout_editor/layout_editor.dart';
-import 'package:alhambra_layout_shape/layout_asset_shape.dart';
+import 'package:alhambra_layout_asset_shape/layout_asset_shape.dart';
 import 'package:flutter/material.dart';
 
 import 'layout_shape_inspector.dart';
