@@ -12,7 +12,7 @@ enum LayoutAssetOwnerScope { system, workspace, personal }
 typedef LayoutMetadataAssetReference = LayoutAssetReference;
 
 class DigitAssetReference {
-  const LayoutAssetReference({required this.assetId, required this.version});
+  const DigitAssetReference({required this.assetId, required this.version});
 
   final String assetId;
   final int version;
@@ -39,7 +39,7 @@ class DigitAssetReference {
 }
 
 class DigitAssetProvenance {
-  const LayoutAssetProvenance({
+  const DigitAssetProvenance({
     this.source,
     this.creator,
     this.sourceUri,
@@ -54,7 +54,7 @@ class DigitAssetProvenance {
 }
 
 class DigitAssetLicense {
-  const LayoutAssetLicense({
+  const DigitAssetLicense({
     required this.identifier,
     this.name,
     this.attribution,
@@ -68,7 +68,7 @@ class DigitAssetLicense {
 }
 
 class DigitAssetVariant {
-  const LayoutAssetVariant({
+  const DigitAssetVariant({
     required this.id,
     required this.mimeType,
     required this.byteLength,
@@ -95,7 +95,7 @@ class DigitAssetVariant {
 
 /// Immutable descriptive record; storage and authorization remain host-owned.
 class DigitAssetMetadata {
-  LayoutAssetMetadata({
+  DigitAssetMetadata({
     required this.reference,
     required this.kind,
     required this.mimeType,
