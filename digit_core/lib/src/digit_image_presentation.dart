@@ -31,7 +31,7 @@ final class DigitImageCalibration {
   final int sourcePixelWidth;
   final int sourcePixelHeight;
 
-  LayoutImageCalibration validated() {
+  DigitImageCalibration validated() {
     final coordinates = [startX, startY, endX, endY];
     if (coordinates.any((v) => !v.isFinite || v < 0 || v > 1)) {
       throw ArgumentError('Calibration endpoints must be normalized to 0..1.');
@@ -74,9 +74,9 @@ final class DigitImageCalibration {
   ///
   /// Crop is intentionally excluded: this is the size of the original image,
   /// not the currently visible crop window.
-  LayoutImagePhysicalDimensions get physicalDimensions {
+  DigitImagePhysicalDimensions get physicalDimensions {
     validated();
-    return LayoutImagePhysicalDimensions(
+    return DigitImagePhysicalDimensions(
       widthMm: millimetresForPixels(sourcePixelWidth.toDouble()),
       heightMm: millimetresForPixels(sourcePixelHeight.toDouble()),
     ).validated();
@@ -92,8 +92,8 @@ final class DigitImageCalibration {
         'sourcePixelHeight': sourcePixelHeight,
       };
 
-  factory LayoutImageCalibration.fromJson(Map<String, Object?> json) =>
-      LayoutImageCalibration(
+  factory DigitImageCalibration.fromJson(Map<String, Object?> json) =>
+      DigitImageCalibration(
         startX: _requiredNumber(json, 'startX'),
         startY: _requiredNumber(json, 'startY'),
         endX: _requiredNumber(json, 'endX'),
@@ -117,7 +117,7 @@ final class DigitImagePhysicalDimensions {
 
   double get aspectRatio => widthMm / heightMm;
 
-  LayoutImagePhysicalDimensions validated() {
+  DigitImagePhysicalDimensions validated() {
     if (!widthMm.isFinite || !heightMm.isFinite ||
         widthMm <= 0 || heightMm <= 0) {
       throw ArgumentError('Physical image dimensions must be finite and positive.');
@@ -135,11 +135,11 @@ double _hypot(double x, double y) {
   return scale * math.sqrt(sx * sx + sy * sy);
 }
 
-enum LayoutImageFit { contain, cover, fill }
+enum DigitImageFit { contain, cover, fill }
 
-enum LayoutBackgroundKind { solid, linearGradient, pattern, image }
+enum DigitBackgroundKind { solid, linearGradient, pattern, image }
 
-enum LayoutBackgroundPattern { grid, dots, diagonal }
+enum DigitBackgroundPattern { grid, dots, diagonal }
 
 final class DigitAssetVersionRef {
   const DigitAssetVersionRef({required this.assetId, required this.version});
@@ -147,7 +147,7 @@ final class DigitAssetVersionRef {
   final String assetId;
   final int version;
 
-  LayoutAssetVersionRef validated() {
+  DigitAssetVersionRef validated() {
     if (assetId.trim().isEmpty || version <= 0) {
       throw ArgumentError('Asset version reference requires an ID and positive version.');
     }
@@ -156,8 +156,8 @@ final class DigitAssetVersionRef {
 
   Map<String, Object?> toJson() => {'assetId': assetId, 'version': version};
 
-  factory LayoutAssetVersionRef.fromJson(Map<String, Object?> json) =>
-      LayoutAssetVersionRef(
+  factory DigitAssetVersionRef.fromJson(Map<String, Object?> json) =>
+      DigitAssetVersionRef(
         assetId: _requiredString(json, 'assetId'),
         version: _requiredInt(json, 'version'),
       ).validated();
@@ -177,7 +177,7 @@ final class DigitNormalizedCrop {
   final double width;
   final double height;
 
-  LayoutNormalizedCrop validated() {
+  DigitNormalizedCrop validated() {
     final values = [left, top, width, height];
     if (values.any((value) => !value.isFinite) ||
         left < 0 || top < 0 || width <= 0 || height <= 0 ||
@@ -191,8 +191,8 @@ final class DigitNormalizedCrop {
         'left': left, 'top': top, 'width': width, 'height': height,
       };
 
-  factory LayoutNormalizedCrop.fromJson(Map<String, Object?> json) =>
-      LayoutNormalizedCrop(
+  factory DigitNormalizedCrop.fromJson(Map<String, Object?> json) =>
+      DigitNormalizedCrop(
         left: _requiredNumber(json, 'left'),
         top: _requiredNumber(json, 'top'),
         width: _requiredNumber(json, 'width'),
@@ -208,8 +208,8 @@ final class DigitNormalizedCrop {
 final class DigitImagePlacement {
   const DigitImagePlacement({
     required this.asset,
-    this.fit = LayoutImageFit.contain,
-    this.crop = const LayoutNormalizedCrop(),
+    this.fit = DigitImageFit.contain,
+    this.crop = const DigitNormalizedCrop(),
     this.opacity = 1,
     this.rotationDegrees = 0,
     this.flipHorizontal = false,
@@ -218,18 +218,18 @@ final class DigitImagePlacement {
     this.calibration,
   });
 
-  final LayoutAssetVersionRef asset;
-  final LayoutImageFit fit;
-  final LayoutNormalizedCrop crop;
+  final DigitAssetVersionRef asset;
+  final DigitImageFit fit;
+  final DigitNormalizedCrop crop;
   final double opacity;
   final double rotationDegrees;
   final bool flipHorizontal;
   final bool flipVertical;
   final bool includeInExport;
   /// Optional scale calibration for this exact immutable source asset version.
-  final LayoutImageCalibration? calibration;
+  final DigitImageCalibration? calibration;
 
-  LayoutImagePlacement validated() {
+  DigitImagePlacement validated() {
     asset.validated();
     crop.validated();
     calibration?.validated();
@@ -252,13 +252,13 @@ final class DigitImagePlacement {
         if (calibration != null) 'calibration': calibration!.toJson(),
       };
 
-  factory LayoutImagePlacement.fromJson(Map<String, Object?> json) {
+  factory DigitImagePlacement.fromJson(Map<String, Object?> json) {
     final rawAsset = _requiredMap(json, 'asset');
     final rawCrop = _requiredMap(json, 'crop');
-    return LayoutImagePlacement(
-      asset: LayoutAssetVersionRef.fromJson(rawAsset),
-      fit: _enumValue(LayoutImageFit.values, json['fit'], 'fit'),
-      crop: LayoutNormalizedCrop.fromJson(rawCrop),
+    return DigitImagePlacement(
+      asset: DigitAssetVersionRef.fromJson(rawAsset),
+      fit: _enumValue(DigitImageFit.values, json['fit'], 'fit'),
+      crop: DigitNormalizedCrop.fromJson(rawCrop),
       opacity: _requiredNumber(json, 'opacity'),
       rotationDegrees: _requiredNumber(json, 'rotationDegrees'),
       flipHorizontal: _requiredBool(json, 'flipHorizontal'),
@@ -266,7 +266,7 @@ final class DigitImagePlacement {
       includeInExport: _requiredBool(json, 'includeInExport'),
       calibration: json['calibration'] == null
           ? null
-          : LayoutImageCalibration.fromJson(_asStringMap(json['calibration'], 'calibration')),
+          : DigitImageCalibration.fromJson(_asStringMap(json['calibration'], 'calibration')),
     ).validated();
   }
 }
@@ -278,7 +278,7 @@ final class DigitGradientStop {
   /// Platform-neutral ARGB color integer.
   final int colorArgb;
 
-  LayoutGradientStop validated() {
+  DigitGradientStop validated() {
     if (!position.isFinite || position < 0 || position > 1) {
       throw ArgumentError('Gradient stop position must be between 0 and 1.');
     }
@@ -290,8 +290,8 @@ final class DigitGradientStop {
         'position': position, 'colorArgb': colorArgb,
       };
 
-  factory LayoutGradientStop.fromJson(Map<String, Object?> json) =>
-      LayoutGradientStop(
+  factory DigitGradientStop.fromJson(Map<String, Object?> json) =>
+      DigitGradientStop(
         position: _requiredNumber(json, 'position'),
         colorArgb: _requiredInt(json, 'colorArgb'),
       ).validated();
@@ -305,38 +305,38 @@ final class DigitCanvasBackground {
   DigitCanvasBackground({
     required this.kind,
     this.colorArgb,
-    Iterable<LayoutGradientStop> gradientStops = const [],
+    Iterable<DigitGradientStop> gradientStops = const [],
     this.gradientAngleDegrees = 0,
-    this.pattern = LayoutBackgroundPattern.grid,
+    this.pattern = DigitBackgroundPattern.grid,
     this.patternSpacing = 24,
     this.patternColorArgb = 0x33222222,
     this.imageAsset,
-    this.imageFit = LayoutImageFit.cover,
-    this.imageCrop = const LayoutNormalizedCrop(),
+    this.imageFit = DigitImageFit.cover,
+    this.imageCrop = const DigitNormalizedCrop(),
     this.imageOpacity = 1,
     this.includeInExport = true,
   }) : gradientStops = List.unmodifiable(gradientStops);
 
-  final LayoutBackgroundKind kind;
+  final DigitBackgroundKind kind;
   final int? colorArgb;
-  final List<LayoutGradientStop> gradientStops;
+  final List<DigitGradientStop> gradientStops;
   final double gradientAngleDegrees;
-  final LayoutBackgroundPattern pattern;
+  final DigitBackgroundPattern pattern;
   final double patternSpacing;
   final int patternColorArgb;
-  final LayoutAssetVersionRef? imageAsset;
-  final LayoutImageFit imageFit;
-  final LayoutNormalizedCrop imageCrop;
+  final DigitAssetVersionRef? imageAsset;
+  final DigitImageFit imageFit;
+  final DigitNormalizedCrop imageCrop;
   final double imageOpacity;
   final bool includeInExport;
 
-  LayoutCanvasBackground validated() {
+  DigitCanvasBackground validated() {
     switch (kind) {
-      case LayoutBackgroundKind.solid:
+      case DigitBackgroundKind.solid:
         if (colorArgb == null) throw ArgumentError('Solid background requires colorArgb.');
         _validateArgb(colorArgb!, 'colorArgb');
         break;
-      case LayoutBackgroundKind.linearGradient:
+      case DigitBackgroundKind.linearGradient:
         if (gradientStops.length < 2 ||
             gradientStops.any((stop) => stop.position < 0 || stop.position > 1) ||
             !gradientAngleDegrees.isFinite) {
@@ -351,13 +351,13 @@ final class DigitCanvasBackground {
           previousPosition = stop.position;
         }
         break;
-      case LayoutBackgroundKind.pattern:
+      case DigitBackgroundKind.pattern:
         if (!patternSpacing.isFinite || patternSpacing <= 0) {
           throw ArgumentError('Pattern spacing must be finite and positive.');
         }
         _validateArgb(patternColorArgb, 'patternColorArgb');
         break;
-      case LayoutBackgroundKind.image:
+      case DigitBackgroundKind.image:
         if (imageAsset == null) throw ArgumentError('Image background requires an asset reference.');
         imageAsset!.validated();
         imageCrop.validated();
@@ -384,7 +384,7 @@ final class DigitCanvasBackground {
         'includeInExport': includeInExport,
       };
 
-  factory LayoutCanvasBackground.fromJson(Map<String, Object?> json) {
+  factory DigitCanvasBackground.fromJson(Map<String, Object?> json) {
     final rawStops = json['gradientStops'];
     if (rawStops is! List) throw const FormatException('gradientStops must be an array.');
     final rawImage = json['imageAsset'];
@@ -392,20 +392,20 @@ final class DigitCanvasBackground {
       throw const FormatException('imageAsset must be an object.');
     }
     final rawCrop = _requiredMap(json, 'imageCrop');
-    return LayoutCanvasBackground(
-      kind: _enumValue(LayoutBackgroundKind.values, json['kind'], 'kind'),
+    return DigitCanvasBackground(
+      kind: _enumValue(DigitBackgroundKind.values, json['kind'], 'kind'),
       colorArgb: json['colorArgb'] == null
           ? null : _requiredInt(json, 'colorArgb'),
       gradientStops: rawStops.map((raw) =>
-          LayoutGradientStop.fromJson(_asStringMap(raw, 'gradient stop'))),
+          DigitGradientStop.fromJson(_asStringMap(raw, 'gradient stop'))),
       gradientAngleDegrees: _requiredNumber(json, 'gradientAngleDegrees'),
-      pattern: _enumValue(LayoutBackgroundPattern.values, json['pattern'], 'pattern'),
+      pattern: _enumValue(DigitBackgroundPattern.values, json['pattern'], 'pattern'),
       patternSpacing: _requiredNumber(json, 'patternSpacing'),
       patternColorArgb: _requiredInt(json, 'patternColorArgb'),
       imageAsset: rawImage == null
-          ? null : LayoutAssetVersionRef.fromJson(_asStringMap(rawImage, 'imageAsset')),
-      imageFit: _enumValue(LayoutImageFit.values, json['imageFit'], 'imageFit'),
-      imageCrop: LayoutNormalizedCrop.fromJson(rawCrop),
+          ? null : DigitAssetVersionRef.fromJson(_asStringMap(rawImage, 'imageAsset')),
+      imageFit: _enumValue(DigitImageFit.values, json['imageFit'], 'imageFit'),
+      imageCrop: DigitNormalizedCrop.fromJson(rawCrop),
       imageOpacity: _requiredNumber(json, 'imageOpacity'),
       includeInExport: _requiredBool(json, 'includeInExport'),
     ).validated();
@@ -413,17 +413,17 @@ final class DigitCanvasBackground {
 }
 
 abstract final class DigitImagePresentationCodec {
-  static String encodePlacement(LayoutImagePlacement value) =>
+  static String encodePlacement(DigitImagePlacement value) =>
       jsonEncode(value.validated().toJson());
 
-  static LayoutImagePlacement decodePlacement(String source) =>
-      LayoutImagePlacement.fromJson(_decodeObject(source));
+  static DigitImagePlacement decodePlacement(String source) =>
+      DigitImagePlacement.fromJson(_decodeObject(source));
 
-  static String encodeBackground(LayoutCanvasBackground value) =>
+  static String encodeBackground(DigitCanvasBackground value) =>
       jsonEncode(value.validated().toJson());
 
-  static LayoutCanvasBackground decodeBackground(String source) =>
-      LayoutCanvasBackground.fromJson(_decodeObject(source));
+  static DigitCanvasBackground decodeBackground(String source) =>
+      DigitCanvasBackground.fromJson(_decodeObject(source));
 }
 
 Map<String, Object?> _decodeObject(String source) {
@@ -483,6 +483,12 @@ void _validateArgb(int value, String field) {
     throw ArgumentError.value(value, field, 'Expected an unsigned 32-bit ARGB color.');
   }
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutImageFit = DigitImageFit;
+typedef LayoutBackgroundKind = DigitBackgroundKind;
+typedef LayoutBackgroundPattern = DigitBackgroundPattern;
 /// Backward-compatible Layout-prefixed names for existing consumers.
 typedef LayoutImageCalibration = DigitImageCalibration;
 typedef LayoutImagePhysicalDimensions = DigitImagePhysicalDimensions;
@@ -491,3 +497,5 @@ typedef LayoutNormalizedCrop = DigitNormalizedCrop;
 typedef LayoutImagePlacement = DigitImagePlacement;
 typedef LayoutGradientStop = DigitGradientStop;
 typedef LayoutCanvasBackground = DigitCanvasBackground;
+
+typedef LayoutImagePresentationCodec = DigitImagePresentationCodec;

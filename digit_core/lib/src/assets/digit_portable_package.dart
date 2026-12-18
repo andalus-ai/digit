@@ -1,6 +1,8 @@
 import 'dart:convert';
 
-import 'package:alhambra_layout_core/layout_core.dart';
+import '../digit_document.dart';
+import '../serialization/canonical_digit_codec.dart';
+import 'digit_asset_manifest.dart';
 
 /// Portable layout package envelope identifier.
 const layoutPortablePackageSchema = 'alhambra.layout.package';
@@ -15,8 +17,8 @@ typedef LayoutSha256Digest = String Function(List<int> bytes);
 ///
 /// Core does not inspect extension-owned node properties to discover asset
 /// references. The importing host/extension supplies this usage index.
-final class LayoutAssetUsage {
-  LayoutAssetUsage({
+final class DigitAssetUsage {
+  DigitAssetUsage({
     required this.assetId,
     required this.nodeId,
     this.role = 'primary',
@@ -36,7 +38,7 @@ final class LayoutAssetUsage {
         'role': role,
       };
 
-  factory LayoutAssetUsage.fromJson(Map<String, Object?> json) {
+  factory DigitAssetUsage.fromJson(Map<String, Object?> json) {
     final assetId = json['assetId'];
     final nodeId = json['nodeId'];
     final role = json['role'] ?? 'primary';
@@ -44,7 +46,7 @@ final class LayoutAssetUsage {
       throw const FormatException('Asset usage fields must be strings.');
     }
     try {
-      return LayoutAssetUsage(assetId: assetId, nodeId: nodeId, role: role);
+      return DigitAssetUsage(assetId: assetId, nodeId: nodeId, role: role);
     } on ArgumentError catch (error) {
       throw FormatException('Invalid asset usage: $error');
     }
@@ -56,12 +58,12 @@ final class LayoutAssetUsage {
 /// The JSON index carries the canonical document, asset manifest and explicit
 /// usage index. Binary payloads are carried separately, keyed by stable asset
 /// ID, so a ZIP, stream or platform-specific container can be added by hosts.
-final class LayoutPortablePackage {
-  LayoutPortablePackage({
+final class DigitPortablePackage {
+  DigitPortablePackage({
     required this.document,
     required this.assetManifest,
     required Map<String, List<int>> assetBytes,
-    required Iterable<LayoutAssetUsage> assetUsages,
+    required Iterable<DigitAssetUsage> assetUsages,
   })  : assetUsages = List.unmodifiable(assetUsages),
         _assetBytes = _copyBytes(assetBytes) {
     if (document.id != assetManifest.layoutId) {
@@ -97,7 +99,7 @@ final class LayoutPortablePackage {
 
   final LayoutDocument document;
   final LayoutAssetManifest assetManifest;
-  final List<LayoutAssetUsage> assetUsages;
+  final List<DigitAssetUsage> assetUsages;
   final Map<String, List<int>> _assetBytes;
 
   /// Returns defensive copies of binary payloads.
@@ -139,7 +141,7 @@ final class LayoutPortablePackage {
     }
   }
 
-  factory LayoutPortablePackage.fromIndexJson(
+  factory DigitPortablePackage.fromIndexJson(
     String source, {
     required Map<String, List<int>> assetBytes,
   }) {
@@ -168,10 +170,10 @@ final class LayoutPortablePackage {
     final manifest = LayoutAssetManifest.fromJson(_stringMap(rawManifest, 'assetManifest'));
     final usages = rawUsages.map((raw) {
       if (raw is! Map) throw const FormatException('Each asset usage must be an object.');
-      return LayoutAssetUsage.fromJson(_stringMap(raw, 'asset usage'));
+      return DigitAssetUsage.fromJson(_stringMap(raw, 'asset usage'));
     });
     try {
-      return LayoutPortablePackage(
+      return DigitPortablePackage(
         document: document,
         assetManifest: manifest,
         assetBytes: assetBytes,
@@ -205,3 +207,8 @@ Map<String, Object?> _stringMap(Map source, String label) {
   }
   return result;
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetUsage = DigitAssetUsage;
+typedef LayoutPortablePackage = DigitPortablePackage;

@@ -8,25 +8,27 @@ final class DigitPoint {
   bool get isFinite => x.isFinite && y.isFinite;
 
   /// Returns this point after validating its coordinates.
-  LayoutPoint validated() {
+  DigitPoint validated() {
     if (!isFinite) {
       throw ArgumentError.value(this, 'point', 'Coordinates must be finite.');
     }
     return this;
   }
 
-  LayoutPoint translate(double dx, double dy) =>
-      LayoutPoint(x + dx, y + dy);
+  DigitPoint translate(double dx, double dy) =>
+      DigitPoint(x + dx, y + dy);
 
   @override
   bool operator ==(Object other) =>
-      other is LayoutPoint && other.x == x && other.y == y;
+      other is DigitPoint && other.x == x && other.y == y;
 
   @override
   int get hashCode => Object.hash(x, y);
 
   @override
-  String toString() => 'LayoutPoint($x, $y)';
+  String toString() => 'DigitPoint($x, $y)';
 }
-/// Backward-compatible name retained for existing consumers.
+
+
+/// Backward-compatible Layout geometry name for existing consumers.
 typedef LayoutPoint = DigitPoint;

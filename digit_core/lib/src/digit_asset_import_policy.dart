@@ -4,7 +4,7 @@
 /// must inspect the actual file signature, decode dimensions with bounded
 /// resource use, sanitize SVG, scan content and only then construct an
 /// inspection for this policy to evaluate.
-enum LayoutAssetImportFormat { png, jpeg, webp, svg }
+enum DigitAssetImportFormat { png, jpeg, webp, svg }
 
 class DigitAssetImportLimits {
   const DigitAssetImportLimits({
@@ -63,7 +63,7 @@ class DigitAssetImportAssessment {
     this.height,
   });
 
-  final LayoutAssetImportFormat format;
+  final DigitAssetImportFormat format;
   final String mimeType;
   final int byteLength;
   final int? width;
@@ -80,20 +80,20 @@ class DigitAssetImportAssessment {
 /// scanning, authorization, quotas, storage and delivery.
 class DigitAssetImportPolicy {
   DigitAssetImportPolicy({
-    this.limits = const LayoutAssetImportLimits(),
+    this.limits = const DigitAssetImportLimits(),
   }) {
     limits.validate();
   }
 
-  final LayoutAssetImportLimits limits;
+  final DigitAssetImportLimits limits;
 
-  LayoutAssetImportAssessment assess(LayoutAssetImportInspection inspection) {
+  DigitAssetImportAssessment assess(DigitAssetImportInspection inspection) {
     final mime = inspection.detectedMimeType.trim().toLowerCase();
     final format = switch (mime) {
-      'image/png' => LayoutAssetImportFormat.png,
-      'image/jpeg' => LayoutAssetImportFormat.jpeg,
-      'image/webp' => LayoutAssetImportFormat.webp,
-      'image/svg+xml' => LayoutAssetImportFormat.svg,
+      'image/png' => DigitAssetImportFormat.png,
+      'image/jpeg' => DigitAssetImportFormat.jpeg,
+      'image/webp' => DigitAssetImportFormat.webp,
+      'image/svg+xml' => DigitAssetImportFormat.svg,
       _ => throw FormatException('Unsupported image/vector MIME type: $mime'),
     };
 
@@ -102,7 +102,7 @@ class DigitAssetImportPolicy {
       throw FormatException('Asset byte length is outside the configured import limit.');
     }
 
-    if (format == LayoutAssetImportFormat.svg) {
+    if (format == DigitAssetImportFormat.svg) {
       if (inspection.byteLength > limits.maxSvgBytes) {
         throw FormatException('SVG exceeds the configured SVG byte limit.');
       }
@@ -123,7 +123,7 @@ class DigitAssetImportPolicy {
           inspection.svgHasExternalReferences) {
         throw FormatException('SVG must be sanitized and contain no active content or external references.');
       }
-      return LayoutAssetImportAssessment(
+      return DigitAssetImportAssessment(
         format: format,
         mimeType: mime,
         byteLength: inspection.byteLength,
@@ -142,7 +142,7 @@ class DigitAssetImportPolicy {
         width > limits.maxRasterPixels ~/ height) {
       throw FormatException('Raster dimensions exceed configured resource limits.');
     }
-    return LayoutAssetImportAssessment(
+    return DigitAssetImportAssessment(
       format: format,
       mimeType: mime,
       byteLength: inspection.byteLength,
@@ -152,7 +152,7 @@ class DigitAssetImportPolicy {
   }
 }
 
-enum LayoutAssetPreviewFit { contain, cover }
+enum DigitAssetPreviewFit { contain, cover }
 
 /// Host-neutral instructions for generating a bounded preview variant.
 ///
@@ -165,7 +165,7 @@ class DigitAssetPreviewSpec {
     this.maxWidth = 512,
     this.maxHeight = 512,
     this.outputMimeType = 'image/webp',
-    this.fit = LayoutAssetPreviewFit.contain,
+    this.fit = DigitAssetPreviewFit.contain,
     this.quality = 82,
   });
 
@@ -173,7 +173,7 @@ class DigitAssetPreviewSpec {
   final int maxWidth;
   final int maxHeight;
   final String outputMimeType;
-  final LayoutAssetPreviewFit fit;
+  final DigitAssetPreviewFit fit;
   final int quality;
 
   void validate() {
@@ -190,29 +190,34 @@ class DigitAssetPreviewSpec {
 
 /// Standard preview renditions shared by asset-library and editor hosts.
 abstract final class DigitAssetPreviewPresets {
-  static const thumbnail = LayoutAssetPreviewSpec(
+  static const thumbnail = DigitAssetPreviewSpec(
     id: 'thumbnail',
     maxWidth: 160,
     maxHeight: 160,
     quality: 78,
   );
-  static const editorPreview = LayoutAssetPreviewSpec(
+  static const editorPreview = DigitAssetPreviewSpec(
     id: 'editor-preview',
     maxWidth: 1024,
     maxHeight: 1024,
     quality: 84,
   );
-  static const highDensityPreview = LayoutAssetPreviewSpec(
+  static const highDensityPreview = DigitAssetPreviewSpec(
     id: 'editor-preview-2x',
     maxWidth: 2048,
     maxHeight: 2048,
     quality: 86,
   );
 }
-/// Backward-compatible Layout-prefixed names for existing consumers.
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetImportFormat = DigitAssetImportFormat;
 typedef LayoutAssetImportLimits = DigitAssetImportLimits;
 typedef LayoutAssetImportInspection = DigitAssetImportInspection;
 typedef LayoutAssetImportAssessment = DigitAssetImportAssessment;
 typedef LayoutAssetImportPolicy = DigitAssetImportPolicy;
+typedef LayoutAssetPreviewFit = DigitAssetPreviewFit;
 typedef LayoutAssetPreviewSpec = DigitAssetPreviewSpec;
+
 typedef LayoutAssetPreviewPresets = DigitAssetPreviewPresets;

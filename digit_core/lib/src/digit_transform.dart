@@ -15,7 +15,7 @@ final class DigitTransform {
   final double pivotX;
   final double pivotY;
 
-  LayoutTransform validated() {
+  DigitTransform validated() {
     if (!rotationDegrees.isFinite) {
       throw ArgumentError.value(rotationDegrees, 'rotationDegrees');
     }
@@ -28,11 +28,11 @@ final class DigitTransform {
     return this;
   }
 
-  LayoutTransform copyWith({
+  DigitTransform copyWith({
     double? rotationDegrees,
     double? pivotX,
     double? pivotY,
-  }) => LayoutTransform(
+  }) => DigitTransform(
     rotationDegrees: rotationDegrees ?? this.rotationDegrees,
     pivotX: pivotX ?? this.pivotX,
     pivotY: pivotY ?? this.pivotY,
@@ -40,7 +40,7 @@ final class DigitTransform {
 
   @override
   bool operator ==(Object other) =>
-      other is LayoutTransform &&
+      other is DigitTransform &&
       other.rotationDegrees == rotationDegrees &&
       other.pivotX == pivotX &&
       other.pivotY == pivotY;
@@ -48,5 +48,6 @@ final class DigitTransform {
   @override
   int get hashCode => Object.hash(rotationDegrees, pivotX, pivotY);
 }
-/// Backward-compatible name retained for existing consumers.
+
+/// Backward-compatible transform name retained for existing Layout consumers.
 typedef LayoutTransform = DigitTransform;

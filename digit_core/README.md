@@ -219,3 +219,9 @@ distribution, snapping and group resize. Use the unrotated `geometry` only
 for local shape dimensions and operations explicitly defined in node-local
 axes. Rotation remains 2D presentation state; this does not define 3D or
 Restaurant physical-clearance semantics.
+
+## Canonical Digit API names
+
+New Core declarations use `Digit*` names (for example `DigitPoint`, `DigitRect`, `DigitDocument`, `DigitTransform`, `DigitAssetManifest` and `DigitPortablePackage`). Existing `Layout*` names remain typedef aliases for source compatibility. Prefer the canonical names in new integrations.
+
+Asset identity and version pins are separate contracts: `DigitAssetReference` identifies a packaged asset by its stable manifest metadata, while `DigitAssetVersionReference` identifies a versioned asset record used by shape/image metadata. Use the matching contract rather than treating these as interchangeable.

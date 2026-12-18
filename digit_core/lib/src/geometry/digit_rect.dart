@@ -2,19 +2,19 @@ import 'digit_point.dart';
 import 'digit_size.dart';
 
 /// An axis-aligned rectangle in logical layout units.
-final class LayoutRect {
-  const LayoutRect({
+final class DigitRect {
+  const DigitRect({
     required this.left,
     required this.top,
     required this.width,
     required this.height,
   });
 
-  factory LayoutRect.fromPositionAndSize(
-    LayoutPoint position,
-    LayoutSize size,
+  factory DigitRect.fromPositionAndSize(
+    DigitPoint position,
+    DigitSize size,
   ) =>
-      LayoutRect(
+      DigitRect(
         left: position.x,
         top: position.y,
         width: size.width,
@@ -29,8 +29,8 @@ final class LayoutRect {
   double get right => left + width;
   double get bottom => top + height;
 
-  LayoutPoint get position => LayoutPoint(left, top);
-  LayoutSize get size => LayoutSize(width, height);
+  DigitPoint get position => DigitPoint(left, top);
+  DigitSize get size => DigitSize(width, height);
 
   bool get isFinite =>
       left.isFinite &&
@@ -43,7 +43,7 @@ final class LayoutRect {
   bool get isValid => isFinite && width >= 0 && height >= 0;
 
   /// Returns this rectangle after validating its geometry.
-  LayoutRect validated() {
+  DigitRect validated() {
     if (!isValid) {
       throw ArgumentError.value(
         this,
@@ -54,7 +54,7 @@ final class LayoutRect {
     return this;
   }
 
-  bool contains(LayoutPoint point) =>
+  bool contains(DigitPoint point) =>
       point.x >= left &&
       point.x <= right &&
       point.y >= top &&
@@ -62,7 +62,7 @@ final class LayoutRect {
 
   @override
   bool operator ==(Object other) =>
-      other is LayoutRect &&
+      other is DigitRect &&
       other.left == left &&
       other.top == top &&
       other.width == width &&
@@ -73,5 +73,9 @@ final class LayoutRect {
 
   @override
   String toString() =>
-      'LayoutRect(left: $left, top: $top, width: $width, height: $height)';
+      'DigitRect(left: $left, top: $top, width: $width, height: $height)';
 }
+
+
+/// Backward-compatible Layout geometry name for existing consumers.
+typedef LayoutRect = DigitRect;

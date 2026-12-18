@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'layout_asset_reference.dart';
+import 'digit_asset_reference.dart';
 
 /// Asset manifest envelope identifier for Alhambra layout documents.
 const layoutAssetManifestSchema = 'alhambra.layout.assets';
@@ -12,8 +12,8 @@ const layoutAssetManifestSchemaVersion = 1;
 ///
 /// The manifest contains metadata only. The host resolves asset IDs to bytes
 /// through its own storage adapter and applies authorization/tenant policy.
-final class LayoutAssetManifest {
-  LayoutAssetManifest({
+final class DigitAssetManifest {
+  DigitAssetManifest({
     required this.layoutId,
     required Iterable<LayoutAssetReference> assets,
   }) : assets = List.unmodifiable(assets) {
@@ -50,7 +50,7 @@ final class LayoutAssetManifest {
         : jsonEncode(value);
   }
 
-  factory LayoutAssetManifest.fromJson(Map<String, Object?> json) {
+  factory DigitAssetManifest.fromJson(Map<String, Object?> json) {
     if (json['schema'] != layoutAssetManifestSchema) {
       throw FormatException('Expected schema $layoutAssetManifestSchema.');
     }
@@ -81,13 +81,13 @@ final class LayoutAssetManifest {
       return LayoutAssetReference.fromJson(data);
     }).toList(growable: false);
     try {
-      return LayoutAssetManifest(layoutId: layoutId, assets: assets);
+      return DigitAssetManifest(layoutId: layoutId, assets: assets);
     } on ArgumentError catch (error) {
       throw FormatException('Invalid asset manifest: $error');
     }
   }
 
-  factory LayoutAssetManifest.decode(String source) {
+  factory DigitAssetManifest.decode(String source) {
     final value = jsonDecode(source);
     if (value is! Map) {
       throw const FormatException('An asset manifest must be a JSON object.');
@@ -99,6 +99,10 @@ final class LayoutAssetManifest {
       }
       data[entry.key as String] = entry.value;
     }
-    return LayoutAssetManifest.fromJson(data);
+    return DigitAssetManifest.fromJson(data);
   }
 }
+
+
+/// Backward-compatible Layout names for existing consumers.
+typedef LayoutAssetManifest = DigitAssetManifest;

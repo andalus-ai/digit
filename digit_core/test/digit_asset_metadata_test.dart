@@ -4,7 +4,7 @@ import 'package:test/test.dart';
 const digest = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
 
 LayoutAssetMetadata sample() => LayoutAssetMetadata(
-  reference: const LayoutAssetReference(assetId: 'asset-table-round', version: 2),
+  reference: const DigitAssetVersionReference(assetId: 'asset-table-round', version: 2),
   kind: LayoutAssetKind.image,
   mimeType: 'image/webp',
   byteLength: 2048,
@@ -48,21 +48,21 @@ void main() {
   });
 
   test('keeps asset identity versioned and separate from content location', () {
-    final reference = const LayoutAssetReference(
+    final reference = const DigitAssetVersionReference(
       assetId: 'shape-chair',
       version: 3,
     );
     expect(reference.toJson(), {'assetId': 'shape-chair', 'version': 3});
-    expect(() => const LayoutAssetReference(assetId: '', version: 1).validate(),
+    expect(() => const DigitAssetVersionReference(assetId: '', version: 1).validate(),
         throwsArgumentError);
-    expect(() => const LayoutAssetReference(assetId: 'chair', version: 0).validate(),
+    expect(() => const DigitAssetVersionReference(assetId: 'chair', version: 0).validate(),
         throwsArgumentError);
   });
 
   test('requires owner IDs for workspace and personal assets', () {
     expect(
       () => LayoutAssetMetadataCodec.encode(LayoutAssetMetadata(
-        reference: const LayoutAssetReference(assetId: 'a', version: 1),
+        reference: const DigitAssetVersionReference(assetId: 'a', version: 1),
         kind: LayoutAssetKind.shape,
         mimeType: 'application/vnd.alhambra.shape+json',
         byteLength: 0,
@@ -75,7 +75,7 @@ void main() {
 
   test('rejects invalid digest, dimensions and duplicate variants', () {
     expect(() => LayoutAssetMetadata(
-      reference: const LayoutAssetReference(assetId: 'a', version: 1),
+      reference: const DigitAssetVersionReference(assetId: 'a', version: 1),
       kind: LayoutAssetKind.image,
       mimeType: 'image/png',
       byteLength: 10,
@@ -84,7 +84,7 @@ void main() {
     ).validated(), throwsArgumentError);
 
     expect(() => LayoutAssetMetadata(
-      reference: const LayoutAssetReference(assetId: 'a', version: 1),
+      reference: const DigitAssetVersionReference(assetId: 'a', version: 1),
       kind: LayoutAssetKind.image,
       mimeType: 'image/png',
       byteLength: 10,
@@ -101,6 +101,6 @@ void main() {
     invalid['variants'] = [
       {'id': '', 'mimeType': 'image/png', 'byteLength': -1, 'sha256': 'bad'}
     ];
-    expect(() => LayoutAssetMetadataCodec.decode(invalid), throwsArgumentError);
+    expect(() => LayoutAssetMetadataCodec.decode(invalid), throwsFormatException);
   });
 }

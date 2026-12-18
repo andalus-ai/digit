@@ -16,6 +16,16 @@ LayoutNode node(
     );
 
 void main() {
+  test('DigitTransform has a canonical name and LayoutTransform alias', () {
+    const canonical = DigitTransform(rotationDegrees: 90, pivotX: 0.25);
+    const compatible = LayoutTransform(rotationDegrees: 90, pivotX: 0.25);
+
+    expect(canonical, compatible);
+    expect(canonical.copyWith(pivotY: 0.75),
+        const DigitTransform(rotationDegrees: 90, pivotX: 0.25, pivotY: 0.75));
+    expect(canonical.validated(), same(canonical));
+  });
+
   group('LayoutDocument', () {
     test('adds, updates, removes and reorders nodes immutably', () {
       final initial = LayoutDocument(id: 'floor-a', nodes: [node('a'), node('b')]);
@@ -238,6 +248,9 @@ void main() {
       expect(history.current.revision, 4);
       expect(history.redo().nodes.map((n) => n.id), ['a', 'b']);
       expect(history.current.revision, 5);
+      expect(history.canRedo, isTrue);
+      expect(history.redo().nodes.map((n) => n.id), ['a', 'b', 'c']);
+      expect(history.current.revision, 6);
       expect(history.canRedo, isFalse);
     });
 
