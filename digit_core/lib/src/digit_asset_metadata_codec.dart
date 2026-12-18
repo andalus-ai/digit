@@ -1,7 +1,7 @@
 import 'digit_asset_metadata.dart';
 
 /// Strict JSON codec for the domain-neutral layout asset manifest record.
-abstract final class LayoutAssetMetadataCodec {
+abstract final class DigitAssetMetadataCodec {
   static Map<String, Object?> encode(LayoutAssetMetadata metadata) {
     metadata.validated();
     return {
@@ -150,3 +150,7 @@ DateTime? _optionalDate(Map<String, Object?> json, String key) {
   }
   throw FormatException('Expected "$key" to be a timestamp string or null.');
 }
+
+
+/// Backward-compatible Layout codec name for existing consumers.
+typedef LayoutAssetMetadataCodec = DigitAssetMetadataCodec;
