@@ -39,13 +39,25 @@ final class DigitStudioDocument {
         ..['typeId'] = node.kind
         ..['label'] = node.name ?? ''
         ..['position'] = {'x': node.geometry.left, 'y': node.geometry.top}
-        ..['rotationDeg'] = node.transform.rotationDegrees
         ..['size'] = {
           'width': node.geometry.width,
           'depth': node.geometry.height,
         }
-        ..['locked'] = node.isLocked
-        ..['properties'] = node.properties;
+      if (element.containsKey('rotationDeg') || node.transform.rotationDegrees != 0) {
+        element['rotationDeg'] = node.transform.rotationDegrees;
+      }
+      if (element.containsKey('pivotX') || node.transform.pivotX != 0.5) {
+        element['pivotX'] = node.transform.pivotX;
+      }
+      if (element.containsKey('pivotY') || node.transform.pivotY != 0.5) {
+        element['pivotY'] = node.transform.pivotY;
+      }
+      if (element.containsKey('locked') || node.isLocked) {
+        element['locked'] = node.isLocked;
+      }
+      if (element.containsKey('properties') || node.properties.isNotEmpty) {
+        element['properties'] = node.properties;
+      }
       if (!node.isVisible || element.containsKey('visible')) {
         element['visible'] = node.isVisible;
       }
@@ -95,6 +107,8 @@ abstract final class DigitStudioDocumentAdapter {
         ).validated(),
         transform: DigitTransform(
           rotationDegrees: rotation is num ? rotation.toDouble() : element.rotationDeg,
+          pivotX: raw['pivotX'] is num ? (raw['pivotX'] as num).toDouble() : 0.5,
+          pivotY: raw['pivotY'] is num ? (raw['pivotY'] as num).toDouble() : 0.5,
         ).validated(),
         isLocked: element.locked,
         domainEntityId: raw['domainEntityId'] as String?,
