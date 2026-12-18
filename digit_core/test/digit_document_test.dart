@@ -248,6 +248,9 @@ void main() {
       expect(history.current.revision, 4);
       expect(history.redo().nodes.map((n) => n.id), ['a', 'b']);
       expect(history.current.revision, 5);
+      expect(history.canRedo, isTrue);
+      expect(history.redo().nodes.map((n) => n.id), ['a', 'b', 'c']);
+      expect(history.current.revision, 6);
       expect(history.canRedo, isFalse);
     });
 
