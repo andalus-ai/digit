@@ -1,12 +1,15 @@
-name: alhambra_digit_import
-description: Host-adaptable staging lifecycle for portable Alhambra layout imports.
+name: alhambra_layout_import
+description: Host-adaptable staging lifecycle for portable Digit layout imports.
 version: 0.1.0
 publish_to: none
+
 environment:
   sdk: ^3.12.2
+
 dependencies:
-  alhambra_digit_archive:
+  alhambra_layout_archive:
     path: ../digit_archive
+
 dev_dependencies:
   lints: ^6.0.0
   test: ^1.26.0

@@ -1,5 +1,5 @@
 name: alhambra_digit_editor_flutter
-description: Optional Flutter canvas and extension presentation layer for Alhambra layout editors.
+description: Legacy lightweight Flutter canvas adapter retained pending editor consolidation.
 version: 0.1.0
 publish_to: none
 

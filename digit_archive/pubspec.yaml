@@ -1,5 +1,5 @@
 name: alhambra_digit_archive
-description: ZIP archive adapter for portable Alhambra layout packages.
+description: ZIP archive adapter for portable Digit layout packages.
 version: 0.1.0
 publish_to: none
 

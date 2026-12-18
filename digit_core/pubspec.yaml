@@ -1,5 +1,5 @@
 name: alhambra_digit_core
-description: Platform-neutral layout geometry and document primitives for Alhambra.
+description: Platform-neutral spatial geometry, layout documents and asset contracts for Digit.
 version: 0.1.0
 publish_to: none
 

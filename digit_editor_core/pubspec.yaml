@@ -1,5 +1,5 @@
 name: alhambra_digit_editor_core
-description: Framework-neutral viewport and interaction primitives for Alhambra layout editors.
+description: Framework-neutral viewport and interaction primitives for Digit editors.
 version: 0.1.0
 publish_to: none
 
