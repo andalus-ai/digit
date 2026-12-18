@@ -219,3 +219,5 @@ typedef LayoutAssetImportAssessment = DigitAssetImportAssessment;
 typedef LayoutAssetImportPolicy = DigitAssetImportPolicy;
 typedef LayoutAssetPreviewFit = DigitAssetPreviewFit;
 typedef LayoutAssetPreviewSpec = DigitAssetPreviewSpec;
+
+typedef LayoutAssetPreviewPresets = DigitAssetPreviewPresets;
