@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'geometry/layout_point.dart';
 import 'geometry/layout_rect.dart';
-import 'layout_transform.dart';
+import 'digit_transform.dart';
 
 /// Immutable, domain-neutral node in a layout document.
 ///
