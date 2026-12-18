@@ -101,6 +101,6 @@ void main() {
     invalid['variants'] = [
       {'id': '', 'mimeType': 'image/png', 'byteLength': -1, 'sha256': 'bad'}
     ];
-    expect(() => LayoutAssetMetadataCodec.decode(invalid), throwsArgumentError);
+    expect(() => LayoutAssetMetadataCodec.decode(invalid), throwsFormatException);
   });
 }
