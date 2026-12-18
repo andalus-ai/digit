@@ -13,6 +13,8 @@ dependencies:
   flutter_riverpod: ^2.6.1
   alhambra_digit_core:
     path: ../digit_core
+  alhambra_digit_editor:
+    path: ../digit_editor
   http: ^1.3.0
 
 dev_dependencies:
