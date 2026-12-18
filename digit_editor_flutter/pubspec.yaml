@@ -1,5 +1,5 @@
-name: alhambra_digit_editor_flutter
-description: Optional Flutter canvas and extension presentation layer for Alhambra layout editors.
+name: alhambra_layout_editor_flutter
+description: Legacy lightweight Flutter canvas adapter retained pending editor consolidation.
 version: 0.1.0
 publish_to: none
 
@@ -10,9 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  alhambra_digit_core:
+  alhambra_layout_core:
     path: ../digit_core
-  alhambra_digit_editor_core:
+  alhambra_layout_editor_core:
     path: ../digit_editor_core
 
 dev_dependencies:
