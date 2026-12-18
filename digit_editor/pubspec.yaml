@@ -1,4 +1,4 @@
-name: alhambra_layout_editor
+name: alhambra_digit_editor
 description: Optional Flutter canvas and presentation layer for Digit's shared 2D editor.
 version: 0.1.0
 publish_to: none
@@ -10,9 +10,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  alhambra_layout_core:
+  alhambra_digit_core:
     path: ../digit_core
-  alhambra_layout_editor_core:
+  alhambra_digit_editor_core:
     path: ../digit_editor_core
 
 dev_dependencies:
