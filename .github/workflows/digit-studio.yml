@@ -1,0 +1,34 @@
+name: Digit Studio
+
+on:
+  pull_request:
+    paths:
+      - "digit_studio/**"
+      - ".github/workflows/digit-studio.yml"
+  push:
+    branches: [main]
+    paths:
+      - "digit_studio/**"
+      - ".github/workflows/digit-studio.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: digit_studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --fatal-infos
+      - name: Test
+        run: flutter test --reporter expanded

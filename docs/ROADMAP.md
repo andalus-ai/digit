@@ -1,22 +1,25 @@
 # Digit Roadmap
 
-This roadmap carries forward the layout-builder milestones while broadening the product into a domain-neutral digital-twin platform. Milestone numbers from the former Alhambra work are retained as provenance; Digit milestones may be regrouped after the source audit.
+This roadmap carries forward the existing spatial/editor implementation while broadening the product into a domain-neutral digital-twin platform. Digit is not a blank repository: the core, editor, asset, archive, import, collaboration and Studio code already exists. Milestones focus on making those capabilities coherent, tested and composable.
 
-## Foundation and migration
+## Foundation and integration
 
-- [ ] **D0 — Product and architecture foundation:** establish Digit identity, domain-neutral architecture, package ownership, migration rules, and roadmap. Draft PR: [#1](https://github.com/andalus-ai/digit/pull/1).
-- [x] **D1 — Source and provenance inventory baseline:** inventory the 14 existing packages, 126 Dart files, 48 test files, M0–M40 docs, legacy trees and manifest-level risks. See [D1 source inventory](migration/source-inventory-d1.md). This is an audit baseline, not a migration authorization or compile/test sign-off.
-- [ ] **D2 — Canonical package structure and first vertical slice:** resolve D1 blockers, establish workspace/package boundaries, then transfer only the pure-Dart spatial core with exact provenance and compatibility fixtures. Do not bulk-copy the full subsystem.
-- [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations, and deprecation policy.
-- [ ] **D4 — Build and quality gates:** establish Dart/Flutter SDK constraints, CI matrix, format/analyze/test gates, package dependency checks, and supported platforms.
+- [x] **D0 — Product and architecture foundation:** establish Digit identity, domain-neutral architecture, package ownership, migration rules and roadmap.
+- [x] **D1 — Source and provenance inventory:** record the Alhambra source package set, milestone provenance, legacy trees and known manifest risks. See [D1 source inventory](migration/source-inventory-d1.md).
+- [ ] **D2a — Package health and build gates:** make each existing package consumable, align public entrypoints/dependencies, add package-local CI and verify the complete package graph. [Studio package repair PR #4](https://github.com/andalus-ai/digit/pull/4) is the first focused slice; it is still draft pending CI.
+- [ ] **D2b — Canonical editor consolidation:** choose `digit_editor` as the full-featured shared editor candidate; characterize `digit_editor_flutter` and retain or deprecate it based on consumer evidence. Do not maintain two independent editor engines.
+- [ ] **D2c — Studio-to-core adapter:** add a lossless adapter between Studio's current `LayoutSchema`/`LayoutElement` JSON and Digit Core's `LayoutDocument`/`LayoutNode`. Preserve stable IDs, units, parent relationships, extension properties and unknown fields with round-trip fixtures.
+- [ ] **D2d — Shared editor integration:** migrate Studio's canvas interaction to the shared editor through the adapter. Keep domain palettes, generators, inspectors and operation overlays as Studio/domain extensions.
+- [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations and deprecation policy.
+- [ ] **D4 — Repository-wide quality gates:** establish Dart/Flutter SDK constraints, package dependency validation, CI matrix, format/analyze/test gates and supported platforms.
 
 ## Shared spatial platform
 
 - [ ] Coordinate frames, units, floors/levels, sites/buildings and spatial hierarchy.
-- [ ] Stable spatial-node, asset, and domain-entity identity.
-- [ ] Canonical document serialization and migration.
-- [ ] Constraints, snapping, grouping, layers, history and transactions.
-- [ ] Asset library, version lineage, media manifests and portable import/export.
+- [ ] Stable spatial-node, asset, domain-entity and document identities.
+- [ ] Canonical document serialization, opaque extension preservation and migrations.
+- [ ] Constraints, snapping, grouping, layers, history and gesture transactions.
+- [ ] Versioned asset library, media manifests, processing and portable import/export.
 - [ ] Mobile-first 2D editor, inspectors, accessibility and responsive tooling.
 - [ ] Optional 3D visualization, scene adapters, picking and synchronized 2D/3D views.
 - [ ] Collaboration presence, edit leases, fencing, conflict UX and durable publication.
@@ -41,8 +44,9 @@ This roadmap carries forward the layout-builder milestones while broadening the 
 
 ## Governance
 
-- Every milestone has one focused PR with docs, tests, and explicit validation evidence.
+- Every milestone has one focused PR with docs, tests and explicit validation evidence.
 - Domain extensions must demonstrate reuse of shared spatial primitives.
 - No domain-specific workflow enters spatial core.
 - No source deletion before consumer, persistence and fixture migration is proven.
 - Optional capabilities remain optional; 2D core must not depend on 3D or realtime providers.
+- Tests authored, tests executed and CI results are recorded separately.

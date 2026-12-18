@@ -11,7 +11,7 @@ dependencies:
     path: ../digit_core
   alhambra_layout_asset_processing:
     path: ../digit_asset_processing
-  alhambra_layout_asset_shape:
+  alhambra_digit_asset_shape:
     path: ../digit_asset_shape
   image: ^4.13.1
 
