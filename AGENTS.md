@@ -1,0 +1,51 @@
+# Digit Agent Instructions
+
+## Product identity
+
+Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-only floor-plan editor. The spatial foundation must support multiple domains without embedding their business rules in the core.
+
+## Architecture rules
+
+1. **One spatial foundation.** Reuse shared geometry, coordinate systems, document identity, serialization, asset references, editing, history, collaboration, and visualization contracts.
+2. **Domain extensions, not forks.** Restaurant, factory, parking, warehouse, retail, campus, and future domains contribute namespaced asset kinds, metadata, renderers, inspectors, constraints, workflows, and runtime adapters.
+3. **Keep core domain-neutral.** Do not add table reservation, machine maintenance, parking payment, production scheduling, or similar domain workflows to spatial core.
+4. **Separate design-time from runtime.** Canonical layouts describe authored structure. Live occupancy, equipment state, reservations, telemetry, inventory, and alerts are runtime projections owned by domain/host systems.
+5. **Stable identities.** Editor node IDs are distinct from domain entity IDs and asset IDs. Moving/resizing a node must not change its domain identity.
+6. **Provider-neutral boundaries.** Core packages must not depend on a specific database, realtime vendor, cloud storage, auth provider, tenant implementation, or telemetry platform.
+7. **Optional capabilities.** 3D, collaboration, asset processing, specialized renderers, and domain packs must be optional and independently consumable.
+8. **Mobile first.** Design interaction contracts and UI for constrained mobile screens first; ensure tablet, desktop, and web remain supported.
+9. **2D and 3D separation.** Keep 2D geometry/document semantics independent of 3D scene/rendering packages. 3D is an optional adapter over shared spatial meaning.
+10. **No duplicate engines.** Before adding a package or abstraction, inspect existing Digit and carried-forward Alhambra capabilities. Extend or consolidate instead of cloning.
+11. **Safe migration.** Do not move/delete legacy source trees until consumers, routes, providers, manifests, persistence keys, serialized fixtures, and characterization tests are traced.
+12. **Tenant and security boundaries.** Hosts enforce authorization, tenant/workspace scope, server time, audit, durable transactions, and asset access. Client presence/leases are not authorization by themselves.
+13. **Preserve source provenance.** Every transferred package records its exact source repository/ref/commit, source paths, package manifest, public exports, and source test inventory. Do not infer provenance from milestone summaries alone.
+14. **No namespace churn during extraction.** First transfer a package boundary with its existing package ID and schema identifiers. Package renames, import rewrites and deprecations require a separate compatibility plan and focused PR.
+15. **Verify the graph, not just manifests.** Inspect package imports, barrels, consumers, routes, provider scopes, generated files and runtime composition. A pubspec dependency graph alone is insufficient.
+16. **Characterize persisted behavior.** Capture real legacy payloads, storage keys, unknown fields and round-trip fixtures before changing codecs or canonical schemas.
+
+## Domain extension contract
+
+A domain extension may own:
+- Namespaced asset-kind identifiers and versioned metadata schemas.
+- Domain-specific inspectors, palettes, renderers, constraints, and validation.
+- Mapping between stable spatial nodes and domain entities.
+- Runtime bindings and projections for domain-owned operational state.
+- Domain workflows and integration adapters.
+
+A domain extension must not own or fork generic geometry, coordinate transforms, document serialization, generic editor gestures, asset versioning, or collaboration primitives.
+
+## Implementation workflow
+
+- Work in one reviewable milestone/PR at a time.
+- Inspect current repository state and relevant prior implementation before editing.
+- Prefer small, cohesive changes with tests and documentation.
+- Add fixtures and compatibility tests before changing persisted formats.
+- Run formatter, dependency resolution, analyzer, and focused tests when a supported checkout is available.
+- Clearly distinguish authored tests from tests actually executed.
+- Update package README, architecture docs, roadmap, and these instructions when ownership or contracts change.
+- Avoid giant README/AGENTS documents; put detailed capability guidance beside its package and link it here.
+- Use [the D1 source inventory](docs/migration/source-inventory-d1.md) as the initial migration baseline; update it when source evidence changes.
+
+## Naming
+
+Use **Digit** for the product/repository. Use “layout” only for the authored spatial-layout capability, not as the product-wide name. Avoid restaurant-specific names in shared packages.
