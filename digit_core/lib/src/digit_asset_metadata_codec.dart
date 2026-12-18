@@ -1,4 +1,4 @@
-import 'layout_asset_metadata.dart';
+import 'digit_asset_metadata.dart';
 
 /// Strict JSON codec for the domain-neutral layout asset manifest record.
 abstract final class LayoutAssetMetadataCodec {
@@ -53,7 +53,7 @@ abstract final class LayoutAssetMetadataCodec {
       throw const FormatException('Expected "variants" to be an array.');
     }
     final metadata = LayoutAssetMetadata(
-      reference: LayoutAssetReference.fromJson(_map(json['reference'])),
+      reference: DigitAssetVersionReference.fromJson(_map(json['reference'])),
       kind: kind,
       mimeType: _requiredString(json, 'mimeType'),
       byteLength: _requiredInt(json, 'byteLength'),
