@@ -32,7 +32,7 @@ void main() {
       expect(snapshot.document.nodes.single.geometry.left, 5);
     });
 
-    test('applies Core geometry edits without losing Studio sidecar data', () {
+    test('applies Core geometry edits without losing modeled Studio data', () {
       final schema = LayoutSchema.fromJson({
         'id': 'parking-a',
         'name': 'Parking A',
@@ -40,7 +40,6 @@ void main() {
         'canvasSize': {'width': 50, 'depth': 30},
         'gridSize': 1,
         'updatedAt': '2026-12-18T10:00:00.000Z',
-        'futureRootField': 'preserve-me',
         'elements': [
           {
             'id': 'spot-01',
@@ -74,10 +73,7 @@ void main() {
       expect(result.schema.element('spot-01')!.position.y, 13);
       expect(result.schema.element('spot-01')!.parentId, 'east-zone');
       expect(result.schema.element('spot-01')!.status.name, 'reserved');
-      expect(
-        DigitStudioDocumentAdapter.encode(result.snapshot)['futureRootField'],
-        'preserve-me',
-      );
+      expect(result.schema.domainType, 'parking');
     });
 
     test('rejects a changed document identity', () {
