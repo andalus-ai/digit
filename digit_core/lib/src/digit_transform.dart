@@ -48,3 +48,5 @@ final class DigitTransform {
   @override
   int get hashCode => Object.hash(rotationDegrees, pivotX, pivotY);
 }
+/// Backward-compatible name retained for existing consumers.
+typedef LayoutTransform = DigitTransform;
