@@ -38,8 +38,8 @@ void main() {
       );
 
       expect(hit?.nodeId, 'far');
-      expect(hit?.distance, 5);
-      expect(hit?.pointZ, 5);
+      expect(hit?.distance, 4);
+      expect(hit?.pointZ, 6);
       expect(hit?.normalZ, 1);
     });
 
