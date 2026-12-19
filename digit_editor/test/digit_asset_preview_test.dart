@@ -16,7 +16,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
 
   @override
   Future<ImageProvider<Object>?> resolve(
-    LayoutAssetReference reference, {
+    LayoutAssetVersionRef reference, {
     required String variantId,
   }) async {
     calls++;
@@ -27,7 +27,7 @@ class _FakeResolver implements LayoutAssetPreviewResolver {
 }
 
 void main() {
-  const reference = LayoutAssetReference(assetId: 'chair', version: 2);
+  const reference = LayoutAssetVersionRef(assetId: 'chair', version: 2);
 
   testWidgets('shows resolved preview and uses requested variant', (
     tester,
@@ -82,7 +82,7 @@ void main() {
             width: 120,
             height: 100,
             child: LayoutAssetPreview(
-              reference: LayoutAssetReference(
+              reference: LayoutAssetVersionRef(
                 assetId: 'chair',
                 version: version,
               ),
@@ -132,7 +132,7 @@ void main() {
     await cache.resolve(reference, variantId: 'thumbnail');
     await cache.resolve(reference, variantId: 'editor-preview');
     await cache.resolve(
-      const LayoutAssetReference(assetId: 'table', version: 1),
+      const LayoutAssetVersionRef(assetId: 'table', version: 1),
       variantId: 'thumbnail',
     );
     expect(cache.length, 2);
