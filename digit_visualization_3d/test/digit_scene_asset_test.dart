@@ -1,0 +1,71 @@
+import 'package:alhambra_digit_visualization_3d/digit_visualization_3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('DigitSceneAsset', () {
+    test('accepts a version-resolved bundle asset with explicit fallback bounds', () {
+      const asset = DigitSceneAsset(
+        id: 'oven-01',
+        label: 'Kitchen oven',
+        assetPath: 'assets/models/oven.glb',
+        centerX: 4,
+        centerY: 3,
+        elevation: 0,
+        scaleX: 1,
+        scaleY: 1,
+        scaleZ: 1,
+        fallbackWidth: 1.2,
+        fallbackDepth: 0.9,
+        fallbackHeight: 1.8,
+      );
+
+      expect(asset.validated(), same(asset));
+    });
+
+    test('rejects blank IDs, labels and asset paths', () {
+      const asset = DigitSceneAsset(
+        id: ' ',
+        label: 'Oven',
+        assetPath: 'assets/oven.glb',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+      );
+
+      expect(asset.validated, throwsArgumentError);
+    });
+
+    test('rejects remote URLs and invalid fallback dimensions', () {
+      const remote = DigitSceneAsset(
+        id: 'oven-01',
+        label: 'Oven',
+        assetPath: 'https://example.com/oven.glb',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+      );
+      const invalidFallback = DigitSceneAsset(
+        id: 'oven-02',
+        label: 'Oven',
+        assetPath: 'assets/oven.glb',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+        fallbackHeight: 0,
+      );
+
+      const wrongExtension = DigitSceneAsset(
+        id: 'oven-03',
+        label: 'Oven',
+        assetPath: 'assets/oven.obj',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+      );
+
+      expect(remote.validated, throwsArgumentError);
+      expect(wrongExtension.validated, throwsArgumentError);
+      expect(invalidFallback.validated, throwsArgumentError);
+    });
+  });
+}
