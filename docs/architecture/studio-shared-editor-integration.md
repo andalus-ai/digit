@@ -25,7 +25,7 @@ Studio has a lossless document bridge, a domain-renderer adapter and a paired ed
 - PR #13 introduced the Studio/Core adapter; PR #16 introduced `DigitStudioEditorBridge`, including `openJson` for lossless raw persisted JSON input.
 - `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
 - `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo.
-- `DigitStudioHostController` (PR #31, validation pending) keeps that session private behind explicit commit/undo/redo/replacement methods. Its `LayoutSchema` is a read-only compatibility projection; selection, mode and snap preferences are transient UI state. It is opt-in and is not wired into `StudioController` or the production canvas.
+- `DigitStudioHostController` (PR #35, validation pending) keeps that session private behind explicit commit/undo/redo/replacement methods. Its `LayoutSchema` is a read-only compatibility projection; selection, mode and snap preferences are transient UI state. It is opt-in and is not wired into `StudioController` or the production canvas.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
 ## Migration sequence
@@ -68,7 +68,7 @@ Required invariants:
 
 ### D2d.4 — Map existing Studio commands
 
-#### D2d.4a — Session-backed host state (implemented in PR #31; validation pending)
+#### D2d.4a — Session-backed host state (implemented in PR #35; validation pending)
 
 - `DigitStudioHostController` owns the paired `DigitStudioEditorSession` privately.
 - Consumers receive immutable document/snapshot projections and explicit host operations; no writable history handle is exposed.
