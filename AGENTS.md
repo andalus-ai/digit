@@ -76,3 +76,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 35. **Plan-to-isometric projection preserves legacy documents.** Treat Studio's current 2D coordinates as top-left-origin plan coordinates and convert only in the projection adapter. Do not rewrite persisted x/y values or silently change the existing metre-based Studio schema. The current MP1 extrusion is visual-only and must never be serialized or treated as authoritative physical height.
 36. **View mode is presentation state.** Switching between 2D and isometric must not create a document revision, persistence write or undo entry. 3D must remain unavailable until its optional renderer and geometry contract are implemented; do not expose a nonfunctional 3D mode as if it were ready.
+
+
+37. **Optional 3D package stays opt-in.** Keep `alhambra_digit_visualization_3d` separate from Core, Editor and the 2D Studio dependency graph. It may own Flutter Scene, GPU resources, renderer coordinates, camera controls and visualization DTOs. Hosts map canonical stable IDs and authoritative geometry into the adapter; never serialize renderer nodes/cameras or invent physical dimensions. Treat semantic selection as distinct from complete pointer picking. Keep 3D read-only until MP3 routes validated transforms through shared editor commands/history.
