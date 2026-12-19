@@ -55,7 +55,16 @@ Required invariants:
 - Sidecar metadata follows stable node IDs through edits, reorder and deletion; newly created nodes receive explicit host defaults.
 - A document replacement must replace the Core snapshot and sidecar atomically.
 
-### D2d.3 — Map existing Studio commands
+### D2d.3 — Controlled shared-editor history (implementation in progress)
+
+- Keep standalone/self-managed mode as the default compatibility behavior.
+- In host-controlled mode, do not instantiate a private `LayoutDocumentHistory` and do not show local undo/redo controls.
+- Emit one immutable document update after each completed pointer operation or discrete document command; never emit transient move/resize previews as commits.
+- Leave undo/redo shortcuts unhandled so the host can route them to its authoritative session.
+- Keep selection, viewport, gesture routing and renderer registry inside the shared editor; keep persistence, sidecar metadata and runtime state in the host.
+- Verify self-managed behavior remains unchanged and host-controlled operations produce exactly one callback per completed edit.
+
+### D2d.4 — Map existing Studio commands
 
 | Existing Studio capability | Shared-editor integration |
 |---|---|
@@ -69,7 +78,7 @@ Required invariants:
 | Generator | Studio generator emits domain-aware node additions/updates, then commits through the same host command boundary. |
 | Status simulation/live feed | Studio runtime projection only; never mutate Core design-time document history. |
 
-### D2d.4 — Responsive host composition
+### D2d.5 — Responsive host composition
 
 - Compact phones: canvas is the primary surface; palette and inspector open as bottom sheets or focused full-screen panels; operation details use a sheet/list rather than a permanent side rail.
 - Tablets: canvas remains primary with collapsible side panels and touch-friendly controls.
@@ -77,7 +86,7 @@ Required invariants:
 - Use the same shared canvas and command model at every breakpoint. Responsive layout must not change world geometry or serialized units.
 - Avoid creating nested gesture detectors around the shared canvas. Extension gestures must use the editor's gesture-capture API.
 
-### D2d.5 — Rollout and removal criteria
+### D2d.6 — Rollout and removal criteria
 
 1. Add tests proving controlled mode has no private history/undo path and emits exactly one completed command per edit.
 2. Add widget tests for compact, medium and wide composition.
