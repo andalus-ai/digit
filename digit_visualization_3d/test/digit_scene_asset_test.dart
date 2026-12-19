@@ -54,7 +54,17 @@ void main() {
         fallbackHeight: 0,
       );
 
+      const wrongExtension = DigitSceneAsset(
+        id: 'oven-03',
+        label: 'Oven',
+        assetPath: 'assets/oven.obj',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+      );
+
       expect(remote.validated, throwsArgumentError);
+      expect(wrongExtension.validated, throwsArgumentError);
       expect(invalidFallback.validated, throwsArgumentError);
     });
   });
