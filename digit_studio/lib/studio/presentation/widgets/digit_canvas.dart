@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../../application/studio_controller.dart';
 import '../../application/studio_state.dart';
@@ -35,6 +36,16 @@ class LayoutCanvas extends ConsumerStatefulWidget {
 }
 
 class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
+  DigitViewMode _viewMode = DigitViewMode.plan2D;
+
+  DigitViewMode get viewMode => _viewMode;
+
+  /// Changes only the presentation projection; it never mutates the layout.
+  void setViewMode(DigitViewMode mode) {
+    if (mode == DigitViewMode.scene3D) return;
+    if (_viewMode == mode) return;
+    setState(() => _viewMode = mode);
+  }
   final GlobalKey _contentKey = GlobalKey();
   Offset _panOffset = Offset.zero;
   double _zoom = 1.0;
@@ -188,6 +199,19 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
+            if (_viewMode == DigitViewMode.isometric)
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _IsometricLayoutPainter(
+                    schema: schema,
+                    selectedIds: state.selectedIds,
+                    surfaceColor: Theme.of(context).colorScheme.surfaceContainerLowest,
+                    outlineColor: Theme.of(context).colorScheme.outline,
+                    primaryColor: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              )
+            else ...[
             Positioned.fill(
               child: CustomPaint(
                 painter: _GridPainter(gridSize: schema.gridSize * kPixelsPerMeter, color: Theme.of(context).dividerColor),
@@ -276,6 +300,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 right: 0,
                 child: IgnorePointer(child: Container(height: 1, color: guideColor)),
               ),
+            ],
           ],
         ),
       ),
@@ -334,6 +359,142 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       ),
     );
   }
+}
+
+
+/// Lightweight, read-only axonometric preview over the existing Studio layout.
+/// Height is a presentation hint from properties['height']; absent values use
+/// a small illustrative extrusion and never modify or serialize the document.
+class _IsometricLayoutPainter extends CustomPainter {
+  const _IsometricLayoutPainter({
+    required this.schema,
+    required this.selectedIds,
+    required this.surfaceColor,
+    required this.outlineColor,
+    required this.primaryColor,
+  });
+
+  final LayoutSchema schema;
+  final Set<String> selectedIds;
+  final Color surfaceColor;
+  final Color outlineColor;
+  final Color primaryColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawColor(surfaceColor, BlendMode.src);
+    final projection = DigitIsometricProjection();
+    final boxes = schema.elements.map((element) {
+      final rawHeight = element.properties['height'];
+      final height = rawHeight is num && rawHeight.isFinite && rawHeight > 0
+          ? rawHeight.toDouble()
+          : 0.6;
+      final x = element.position.x;
+      final y = element.position.y;
+      final w = element.size.width;
+      final d = element.size.depth;
+      final bottom = <DigitProjectedPoint>[
+        projection.project(x: x, y: y),
+        projection.project(x: x + w, y: y),
+        projection.project(x: x + w, y: y + d),
+        projection.project(x: x, y: y + d),
+      ];
+      final top = <DigitProjectedPoint>[
+        projection.project(x: x, y: y, elevation: height),
+        projection.project(x: x + w, y: y, elevation: height),
+        projection.project(x: x + w, y: y + d, elevation: height),
+        projection.project(x: x, y: y + d, elevation: height),
+      ];
+      return (element: element, bottom: bottom, top: top);
+    }).toList(growable: false);
+
+    final all = <DigitProjectedPoint>[
+      for (final box in boxes) ...box.bottom,
+      for (final box in boxes) ...box.top,
+      projection.project(x: 0, y: 0),
+      projection.project(x: schema.canvasSize.width, y: 0),
+      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
+      projection.project(x: 0, y: schema.canvasSize.depth),
+    ];
+    if (all.isEmpty) return;
+    final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
+    final maxX = all.map((p) => p.x).reduce((a, b) => a > b ? a : b);
+    final minY = all.map((p) => p.y).reduce((a, b) => a < b ? a : b);
+    final maxY = all.map((p) => p.y).reduce((a, b) => a > b ? a : b);
+    final contentWidth = (maxX - minX).clamp(1.0, double.infinity);
+    final contentHeight = (maxY - minY).clamp(1.0, double.infinity);
+    const padding = 28.0;
+    final fit = (size.width - padding * 2) / contentWidth;
+    final fitY = (size.height - padding * 2) / contentHeight;
+    final scale = (fit < fitY ? fit : fitY).clamp(0.01, 100.0);
+    final offset = Offset(
+      (size.width - contentWidth * scale) / 2 - minX * scale,
+      (size.height - contentHeight * scale) / 2 - minY * scale,
+    );
+    Offset point(DigitProjectedPoint value) =>
+        Offset(value.x * scale, value.y * scale) + offset;
+    Path polygon(List<DigitProjectedPoint> points) => Path()
+      ..moveTo(point(points.first).dx, point(points.first).dy)
+      ..addPolygon(points.skip(1).map(point).toList(growable: false), true)
+      ..close();
+
+    final floor = <DigitProjectedPoint>[
+      projection.project(x: 0, y: 0),
+      projection.project(x: schema.canvasSize.width, y: 0),
+      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
+      projection.project(x: 0, y: schema.canvasSize.depth),
+    ];
+    final floorPaint = Paint()
+      ..color = outlineColor.withOpacity(0.08)
+      ..style = PaintingStyle.fill;
+    canvas.drawPath(polygon(floor), floorPaint);
+    final floorBorder = Paint()
+      ..color = outlineColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawPath(polygon(floor), floorBorder);
+
+    for (final box in boxes) {
+      final selected = selectedIds.contains(box.element.id);
+      final color = selected ? primaryColor : primaryColor.withOpacity(0.58);
+      final sideA = Path()
+        ..moveTo(point(box.bottom[0]).dx, point(box.bottom[0]).dy)
+        ..lineTo(point(box.bottom[1]).dx, point(box.bottom[1]).dy)
+        ..lineTo(point(box.top[1]).dx, point(box.top[1]).dy)
+        ..lineTo(point(box.top[0]).dx, point(box.top[0]).dy)
+        ..close();
+      final sideB = Path()
+        ..moveTo(point(box.bottom[1]).dx, point(box.bottom[1]).dy)
+        ..lineTo(point(box.bottom[2]).dx, point(box.bottom[2]).dy)
+        ..lineTo(point(box.top[2]).dx, point(box.top[2]).dy)
+        ..lineTo(point(box.top[1]).dx, point(box.top[1]).dy)
+        ..close();
+      final sidePaint = Paint()..color = color.withOpacity(selected ? 0.72 : 0.42);
+      canvas.drawPath(sideA, sidePaint);
+      canvas.drawPath(sideB, sidePaint..color = color.withOpacity(selected ? 0.52 : 0.28));
+      canvas.drawPath(
+        polygon(box.top),
+        Paint()..color = color.withOpacity(selected ? 0.95 : 0.72),
+      );
+      final edge = Paint()
+        ..color = selected ? primaryColor : outlineColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = selected ? 2 : 1;
+      canvas.drawPath(polygon(box.top), edge);
+      canvas.drawLine(point(box.bottom[0]), point(box.top[0]), edge);
+      canvas.drawLine(point(box.bottom[1]), point(box.top[1]), edge);
+      canvas.drawLine(point(box.bottom[2]), point(box.top[2]), edge);
+      canvas.drawLine(point(box.bottom[3]), point(box.top[3]), edge);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _IsometricLayoutPainter oldDelegate) =>
+      oldDelegate.schema != schema ||
+      oldDelegate.selectedIds != selectedIds ||
+      oldDelegate.surfaceColor != surfaceColor ||
+      oldDelegate.outlineColor != outlineColor ||
+      oldDelegate.primaryColor != primaryColor;
 }
 
 class _GridPainter extends CustomPainter {
