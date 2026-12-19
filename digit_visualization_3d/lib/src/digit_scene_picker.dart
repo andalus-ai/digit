@@ -99,14 +99,7 @@ abstract final class DigitScenePicker {
     DigitSceneHit? nearest;
     for (final box in boxes) {
       box.validated();
-      final hit = _intersect(
-        ray,
-        dx,
-        dy,
-        dz,
-        box,
-        maxDistance,
-      );
+      final hit = _intersect(ray, dx, dy, dz, box, maxDistance);
       if (hit == null) continue;
       if (nearest == null ||
           hit.distance < nearest.distance ||
