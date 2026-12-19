@@ -69,6 +69,34 @@ void main() {
     });
   });
 
+  group('level membership inputs', () {
+    test('rejects blank level IDs on boxes and model assets', () {
+      const box = DigitSceneBox(
+        id: 'table-01',
+        label: 'Table',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+        width: 1,
+        depth: 1,
+        height: 1,
+        levelId: ' ',
+      );
+      const asset = DigitSceneAsset(
+        id: 'oven-01',
+        label: 'Oven',
+        assetPath: 'assets/oven.glb',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+        levelId: ' ',
+      );
+
+      expect(box.validated, throwsArgumentError);
+      expect(asset.validated, throwsArgumentError);
+    });
+  });
+
   group('DigitSceneLevel', () {
     test('accepts absolute elevation and explicit floor extents', () {
       const level = DigitSceneLevel(
