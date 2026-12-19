@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -385,26 +387,41 @@ class _IsometricLayoutPainter extends CustomPainter {
     canvas.drawColor(surfaceColor, BlendMode.src);
     final projection = DigitIsometricProjection();
     final boxes = schema.elements.map((element) {
-      final rawHeight = element.properties['height'];
-      final height = rawHeight is num && rawHeight.isFinite && rawHeight > 0
-          ? rawHeight.toDouble()
-          : 0.6;
+      // MP1 is a plan-to-isometric preview: the extrusion is deliberately
+      // illustrative until shared volumetric geometry lands in MP3.
+      const previewHeight = 0.6;
       final x = element.position.x;
       final y = element.position.y;
       final w = element.size.width;
       final d = element.size.depth;
-      final bottom = <DigitProjectedPoint>[
-        projection.project(x: x, y: y),
-        projection.project(x: x + w, y: y),
-        projection.project(x: x + w, y: y + d),
-        projection.project(x: x, y: y + d),
-      ];
-      final top = <DigitProjectedPoint>[
-        projection.project(x: x, y: y, elevation: height),
-        projection.project(x: x + w, y: y, elevation: height),
-        projection.project(x: x + w, y: y + d, elevation: height),
-        projection.project(x: x, y: y + d, elevation: height),
-      ];
+      final centerX = x + w / 2;
+      final centerY = y + d / 2;
+      final radians = element.rotationDeg * math.pi / 180;
+      final cosine = math.cos(radians);
+      final sine = math.sin(radians);
+      final planCorners = <(double, double)>[
+        (x, y),
+        (x + w, y),
+        (x + w, y + d),
+        (x, y + d),
+      ].map((corner) {
+        final dx = corner.$1 - centerX;
+        final dy = corner.$2 - centerY;
+        return (
+          centerX + dx * cosine - dy * sine,
+          centerY + dx * sine + dy * cosine,
+        );
+      }).toList(growable: false);
+      final bottom = planCorners
+          .map((corner) => projection.project(x: corner.$1, y: corner.$2))
+          .toList(growable: false);
+      final top = planCorners
+          .map((corner) => projection.project(
+                x: corner.$1,
+                y: corner.$2,
+                elevation: previewHeight,
+              ))
+          .toList(growable: false);
       return (element: element, bottom: bottom, top: top);
     }).toList(growable: false);
 
