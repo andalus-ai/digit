@@ -8,6 +8,7 @@ import 'package:vector_math/vector_math.dart' as vm;
 import 'digit_scene_asset.dart';
 import 'digit_scene_box.dart';
 import 'digit_scene_node_id_resolver.dart';
+import 'digit_scene_level.dart';
 
 /// Interactive, read-only 3D visualization for Digit scene boxes and assets.
 ///
@@ -18,6 +19,9 @@ class DigitScene3DView extends StatefulWidget {
     super.key,
     required this.boxes,
     this.assets = const [],
+    this.levels = const [],
+    this.visibleLevelIds,
+    this.showLevelFloors = true,
     this.backgroundColor = const Color(0xff171c24),
     this.onNodeSelected,
     this.initialAzimuth = math.pi / 4,
@@ -26,6 +30,12 @@ class DigitScene3DView extends StatefulWidget {
 
   final List<DigitSceneBox> boxes;
   final List<DigitSceneAsset> assets;
+  /// Explicit level descriptors with absolute world-space elevations.
+  final List<DigitSceneLevel> levels;
+  /// Null shows every level; an empty set hides every level-scoped object.
+  final Set<String>? visibleLevelIds;
+  /// Whether visible levels include their visualization-only floor slabs.
+  final bool showLevelFloors;
   final Color backgroundColor;
   final ValueChanged<String>? onNodeSelected;
   final double initialAzimuth;
@@ -61,15 +71,18 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   void didUpdateWidget(covariant DigitScene3DView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.boxes, widget.boxes) ||
-        !identical(oldWidget.assets, widget.assets)) {
+        !identical(oldWidget.assets, widget.assets) ||
+        !identical(oldWidget.levels, widget.levels) ||
+        !identical(oldWidget.visibleLevelIds, widget.visibleLevelIds) ||
+        oldWidget.showLevelFloors != widget.showLevelFloors) {
       _target = _calculateTarget(_cameraBounds);
       _distance = _calculateDistance(_cameraBounds);
     }
   }
 
   List<DigitSceneBox> get _cameraBounds => [
-        ...widget.boxes,
-        for (final asset in widget.assets)
+        ..._visibleBoxes,
+        for (final asset in _visibleAssets)
           DigitSceneBox(
             id: asset.id,
             label: asset.label,
@@ -80,12 +93,74 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             depth: asset.fallbackDepth * asset.scaleY,
             height: asset.fallbackHeight * asset.scaleZ,
           ),
+        for (final level in _visibleLevels)
+          DigitSceneBox(
+            id: _levelFloorCacheId(level.id),
+            label: level.label,
+            centerX: level.centerX,
+            centerY: level.centerY,
+            elevation: level.elevation - level.floorThickness,
+            width: level.width,
+            depth: level.depth,
+            height: level.floorThickness,
+            color: level.floorColor,
+          ),
       ];
 
+  bool _isLevelVisible(String? levelId) =>
+      levelId == null ||
+      widget.visibleLevelIds == null ||
+      widget.visibleLevelIds!.contains(levelId);
+
+  List<DigitSceneBox> get _visibleBoxes =>
+      widget.boxes.where((box) => _isLevelVisible(box.levelId)).toList(growable: false);
+
+  List<DigitSceneAsset> get _visibleAssets =>
+      widget.assets.where((asset) => _isLevelVisible(asset.levelId)).toList(growable: false);
+
+  List<DigitSceneLevel> get _visibleLevels => widget.levels
+      .where((level) =>
+          widget.visibleLevelIds == null || widget.visibleLevelIds!.contains(level.id))
+      .toList(growable: false);
+
   Set<String> get _liveNodeIds => {
-        ...widget.boxes.map((box) => box.id),
-        ...widget.assets.map((asset) => asset.id),
+        ..._visibleBoxes.map((box) => box.id),
+        ..._visibleAssets.map((asset) => asset.id),
       };
+
+  String _levelFloorCacheId(String levelId) => '__digit_level_floor__:$levelId';
+
+  Set<String> get _liveMeshIds => {
+        ..._liveNodeIds,
+        if (widget.showLevelFloors)
+          ..._visibleLevels.map((level) => _levelFloorCacheId(level.id)),
+      };
+
+  void _validateSceneHierarchy() {
+    final levelIds = <String>{};
+    for (final level in widget.levels) {
+      level.validated();
+      if (!levelIds.add(level.id)) {
+        throw ArgumentError.value(level.id, 'levels', 'Level IDs must be unique.');
+      }
+    }
+    if (widget.visibleLevelIds != null &&
+        !levelIds.containsAll(widget.visibleLevelIds!)) {
+      throw ArgumentError('Visible level IDs must reference declared scene levels.');
+    }
+    for (final box in widget.boxes) {
+      box.validated();
+      if (box.levelId != null && !levelIds.contains(box.levelId)) {
+        throw ArgumentError.value(box.levelId, 'box.levelId', 'Unknown scene level ID.');
+      }
+    }
+    for (final asset in widget.assets) {
+      asset.validated();
+      if (asset.levelId != null && !levelIds.contains(asset.levelId)) {
+        throw ArgumentError.value(asset.levelId, 'asset.levelId', 'Unknown scene level ID.');
+      }
+    }
+  }
 
   vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
       vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
@@ -141,15 +216,40 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   List<Widget> _sceneNodes() {
-    final liveIds = _liveNodeIds;
+    final liveIds = _liveMeshIds;
     _meshCache.removeWhere((id, _) => !liveIds.contains(id));
     return [
-      for (final box in widget.boxes)
+      if (widget.showLevelFloors)
+        for (final level in _visibleLevels)
+          _levelFloorNode(level),
+      for (final box in _visibleBoxes)
         _boxNode(box),
-      for (final asset in widget.assets)
+      for (final asset in _visibleAssets)
         _assetNode(asset),
       _SceneScopeCapture(onScene: (scene) => _scene = scene),
     ];
+  }
+
+  Widget _levelFloorNode(DigitSceneLevel level) {
+    final box = DigitSceneBox(
+      id: _levelFloorCacheId(level.id),
+      label: level.label,
+      centerX: level.centerX,
+      centerY: level.centerY,
+      elevation: level.elevation - level.floorThickness,
+      width: level.width,
+      depth: level.depth,
+      height: level.floorThickness,
+      color: level.floorColor,
+    );
+    final floor = _meshFor(box);
+    return SceneMesh(
+      key: ValueKey(_levelFloorCacheId(level.id)),
+      name: _levelFloorCacheId(level.id),
+      geometry: floor.geometry,
+      material: floor.material,
+      position: _toRendererPosition(box),
+    );
   }
 
   Widget _boxNode(DigitSceneBox box) {
@@ -270,8 +370,9 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   @override
   Widget build(BuildContext context) {
-    final validBoxes = widget.boxes.map((box) => box.validated()).toList(growable: false);
-    final validAssets = widget.assets.map((asset) => asset.validated()).toList(growable: false);
+    _validateSceneHierarchy();
+    final validBoxes = _visibleBoxes;
+    final validAssets = _visibleAssets;
     final ids = <String>{};
     for (final id in [
       ...validBoxes.map((box) => box.id),
@@ -281,7 +382,8 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
         throw ArgumentError.value(id, 'id', 'Scene node IDs must be unique across boxes and assets.');
       }
     }
-    if (validBoxes.isEmpty && validAssets.isEmpty) {
+    if (validBoxes.isEmpty && validAssets.isEmpty &&
+        (!widget.showLevelFloors || _visibleLevels.isEmpty)) {
       return ColoredBox(
         color: widget.backgroundColor,
         child: const Center(child: Text('No 3D objects to display')),
