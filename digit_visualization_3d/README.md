@@ -60,3 +60,45 @@ streaming, floors/hierarchy, or production resource-budget policies. The
 selection callback is currently semantic-accessibility selection, not a claim
 of complete pointer picking. These are follow-on MP2 tasks; volumetric editing
 remains MP3 and must use the shared editor command/history path.
+
+
+## Imported glTF assets and fallback
+
+Use `DigitSceneAsset` when the host has resolved a stable Digit asset identity
+and immutable version to an app-bundle GLB path. The host owns asset resolution,
+version pinning and authorization; this package does not fetch arbitrary URLs.
+
+```dart
+DigitScene3DView(
+  boxes: const [],
+  assets: const [
+    DigitSceneAsset(
+      id: 'oven-01',
+      label: 'Kitchen oven',
+      assetPath: 'assets/models/oven.glb',
+      centerX: 4,
+      centerY: 3,
+      elevation: 0,
+      fallbackWidth: 1.2,
+      fallbackDepth: 0.9,
+      fallbackHeight: 1.8,
+    ),
+  ],
+)
+```
+
+The adapter uses Flutter Scene's declarative `SceneModel` loader. It displays a
+simple cuboid while the model loads and if loading fails. Fallback bounds are
+required and explicit; they are visualization bounds only, not a replacement
+for canonical geometry. Model scale is mapped from Digit X/Y/Z to renderer
+X/Z/Y at the coordinate boundary. Node IDs must be unique across box and model
+inputs.
+
+For shipped models, run `dart run flutter_scene:init` in the host app and
+prefer the package's build-time asset pipeline. Runtime GLB import is useful
+for user-supplied/local assets but reparses the model at load time. The host
+application must declare model sources in its asset manifest.
+
+Static scenes use Flutter Scene's on-demand render mode and wake for camera
+interaction, reducing unnecessary continuous redraw. Verify this behavior on
+supported devices before setting production frame or memory budgets.
