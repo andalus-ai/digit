@@ -92,12 +92,24 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
-    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce((a, b) => a < b ? a : b);
-    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce((a, b) => a > b ? a : b);
-    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce((a, b) => a < b ? a : b);
-    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce((a, b) => a > b ? a : b);
-    final minZ = boxes.map((box) => box.elevation).reduce((a, b) => a < b ? a : b);
-    final maxZ = boxes.map((box) => box.elevation + box.height).reduce((a, b) => a > b ? a : b);
+    final minX = boxes
+        .map((box) => box.centerX - box.width / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxX = boxes
+        .map((box) => box.centerX + box.width / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minY = boxes
+        .map((box) => box.centerY - box.depth / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxY = boxes
+        .map((box) => box.centerY + box.depth / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minZ = boxes
+        .map((box) => box.elevation)
+        .reduce((a, b) => a < b ? a : b);
+    final maxZ = boxes
+        .map((box) => box.elevation + box.height)
+        .reduce((a, b) => a > b ? a : b);
     final spanX = maxX - minX;
     final spanY = maxY - minY;
     final spanZ = maxZ - minZ;
