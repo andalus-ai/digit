@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 /// Rotation snapping policy shared by pointer and accessible adjustments.
 @immutable
 class DigitRotationSnapSettings {
-  const LayoutRotationSnapSettings({
+  const DigitRotationSnapSettings({
     this.enabled = true,
     this.incrementDegrees = 15,
     this.thresholdDegrees = 2,
@@ -15,7 +15,7 @@ class DigitRotationSnapSettings {
   final double incrementDegrees;
   final double thresholdDegrees;
 
-  LayoutRotationSnapSettings validated() {
+  DigitRotationSnapSettings validated() {
     if (!incrementDegrees.isFinite ||
         incrementDegrees <= 0 ||
         incrementDegrees > 360) {
@@ -64,8 +64,8 @@ double layoutRotationFromPointer({
   required Offset startPointer,
   required Offset currentPointer,
   required double startDegrees,
-  LayoutRotationSnapSettings snapSettings =
-      const LayoutRotationSnapSettings(),
+  DigitRotationSnapSettings snapSettings =
+      const DigitRotationSnapSettings(),
 }) {
   if (!startDegrees.isFinite) {
     throw ArgumentError.value(startDegrees, 'startDegrees');
@@ -89,12 +89,12 @@ double layoutRotationFromPointer({
 /// emits transient previews; pointer-up emits exactly one committed angle.
 /// The host owns document mutation, validation and the undo/history entry.
 class DigitRotationHandle extends StatefulWidget {
-  const LayoutRotationHandle({
+  const DigitRotationHandle({
     required this.centerGlobal,
     required this.valueDegrees,
     required this.onPreviewChanged,
     required this.onCommitted,
-    this.snapSettings = const LayoutRotationSnapSettings(),
+    this.snapSettings = const DigitRotationSnapSettings(),
     this.enabled = true,
     this.handleSize = 28,
     this.keyboardStepDegrees = 1,
@@ -105,16 +105,16 @@ class DigitRotationHandle extends StatefulWidget {
   final double valueDegrees;
   final ValueChanged<double> onPreviewChanged;
   final ValueChanged<double> onCommitted;
-  final LayoutRotationSnapSettings snapSettings;
+  final DigitRotationSnapSettings snapSettings;
   final bool enabled;
   final double handleSize;
   final double keyboardStepDegrees;
 
   @override
-  State<LayoutRotationHandle> createState() => _LayoutRotationHandleState();
+  State<DigitRotationHandle> createState() => _DigitRotationHandleState();
 }
 
-class _LayoutRotationHandleState extends State<LayoutRotationHandle> {
+class _DigitRotationHandleState extends State<DigitRotationHandle> {
   Offset? _startPointer;
   double _startDegrees = 0;
   double _previewDegrees = 0;
@@ -126,7 +126,7 @@ class _LayoutRotationHandleState extends State<LayoutRotationHandle> {
   }
 
   @override
-  void didUpdateWidget(covariant LayoutRotationHandle oldWidget) {
+  void didUpdateWidget(covariant DigitRotationHandle oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_startPointer == null && oldWidget.valueDegrees != widget.valueDegrees) {
       _previewDegrees = widget.valueDegrees;
@@ -215,3 +215,7 @@ class _LayoutRotationHandleState extends State<LayoutRotationHandle> {
     );
   }
 }
+
+/// Compatibility names retained for existing editor integrations.
+typedef LayoutRotationSnapSettings = DigitRotationSnapSettings;
+typedef LayoutRotationHandle = DigitRotationHandle;
