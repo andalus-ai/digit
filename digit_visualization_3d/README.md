@@ -10,6 +10,7 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
   Y-up convention at this package boundary.
 - Provides orbit, pinch/dolly and mouse-wheel zoom camera interaction.
 - Exposes semantic node labels and selection callbacks for assistive technology.
+- Converts screen taps to camera rays and resolves the nearest scene-box hit to a stable Digit node ID.
 - Provides renderer-independent nearest-hit ray picking for axis-aligned scene
   boxes using stable node IDs and deterministic tie-breaking.
 - Keeps renderer geometry, materials, camera and cache state out of persisted
@@ -32,10 +33,11 @@ same-distance stable-ID tie-breaking are covered by unit tests.
 
 This is the geometry intersection stage, not a screen-coordinate event adapter.
 The host renderer must convert a pointer position and its active camera into a
-world-space ray, then call the picker. The current Flutter Scene widget's
-semantic selection remains separate; this package does not claim pointer
-events are already connected to the picker. Picking currently supports
-axis-aligned box bounds only. Rotated boxes and imported meshes need explicit
+world-space ray, then call the picker. The Flutter Scene camera creates the screen-to-world ray; the renderer adapter
+converts its Y-up coordinates into Digit's Z-up frame before invoking the
+shared picker. A tap selects the nearest intersected box and reports its stable
+node ID through `onNodeSelected`. Drag/pinch camera gestures remain separate
+from tap selection. Picking currently supports axis-aligned box bounds only. Rotated boxes and imported meshes need explicit
 authoritative bounds/transforms before they can be added safely.
 
 ## Requirements and platform setup
@@ -75,6 +77,6 @@ DigitScene3DView(
 This is a visualization-only adapter. It does not write transforms back to
 Digit, load imported GLB assets, map floors/hierarchy or provide production
 resource-budget policies. Ray picking is currently axis-aligned geometry-space
-intersection; screen-to-world ray generation and Flutter Scene pointer
-integration remain host/rendering work. Volumetric editing remains MP3 and
+intersection; the current adapter handles tap-to-selection only, while richer
+pointer capture/hover and rotated/imported mesh picking remain future work. Volumetric editing remains MP3 and
 must use the shared editor command/history path.
