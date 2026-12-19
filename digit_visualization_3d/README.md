@@ -9,7 +9,10 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
 - Adapts Digit's right-handed X-east/Y-north/Z-up coordinates to the renderer's
   Y-up convention at this package boundary.
 - Provides orbit, pinch/dolly and mouse-wheel zoom camera interaction.
-- Exposes semantic node labels and selection callbacks for assistive technology.
+- Performs pointer raycast picking for primitive boxes and nested imported GLB
+  meshes, resolving hits to the owning stable Digit node ID.
+- Sends pointer and semantic selection through the same `onNodeSelected`
+  callback; the host remains the owner of selection state.
 - Keeps renderer geometry, materials, camera and cache state out of persisted
   Digit documents.
 - Reuses geometry/material instances when a node's dimensions and color do not
@@ -48,19 +51,13 @@ DigitScene3DView(
       height: 0.75,
     ),
   ],
-  onNodeSelected: (id) => selectDigitNode(id),
+  onNodeSelected: (id) => editorSession.selectNode(id),
 )
 ```
 
-## Explicit limitations
-
-This is a visualization-only first adapter. It does not write transforms back
-to Digit, does not implement canonical pointer raycast picking, imported asset
-streaming, floors/hierarchy, or production resource-budget policies. The
-selection callback is currently semantic-accessibility selection, not a claim
-of complete pointer picking. These are follow-on MP2 tasks; volumetric editing
-remains MP3 and must use the shared editor command/history path.
-
+The callback is an event boundary, not an internal selection store. Wire it to
+the host's existing editor session so selection stays synchronized across 2D,
+isometric and 3D views. Switching views must not clear or duplicate selection.
 
 ## Imported glTF assets and fallback
 
@@ -94,6 +91,12 @@ for canonical geometry. Model scale is mapped from Digit X/Y/Z to renderer
 X/Z/Y at the coordinate boundary. Node IDs must be unique across box and model
 inputs.
 
+Pointer picking raycasts the actual rendered scene. When a GLB mesh is hit,
+the adapter walks its scene-graph ancestors until it finds the owning
+`SceneModel` node whose name matches a known Digit ID. Renderer-internal glTF
+mesh names are never exposed as document IDs. If no known owner is found, the
+tap is ignored.
+
 For shipped models, run `dart run flutter_scene:init` in the host app and
 prefer the package's build-time asset pipeline. Runtime GLB import is useful
 for user-supplied/local assets but reparses the model at load time. The host
@@ -102,3 +105,11 @@ application must declare model sources in its asset manifest.
 Static scenes use Flutter Scene's on-demand render mode and wake for camera
 interaction, reducing unnecessary continuous redraw. Verify this behavior on
 supported devices before setting production frame or memory budgets.
+
+## Explicit limitations
+
+This remains read-only visualization. It does not write transforms back to
+Digit, provide volumetric editing, or replace the editor's selection/session
+model. Pointer selection only reports stable IDs; the host applies its own
+selection, permissions, focus and history rules. Floor/hierarchy mapping,
+GPU lifecycle stress tests and representative-device profiling remain open.
