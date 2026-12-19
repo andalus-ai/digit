@@ -14,21 +14,22 @@ import 'studio_state.dart';
 /// second source of truth.
 final class DigitStudioHostState {
   DigitStudioHostState({
-    required this.session,
+    required this.snapshot,
+    required this.canUndo,
+    required this.canRedo,
     required Set<String> selectedNodeIds,
     required this.mode,
     required this.snapToGrid,
   }) : selectedNodeIds = Set.unmodifiable(selectedNodeIds);
 
-  final DigitStudioEditorSession session;
+  final DigitStudioDocument snapshot;
+  final bool canUndo;
+  final bool canRedo;
   final Set<String> selectedNodeIds;
   final StudioMode mode;
   final bool snapToGrid;
 
-  LayoutDocument get document => session.document;
-  DigitStudioDocument get snapshot => session.snapshot;
-  bool get canUndo => session.canUndo;
-  bool get canRedo => session.canRedo;
+  LayoutDocument get document => snapshot.document;
 
   /// A compatibility view for existing Studio presentation code.
   ///
@@ -65,13 +66,17 @@ final class DigitStudioHostController extends ChangeNotifier {
   bool _snapToGrid = true;
 
   DigitStudioHostState get state => DigitStudioHostState(
-        session: _session,
+        snapshot: _session.snapshot,
+        canUndo: _session.canUndo,
+        canRedo: _session.canRedo,
         selectedNodeIds: _selectedNodeIds,
         mode: _mode,
         snapToGrid: _snapToGrid,
       );
 
-  DigitStudioEditorSession get session => _session;
+  LayoutDocument get document => _session.document;
+
+  DigitStudioDocument get snapshot => _session.snapshot;
 
   /// Commits one completed document operation to the only active history.
   ///
