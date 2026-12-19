@@ -74,11 +74,17 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
-    final width = boxes.map((box) => box.width).fold<double>(0, (a, b) => a > b ? a : b);
-    final depth = boxes.map((box) => box.depth).fold<double>(0, (a, b) => a > b ? a : b);
-    final height = boxes.map((box) => box.height).fold<double>(0, math.max);
-    final largest = width > depth ? (width > height ? width : height) : (depth > height ? depth : height);
-    return (largest * 2.8).clamp(4.0, double.infinity).toDouble();
+    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce((a, b) => a < b ? a : b);
+    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce((a, b) => a > b ? a : b);
+    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce((a, b) => a < b ? a : b);
+    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce((a, b) => a > b ? a : b);
+    final minZ = boxes.map((box) => box.elevation).reduce((a, b) => a < b ? a : b);
+    final maxZ = boxes.map((box) => box.elevation + box.height).reduce((a, b) => a > b ? a : b);
+    final spanX = maxX - minX;
+    final spanY = maxY - minY;
+    final spanZ = maxZ - minZ;
+    final diagonal = math.sqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
+    return (diagonal * 1.8).clamp(4.0, 100000.0).toDouble();
   }
 
   _CachedMesh _meshFor(DigitSceneBox box) {
