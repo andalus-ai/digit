@@ -538,7 +538,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (gesture != null && !gesture.isFinished) {
       final gestureResult = gesture.finish();
       final committed = _groupResizeInProgress ? _document : gestureResult;
-      if (committed.revision > _document.revision) {
+      final historyRevision = widget.historyMode == LayoutEditorHistoryMode.selfManaged
+          ? _history!.current.revision
+          : gesture.base.revision;
+      if (committed.revision > historyRevision) {
         if (widget.historyMode == LayoutEditorHistoryMode.selfManaged) {
           _history!.commit(committed);
           _document = _history!.current;
