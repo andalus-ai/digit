@@ -319,6 +319,77 @@ void main() {
     expect(find.byTooltip('Redo'), findsOneWidget);
   });
 
+  testWidgets('host-managed mode delegates history without a canvas history stack', (tester) async {
+    var current = floorPlan();
+    final history = LayoutDocumentHistory(current);
+    var commitCount = 0;
+    late StateSetter hostSetState;
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 400,
+          height: 300,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              hostSetState = setState;
+              return LayoutEditorCanvas(
+                document: current,
+                onDocumentChanged: (next) {
+                  commitCount++;
+                  history.commit(next);
+                  hostSetState(() => current = history.current);
+                },
+                historyMode: LayoutEditorHistoryMode.hostManaged,
+                canUndo: history.canUndo,
+                canRedo: history.canRedo,
+                onUndoRequested: () {
+                  hostSetState(() => current = history.undo());
+                },
+                onRedoRequested: () {
+                  hostSetState(() => current = history.redo());
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    ));
+
+    expect(tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip('Undo'),
+        matching: find.byType(IconButton),
+      ),
+    ).onPressed, isNull);
+
+    await tapCanvasAt(tester, const Offset(50, 40));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Duplicate object'));
+    await tester.pump();
+
+    expect(commitCount, 1);
+    expect(current.nodes, hasLength(2));
+    expect(find.byTooltip('Undo'), findsOneWidget);
+    expect(tester.widget<IconButton>(
+      find.ancestor(
+        of: find.byTooltip('Undo'),
+        matching: find.byType(IconButton),
+      ),
+    ).onPressed, isNotNull);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(commitCount, 1);
+    expect(current.nodes, hasLength(1));
+    expect(find.byTooltip('Redo'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump();
+    expect(commitCount, 1);
+    expect(current.nodes, hasLength(2));
+  });
+
   testWidgets('duplicates selected object and supports undo and redo', (tester) async {
     LayoutDocument? committed;
     final document = LayoutDocument(
