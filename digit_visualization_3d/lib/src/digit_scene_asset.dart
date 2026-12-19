@@ -41,11 +41,12 @@ final class DigitSceneAsset {
     if (label.trim().isEmpty) {
       throw ArgumentError.value(label, 'label', 'Scene asset label cannot be blank.');
     }
-    if (assetPath.trim().isEmpty || assetPath.startsWith('http')) {
+    final hasUriScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(assetPath);
+    if (assetPath.trim().isEmpty || hasUriScheme || !assetPath.toLowerCase().endsWith('.glb')) {
       throw ArgumentError.value(
         assetPath,
         'assetPath',
-        'Use a non-empty application asset-bundle path, not a network URL.',
+        'Use an application asset-bundle .glb path, not a URL.',
       );
     }
     final values = [
