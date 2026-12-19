@@ -143,3 +143,12 @@ These are ownership boundaries, not a mandate to create duplicate packages. Audi
 - No renderer-specific scene objects in persisted documents.
 - No forced conversion of all 2D assets into meshes.
 - No simulation/physics engine, BIM authoring suite or CAD replacement as a prerequisite for the first multi-view release.
+
+
+## Implementation status — MP0/MP1 first slice
+
+The first implementation slice adds `DigitCoordinateFrame`, `DigitCoordinateUnit`, `DigitViewMode`, `DigitProjectedPoint` and `DigitIsometricProjection` to the platform-neutral Core API. The projection maps the existing top-left-origin 2D plan plane into a deterministic orthographic axonometric plane; it does not alter the stored 2D coordinates or document schema.
+
+Studio exposes 2D and Isometric modes through its toolbar. The isometric preview projects the same Studio elements, including their existing plan rotation and selection highlight. Its default extrusion is explicitly illustrative (0.6 current plan units) because the current Studio element schema has footprint width/depth but no canonical vertical dimension. It is not 3D authoring, and does not persist a synthetic height. The 3D control is intentionally disabled pending MP2.
+
+The coordinate frame defaults to logical units in Core. Studio's existing metre-based document remains metres at the Studio boundary; this work does not rewrite legacy values or claim a universal metre-to-Core conversion. The next slice must add explicit adapter conversion and transform-composition semantics before volumetric editing.
