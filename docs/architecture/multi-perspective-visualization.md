@@ -163,3 +163,12 @@ The adapter maps Digit coordinates (X east, Y north, Z up) to the renderer's Y-u
 The package is not referenced by Core, Editor or the existing 2D Studio package. Consumers opt in by depending on `alhambra_digit_visualization_3d`. This preserves 2D-only dependency resolution. Flutter Scene currently requires Flutter 3.47.6 or newer; native runners must enable Flutter GPU, while web uses its WebGL2 backend. This minimum is isolated to the optional package and does not raise the minimum for 2D packages.
 
 This is an MP2 foundation, not completion. Canonical pointer raycast picking, imported asset/GLB mapping and fallback, floor/hierarchy support, host-level Studio integration, explicit disposal/resource stress tests, mobile profiling and quality tiers remain open. The view is read-only. No 3D transform is sent to Digit document history; volumetric authoring remains gated on MP3.
+
+
+### MP2 follow-up — versioned model inputs and graceful fallback
+
+The optional renderer accepts `DigitSceneAsset` visualization descriptors alongside primitive boxes. These descriptors carry a stable scene-node ID, host-resolved application asset-bundle path, placement, axis-aware scale and explicit placeholder bounds. They are not persisted Digit asset records: the host remains responsible for resolving the canonical Digit asset ID/version, authorization, bundle/download/cache policy and any source metadata. The adapter intentionally rejects remote URL paths; network acquisition belongs to a host asset service and should pass verified bytes or a local, version-pinned source through an explicitly designed future loader.
+
+Flutter Scene's declarative `SceneModel` handles loading and mounting. A cuboid placeholder is shown during loading and on failure, using explicit visualization bounds. The fallback does not assert physical geometry and must not be written to the document. Model scale is converted at the same Z-up to Y-up boundary as primitive geometry. Scene IDs are unique across primitive and imported model nodes. Static scenes use on-demand rendering with a small settle count; camera gestures wake the view. Host applications configure the Flutter Scene asset build hook and include the model paths in their asset manifest.
+
+This remains visualization-only. A future picking pass must map renderer hits to stable Digit node IDs and route selection to the shared editor session; it must not add a parallel renderer-owned selection model.
