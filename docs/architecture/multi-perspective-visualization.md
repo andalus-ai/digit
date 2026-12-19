@@ -195,3 +195,28 @@ This is pointer selection, not volumetric authoring. No transforms, document
 revisions or history entries are produced by a pick. The next validation slice
 must exercise pointer picking in widget tests and on supported Flutter Scene
 platforms, including GLB nested-node hits and camera-drag non-selection.
+
+
+### MP2 follow-up — explicit multi-level visualization
+
+The optional 3D adapter now accepts explicit `DigitSceneLevel` descriptors.
+Each level supplies a stable ID, plan extents and an absolute world-space
+finished-floor elevation. Level-scoped primitive boxes and imported assets
+carry the matching `levelId`. The renderer validates references and never
+derives vertical coordinates from list order, labels or UI tab position.
+
+Visible levels may render a thin floor slab with its top face at the declared
+elevation. `visibleLevelIds` is presentation-only filtering: null means all
+declared levels, an empty set hides all level-scoped objects, and unscoped
+objects remain global. Hiding floor slabs is independent of hiding their
+contents. Camera bounds are recomputed from the visible floors and objects.
+Level slabs are not selectable document nodes and are not persisted geometry.
+
+This is intentionally an adapter contract, not a new canonical floor schema.
+The host maps its authoritative level identity, elevation, extent and node
+membership into these descriptors. The current flat `DigitDocument` model
+and Studio sidecar schema have not been changed; a later spatial-core milestone
+must audit their existing extension/versioning and migration contracts before
+introducing persisted parent/level relationships. Multi-level 2D and isometric
+rendering, cross-view level controls, and full host integration remain follow-up
+work.
