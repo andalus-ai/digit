@@ -69,3 +69,5 @@ See [Multi-Perspective Visualization architecture](architecture/multi-perspectiv
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
 
 MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
+
+**PR #26 validation snapshot:** Digit Studio dependency resolution, analyzer and Flutter tests pass. Digit Core dependency resolution passes, but its strict formatter gate fails because 30 of 32 Core source/test files are reported as needing formatting (including the newly added projection source and test); Core analyzer and tests are therefore skipped by the existing workflow. Do not weaken the gate. Complete the existing Core formatting cleanup in its own focused quality-gate work, then rerun Core analysis/tests.
