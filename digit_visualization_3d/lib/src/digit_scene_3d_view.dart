@@ -63,21 +63,22 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return vm.Vector3.zero();
-    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce(math.min);
-    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce(math.max);
-    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce(math.min);
-    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce(math.max);
-    final minZ = boxes.map((box) => box.elevation).reduce(math.min);
-    final maxZ = boxes.map((box) => box.elevation + box.height).reduce(math.max);
+    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce((a, b) => a < b ? a : b);
+    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce((a, b) => a > b ? a : b);
+    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce((a, b) => a < b ? a : b);
+    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce((a, b) => a > b ? a : b);
+    final minZ = boxes.map((box) => box.elevation).reduce((a, b) => a < b ? a : b);
+    final maxZ = boxes.map((box) => box.elevation + box.height).reduce((a, b) => a > b ? a : b);
     return vm.Vector3((minX + maxX) / 2, (minZ + maxZ) / 2, -(minY + maxY) / 2);
   }
 
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
     final width = boxes.map((box) => box.width).fold<double>(0, (a, b) => a > b ? a : b);
-    final depth = boxes.map((box) => box.depth).fold<double>(0, math.max);
+    final depth = boxes.map((box) => box.depth).fold<double>(0, (a, b) => a > b ? a : b);
     final height = boxes.map((box) => box.height).fold<double>(0, math.max);
-    return math.max(4, (width > depth ? (width > height ? width : height) : (depth > height ? depth : height)) * 2.8);
+    final largest = width > depth ? (width > height ? width : height) : (depth > height ? depth : height);
+    return (largest * 2.8).clamp(4.0, double.infinity).toDouble();
   }
 
   _CachedMesh _meshFor(DigitSceneBox box) {
