@@ -1,10 +1,10 @@
-import 'dart:math' as math;
-
 /// Renderer-neutral view and coordinate contracts for Digit.
 ///
 /// These values describe spatial meaning and projection math only. Camera,
 /// viewport, selection and renderer resources remain presentation state.
 library;
+
+import 'dart:math' as math;
 
 enum DigitViewMode {
   plan2D,
