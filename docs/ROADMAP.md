@@ -62,8 +62,8 @@ This roadmap carries forward the existing spatial/editor implementation while br
 
 See [Multi-Perspective Visualization architecture](architecture/multi-perspective-visualization.md).
 
-- [ ] **MP0 — Coordinate, camera and compatibility contracts:** formalize world/local frames, Z-up convention, units, transform composition and presentation-state ownership; preserve existing 2D and Studio sidecar fixtures.
-- [ ] **MP1 — 2D/isometric view shell:** renderer-neutral view modes, isometric orthographic projection, mode switching, fit/reset camera and stable selection; no mandatory 3D dependency.
+- [ ] **MP0 — Coordinate, camera and compatibility contracts:** partially implemented. `DigitCoordinateFrame` now formalizes the default X-east/Y-north/Z-up convention and explicit unit enum; remaining work is world/local transform composition, explicit per-document frame migration and compatibility fixtures.
+- [ ] **MP1 — 2D/isometric view shell:** partially implemented. Core exposes `DigitViewMode` and deterministic isometric projection; Studio has a 2D/isometric switcher and a read-only isometric preview over existing elements. Remaining work is camera fit/reset state, isometric hit testing/selection and cross-view widget coverage. The 3D option remains disabled until MP2.
 - [ ] **MP2 — Optional 3D visualization adapter:** scene graph mapping, camera controls, picking, asset fallback and deterministic GPU resource lifecycle.
 - [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
