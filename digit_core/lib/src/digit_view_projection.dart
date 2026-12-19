@@ -41,7 +41,11 @@ final class DigitCoordinateFrame {
 
   DigitCoordinateFrame validated() {
     if (id.trim().isEmpty) {
-      throw ArgumentError.value(id, 'id', 'Coordinate frame ID cannot be blank.');
+      throw ArgumentError.value(
+        id,
+        'id',
+        'Coordinate frame ID cannot be blank.',
+      );
     }
     if (xAxis != 'east' || yAxis != 'north' || zAxis != 'up') {
       throw ArgumentError(
@@ -81,7 +85,11 @@ final class DigitIsometricProjection {
     this.axisAngleDegrees = 30,
   }) {
     if (!scale.isFinite || scale <= 0) {
-      throw ArgumentError.value(scale, 'scale', 'Scale must be finite and positive.');
+      throw ArgumentError.value(
+        scale,
+        'scale',
+        'Scale must be finite and positive.',
+      );
     }
     if (!axisAngleDegrees.isFinite ||
         axisAngleDegrees <= 0 ||
