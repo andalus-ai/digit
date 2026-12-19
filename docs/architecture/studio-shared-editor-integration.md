@@ -23,7 +23,9 @@ Studio has a lossless document bridge, a domain-renderer adapter and a paired ed
 - `StudioController` owns selection, history, snapping, element mutations, generators, JSON import/export and repository persistence.
 - `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation, renderer registry and extension gesture capture.
 - PR #13 introduced the Studio/Core adapter; PR #16 introduced `DigitStudioEditorBridge`, including `openJson` for lossless raw persisted JSON input.
-- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.\n- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production canvas.
+- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
+- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo.
+- `DigitStudioHostController` (PR #31, validation pending) keeps that session private behind explicit commit/undo/redo/replacement methods. Its `LayoutSchema` is a read-only compatibility projection; selection, mode and snap preferences are transient UI state. It is opt-in and is not wired into `StudioController` or the production canvas.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
 ## Migration sequence
@@ -64,7 +66,18 @@ Required invariants:
 - Keep selection, viewport, gesture routing and renderer registry inside the shared editor; keep persistence, sidecar metadata and runtime state in the host.
 - Verify self-managed behavior remains unchanged and host-controlled operations produce exactly one callback per completed edit.
 
-### D2d.4 — Map existing Studio commands (next implementation milestone)
+### D2d.4 — Map existing Studio commands
+
+#### D2d.4a — Session-backed host state (implemented in PR #31; validation pending)
+
+- `DigitStudioHostController` owns the paired `DigitStudioEditorSession` privately.
+- Consumers receive immutable document/snapshot projections and explicit host operations; no writable history handle is exposed.
+- The typed `LayoutSchema` is a read-only compatibility projection. It is never a second writable source of truth.
+- JSON replacement constructs and validates the next session before atomically swapping it into the host, clears selection and resets history.
+- Selection, mode and snap preferences do not create document revisions.
+- Focused tests cover paired document/history, transient state, undo/redo, replacement failure/success, stale commits and selection pruning.
+
+D2d.4b–D2d.4e remain pending; the production `StudioScreen` still uses the legacy route.
 
 The current production path is still `StudioController` + `LayoutCanvas`: the controller mutates `LayoutSchema` and owns a separate legacy undo/redo stack. The paired session and host-controlled canvas are implemented, but they are not yet composed. Do not simply replace the canvas widget: doing so would leave palette, inspector, generators, save/load and toolbar undo/redo mutating the legacy controller while the shared canvas mutates Core.
 
