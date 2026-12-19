@@ -37,6 +37,7 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   double _elevation = math.pi / 6;
   double _distance = 12;
   Offset? _lastFocalPoint;
+  double _lastScale = 1;
   late vm.Vector3 _target;
 
   @override
@@ -140,9 +141,11 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     _lastFocalPoint = details.focalPoint;
     if (previous == null) return;
     final delta = details.focalPoint - previous;
+    final scaleDelta = details.scale / _lastScale;
+    _lastScale = details.scale;
     setState(() {
       if (details.pointerCount > 1) {
-        _distance = (_distance / details.scale.clamp(0.5, 2.0)).clamp(1.0, 100000.0).toDouble();
+        _distance = (_distance / scaleDelta.clamp(0.5, 2.0)).clamp(1.0, 100000.0).toDouble();
       } else {
         _azimuth -= delta.dx * 0.008;
         _elevation = (_elevation + delta.dy * 0.008).clamp(0.08, math.pi / 2 - 0.08).toDouble();
@@ -172,9 +175,15 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
           }
         },
         child: GestureDetector(
-          onScaleStart: (_) => _lastFocalPoint = null,
+          onScaleStart: (_) {
+            _lastFocalPoint = null;
+            _lastScale = 1;
+          },
           onScaleUpdate: _handleScaleUpdate,
-          onScaleEnd: (_) => _lastFocalPoint = null,
+          onScaleEnd: (_) {
+            _lastFocalPoint = null;
+            _lastScale = 1;
+          },
           child: SceneView.declarative(
             cameraBuilder: (_) => _camera(),
             children: _sceneNodes(),
