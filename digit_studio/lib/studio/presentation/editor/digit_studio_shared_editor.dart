@@ -6,11 +6,6 @@ import '../../application/digit_studio_editor_session.dart';
 import '../../domain/domain_preset.dart';
 import '../rendering/digit_studio_renderer_registry.dart';
 
-import '../../application/digit_studio_document_adapter.dart';
-import '../../application/digit_studio_editor_session.dart';
-import '../../domain/domain_preset.dart';
-import '../rendering/digit_studio_renderer_registry.dart';
-
 /// Composes the domain-neutral shared canvas with a host-owned Studio session.
 ///
 /// This adapter is intentionally presentation-only: domain catalogs are
