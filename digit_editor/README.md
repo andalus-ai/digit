@@ -54,6 +54,15 @@ Toolbar actions are touch-accessible. Keyboard shortcuts: Ctrl/Cmd+D duplicates;
 
 Undo/redo is local snapshot history only. The host receives every resulting document through `onDocumentChanged`; it remains responsible for durable persistence and conflict handling. The canonical v1 codec round-trips object names and flat group metadata. The legacy passthrough codec remains unchanged and does not encode these fields.
 
+## Host-managed history
+
+The canvas supports two explicit history modes through `historyMode`:
+
+- `LayoutEditorHistoryMode.selfManaged` (default) preserves the standalone canvas behavior and local undo/redo stack.
+- `LayoutEditorHistoryMode.hostManaged` disables the canvas-owned history stack. Completed edits are emitted once through `onDocumentChanged`; the host supplies `canUndo`, `canRedo`, `onUndoRequested` and `onRedoRequested` from its authoritative session/history.
+
+In host-managed mode, pointer previews remain local/transient and only the completed gesture is emitted. The host should validate the operation's base revision, commit the immutable document and paired host metadata atomically, then echo the accepted document back to the canvas. Selection and viewport remain editor UI state and are not copied into the host document session. The default self-managed mode remains source-compatible for existing consumers.
+
 ## Extension boundary
 
 This is a generic fallback renderer, not a universal component renderer. POS, Dashboard and Restaurant extensions can register their own visual renderers through an immutable, editor-instance-scoped LayoutComponentRegistry. Inspectors, palettes, tools and domain validation remain extension/host responsibilities. The host owns persistence, IDs, authorization, tenant scope and server concurrency.
