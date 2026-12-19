@@ -23,7 +23,9 @@ Studio has a lossless document bridge, a domain-renderer adapter, a paired edito
 - `StudioController` owns selection, history, snapping, element mutations, generators, JSON import/export and repository persistence.
 - `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation, renderer registry and extension gesture capture.
 - PR #13 introduced the Studio/Core adapter; PR #16 introduced `DigitStudioEditorBridge`, including `openJson` for lossless raw persisted JSON input.
-- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.\n- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production screen.\n- `DigitStudioSharedEditor` is a Studio presentation adapter that composes the paired session, preset renderer registry and `LayoutEditorCanvas` in host-managed history mode. It keeps selection controlled by the embedding host and notifies the host after each commit/undo/redo.
+- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
+- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production screen.
+- `DigitStudioSharedEditor` is a Studio presentation adapter that composes the paired session, preset renderer registry and `LayoutEditorCanvas` in host-managed history mode. It keeps selection controlled by the embedding host and notifies the host after each commit/undo/redo.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
 ## Migration sequence
@@ -55,7 +57,20 @@ Required invariants:
 - Sidecar metadata follows stable node IDs through edits, reorder and deletion; newly created nodes receive explicit host defaults.
 - A document replacement must replace the Core snapshot and sidecar atomically.
 
-### D2d.3 — Host-managed shared editor history\n\n- Keep `LayoutEditorCanvas` self-managed by default for standalone consumers.\n- Allow hosts to disable canvas-owned history and delegate undo/redo to one authoritative session.\n- Emit one completed document change per operation; keep pointer previews transient.\n\n### D2d.4 — Studio shared-canvas composition (adapter implemented)\n\n- Compose `DigitStudioEditorSession`, `DigitStudioRendererRegistry` and `LayoutEditorCanvas` in the Studio presentation package.\n- Keep selection controlled by the embedding host and domain status outside design-time renderers.\n- Use the captured session revision to reject stale edits; notify the host after commit/undo/redo.\n- Keep the production screen on the legacy canvas until responsive and parity tests pass.\n\n### D2d.5 — Map existing Studio commands
+### D2d.3 — Host-managed shared editor history
+
+- Keep `LayoutEditorCanvas` self-managed by default for standalone consumers.
+- Allow hosts to disable canvas-owned history and delegate undo/redo to one authoritative session.
+- Emit one completed document change per operation; keep pointer previews transient.
+
+### D2d.4 — Studio shared-canvas composition (adapter implemented)
+
+- Compose `DigitStudioEditorSession`, `DigitStudioRendererRegistry` and `LayoutEditorCanvas` in the Studio presentation package.
+- Keep selection controlled by the embedding host and domain status outside design-time renderers.
+- Use the captured session revision to reject stale edits; notify the host after commit/undo/redo.
+- Keep the production screen on the legacy canvas until responsive and parity tests pass.
+
+### D2d.5 — Map existing Studio commands
 
 | Existing Studio capability | Shared-editor integration |
 |---|---|
