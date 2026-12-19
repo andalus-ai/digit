@@ -1,4 +1,5 @@
 import 'package:alhambra_digit_visualization_3d/digit_visualization_3d.dart';
+import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -53,7 +54,6 @@ void main() {
         elevation: 0,
         fallbackHeight: 0,
       );
-
       const wrongExtension = DigitSceneAsset(
         id: 'oven-03',
         label: 'Oven',
@@ -66,6 +66,41 @@ void main() {
       expect(remote.validated, throwsArgumentError);
       expect(wrongExtension.validated, throwsArgumentError);
       expect(invalidFallback.validated, throwsArgumentError);
+    });
+  });
+
+  group('DigitSceneNodeIdResolver', () {
+    test('resolves a primitive mesh by its stable Digit node ID', () {
+      final node = Node(name: 'table-01');
+
+      expect(
+        DigitSceneNodeIdResolver.resolve(node, {'table-01'}),
+        'table-01',
+      );
+    });
+
+    test('walks nested GLB mesh ancestors to the owning asset ID', () {
+      final assetRoot = Node(name: 'oven-01');
+      final gltfNode = Node(name: 'oven-body');
+      final meshNode = Node(name: 'mesh-0');
+      assetRoot.add(gltfNode);
+      gltfNode.add(meshNode);
+
+      expect(
+        DigitSceneNodeIdResolver.resolve(meshNode, {'oven-01'}),
+        'oven-01',
+      );
+    });
+
+    test('does not return renderer-only names as Digit IDs', () {
+      final root = Node(name: 'asset-root');
+      final mesh = Node(name: 'mesh-0');
+      root.add(mesh);
+
+      expect(
+        DigitSceneNodeIdResolver.resolve(mesh, {'table-01', 'oven-01'}),
+        isNull,
+      );
     });
   });
 }
