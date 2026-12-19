@@ -56,3 +56,16 @@ This roadmap carries forward the existing spatial/editor implementation while br
 - No source deletion before consumer, persistence and fixture migration is proven.
 - Optional capabilities remain optional; 2D core must not depend on 3D or realtime providers.
 - Tests authored, tests executed and CI results are recorded separately.
+
+
+## Multi-perspective visualization (MP)
+
+See [Multi-Perspective Visualization architecture](architecture/multi-perspective-visualization.md).
+
+- [ ] **MP0 — Coordinate, camera and compatibility contracts:** formalize world/local frames, Z-up convention, units, transform composition and presentation-state ownership; preserve existing 2D and Studio sidecar fixtures.
+- [ ] **MP1 — 2D/isometric view shell:** renderer-neutral view modes, isometric orthographic projection, mode switching, fit/reset camera and stable selection; no mandatory 3D dependency.
+- [ ] **MP2 — Optional 3D visualization adapter:** scene graph mapping, camera controls, picking, asset fallback and deterministic GPU resource lifecycle.
+- [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
+- [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
+
+MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
