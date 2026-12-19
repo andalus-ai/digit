@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:alhambra_layout_core/layout_core.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
 
 import 'layout_component_registry.dart';
