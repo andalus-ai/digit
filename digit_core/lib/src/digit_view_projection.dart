@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 /// Renderer-neutral view and coordinate contracts for Digit.
 ///
 /// These values describe spatial meaning and projection math only. Camera,
@@ -104,9 +106,9 @@ final class DigitIsometricProjection {
     if (!x.isFinite || !y.isFinite || !elevation.isFinite) {
       throw ArgumentError('Projection coordinates must be finite.');
     }
-    final angle = axisAngleDegrees * 3.141592653589793 / 180;
-    final cosine = _cos(angle);
-    final sine = _sin(angle);
+    final angle = axisAngleDegrees * math.pi / 180;
+    final cosine = math.cos(angle);
+    final sine = math.sin(angle);
     return DigitProjectedPoint(
       (x - y) * cosine * scale,
       (x + y) * sine * scale - elevation * scale,
@@ -114,24 +116,3 @@ final class DigitIsometricProjection {
   }
 }
 
-double _sin(double value) {
-  // Avoid a dart:math dependency in this small projection contract.
-  // Taylor expansion is sufficiently accurate for the supported angle range.
-  var term = value;
-  var sum = term;
-  for (var n = 1; n < 9; n++) {
-    term *= -value * value / ((2 * n) * (2 * n + 1));
-    sum += term;
-  }
-  return sum;
-}
-
-double _cos(double value) {
-  var term = 1.0;
-  var sum = term;
-  for (var n = 1; n < 9; n++) {
-    term *= -value * value / ((2 * n - 1) * (2 * n));
-    sum += term;
-  }
-  return sum;
-}
