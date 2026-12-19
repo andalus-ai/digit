@@ -10,6 +10,12 @@ import 'layout_resolved_image_snapshot.dart';
 import 'layout_rotation_change.dart';
 import 'layout_rotation_handle.dart';
 
+/// Selects who owns document undo/redo for a shared editor canvas.
+enum DigitEditorHistoryMode { selfManaged, hostControlled }
+
+/// Backward-compatible name for the editor history policy.
+typedef LayoutEditorHistoryMode = DigitEditorHistoryMode;
+
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
   const LayoutEditorCanvas({
@@ -17,6 +23,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     required this.onDocumentChanged,
     this.selectedNodeIds = const [],
     this.onSelectionChanged,
+    this.historyMode = DigitEditorHistoryMode.selfManaged,
     this.gridSize,
     this.showGrid = true,
     this.backgroundColor = const Color(0xFFF7F8FA),
@@ -46,6 +53,9 @@ class LayoutEditorCanvas extends StatefulWidget {
   final ValueChanged<LayoutDocument> onDocumentChanged;
   final List<String> selectedNodeIds;
   final ValueChanged<List<String>>? onSelectionChanged;
+  /// Self-managed keeps the legacy local undo stack; host-controlled emits
+  /// completed document operations without creating a competing history.
+  final DigitEditorHistoryMode historyMode;
   final double? gridSize;
   final bool showGrid;
   final Color backgroundColor;
@@ -85,7 +95,7 @@ class LayoutEditorCanvas extends StatefulWidget {
 
 class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   late LayoutDocument _document;
-  late LayoutDocumentHistory _history;
+  LayoutDocumentHistory? _history;
   late EditorSelection _selection;
   late LayoutViewport _viewport;
   LayoutGesture? _gesture;
@@ -122,7 +132,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
         oldWidget.document.id != widget.document.id;
-    if (documentChanged && !identical(widget.document, _document)) {
+    final historyModeChanged = oldWidget.historyMode != widget.historyMode;
+    if (historyModeChanged ||
+        (documentChanged && !identical(widget.document, _document))) {
       _resetFromWidget();
     } else if (oldWidget.initialScale != widget.initialScale ||
         oldWidget.minScale != widget.minScale ||
@@ -143,7 +155,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   void _resetFromWidget() {
     _document = widget.document;
-    _history = LayoutDocumentHistory(_document);
+    _history = widget.historyMode == DigitEditorHistoryMode.selfManaged
+        ? LayoutDocumentHistory(_document)
+        : null;
     _selection = EditorSelection(widget.selectedNodeIds);
     _rotationPreviewDegrees = widget.rotationDegrees;
     _rotationStartDegrees = widget.rotationDegrees;
@@ -506,9 +520,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (gesture != null && !gesture.isFinished) {
       final gestureResult = gesture.finish();
       final committed = _groupResizeInProgress ? _document : gestureResult;
-      if (committed.revision > _history.current.revision) {
-        _history.commit(committed);
-        _document = _history.current;
+      final baseRevision = gesture.base.revision;
+      if (committed.revision > baseRevision) {
+        final history = _history;
+        if (history != null) {
+          if (committed.revision > history.current.revision) {
+            history.commit(committed);
+            _document = history.current;
+          }
+        } else {
+          _document = committed;
+        }
+        // A gesture preview is never emitted. The host receives one completed
+        // immutable document update when the pointer transaction ends.
         widget.onDocumentChanged(_document);
       }
     }
@@ -527,10 +551,15 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _commitDocumentOperation(LayoutDocument next) {
-    if (next.revision <= _history.current.revision) return;
+    if (next.revision <= _document.revision) return;
+    final history = _history;
     setState(() {
-      _history.commit(next);
-      _document = _history.current;
+      if (history != null) {
+        history.commit(next);
+        _document = history.current;
+      } else {
+        _document = next;
+      }
     });
     widget.onDocumentChanged(_document);
   }
@@ -548,12 +577,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final command = HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     if (command) {
-      if (event.logicalKey == LogicalKeyboardKey.keyZ) {
-        _undo();
-        return KeyEventResult.handled;
-      }
-      if (event.logicalKey == LogicalKeyboardKey.keyY) {
-        _redo();
+      if (event.logicalKey == LogicalKeyboardKey.keyZ ||
+          event.logicalKey == LogicalKeyboardKey.keyY) {
+        if (_history == null) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.keyZ) {
+          _undo();
+        } else {
+          _redo();
+        }
         return KeyEventResult.handled;
       }
       if (event.logicalKey == LogicalKeyboardKey.keyD) {
@@ -610,9 +641,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _undo() {
-    if (!_history.canUndo) return;
+    final history = _history;
+    if (history == null || !history.canUndo) return;
     setState(() {
-      _document = _history.undo();
+      _document = history.undo();
       _selection = EditorSelection(_selection.nodeIds.where(
         (id) => _document.nodeById(id) != null,
       ));
@@ -622,9 +654,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _redo() {
-    if (!_history.canRedo) return;
+    final history = _history;
+    if (history == null || !history.canRedo) return;
     setState(() {
-      _document = _history.redo();
+      _document = history.redo();
       _selection = EditorSelection(_selection.nodeIds.where(
         (id) => _document.nodeById(id) != null,
       ));
@@ -708,21 +741,24 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         .where((node) => _selection.contains(node.id) && node.groupId != null)
         .map((node) => node.groupId!)
         .toSet();
+    final history = _history;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Undo',
-            onPressed: _history.canUndo ? _undo : null,
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            onPressed: _history.canRedo ? _redo : null,
-            icon: const Icon(Icons.redo),
-          ),
-          const VerticalDivider(width: 1),
+          if (history != null) ...[
+            IconButton(
+              tooltip: 'Undo',
+              onPressed: history.canUndo ? _undo : null,
+              icon: const Icon(Icons.undo),
+            ),
+            IconButton(
+              tooltip: 'Redo',
+              onPressed: history.canRedo ? _redo : null,
+              icon: const Icon(Icons.redo),
+            ),
+            const VerticalDivider(width: 1),
+          ],
           IconButton(
             tooltip: 'Rename object',
             onPressed: _selection.nodeIds.length == 1 ? _renameSelected : null,
