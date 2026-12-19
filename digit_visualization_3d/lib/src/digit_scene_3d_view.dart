@@ -73,10 +73,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
-    final width = boxes.map((box) => box.width).fold<double>(0, math.max);
+    final width = boxes.map((box) => box.width).fold<double>(0, (a, b) => a > b ? a : b);
     final depth = boxes.map((box) => box.depth).fold<double>(0, math.max);
     final height = boxes.map((box) => box.height).fold<double>(0, math.max);
-    return math.max(4, math.max(width, math.max(depth, height)) * 2.8);
+    return math.max(4, (width > depth ? (width > height ? width : height) : (depth > height ? depth : height)) * 2.8);
   }
 
   _CachedMesh _meshFor(DigitSceneBox box) {
@@ -142,10 +142,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     final delta = details.focalPoint - previous;
     setState(() {
       if (details.pointerCount > 1) {
-        _distance = (_distance / details.scale.clamp(0.5, 2.0)).clamp(1.0, 100000.0);
+        _distance = (_distance / details.scale.clamp(0.5, 2.0)).clamp(1.0, 100000.0).toDouble();
       } else {
         _azimuth -= delta.dx * 0.008;
-        _elevation = (_elevation + delta.dy * 0.008).clamp(0.08, math.pi / 2 - 0.08);
+        _elevation = (_elevation + delta.dy * 0.008).clamp(0.08, math.pi / 2 - 0.08).toDouble();
       }
     });
   }
