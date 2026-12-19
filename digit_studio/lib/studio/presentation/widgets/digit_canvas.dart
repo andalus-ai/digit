@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -421,12 +423,12 @@ class _IsometricLayoutPainter extends CustomPainter {
     final maxX = all.map((p) => p.x).reduce((a, b) => a > b ? a : b);
     final minY = all.map((p) => p.y).reduce((a, b) => a < b ? a : b);
     final maxY = all.map((p) => p.y).reduce((a, b) => a > b ? a : b);
-    final contentWidth = (maxX - minX).clamp(1.0, double.infinity);
-    final contentHeight = (maxY - minY).clamp(1.0, double.infinity);
+    final contentWidth = (maxX - minX).clamp(1.0, double.infinity).toDouble();
+    final contentHeight = (maxY - minY).clamp(1.0, double.infinity).toDouble();
     const padding = 28.0;
     final fit = (size.width - padding * 2) / contentWidth;
     final fitY = (size.height - padding * 2) / contentHeight;
-    final scale = (fit < fitY ? fit : fitY).clamp(0.01, 100.0);
+    final scale = (fit < fitY ? fit : fitY).clamp(0.01, 100.0).toDouble();
     final offset = Offset(
       (size.width - contentWidth * scale) / 2 - minX * scale,
       (size.height - contentHeight * scale) / 2 - minY * scale,
