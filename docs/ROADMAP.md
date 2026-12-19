@@ -71,3 +71,10 @@ See [Multi-Perspective Visualization architecture](architecture/multi-perspectiv
 MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
 
 **PR #26 validation snapshot:** Digit Studio dependency resolution, analyzer and Flutter tests pass. Digit Core dependency resolution passes, but its strict formatter gate fails because 30 of 32 Core source/test files are reported as needing formatting (including the newly added projection source and test); Core analyzer and tests are therefore skipped by the existing workflow. Do not weaken the gate. Complete the existing Core formatting cleanup in its own focused quality-gate work, then rerun Core analysis/tests.
+
+
+### MP2 implementation snapshot
+
+The optional package `digit_visualization_3d` now provides a Flutter Scene-backed read-only scene view and renderer-neutral box DTO. It maps Digit Z-up coordinates to the renderer's Y-up frame at the adapter boundary, supports orbit/pinch/wheel camera navigation, retains geometry/material instances for unchanged node dimensions and exposes semantic node selection. It is not a dependency of Core, Editor or the 2D Studio package. The package requires Flutter 3.47.6+ and native hosts must explicitly enable Flutter GPU.
+
+MP2 remains in progress: canonical pointer raycast picking, imported asset loading/fallback, floor and hierarchy mapping, deterministic resource disposal tests, Studio host composition and device-level performance profiling are not yet delivered. The adapter is visualization-only; MP3 still owns volumetric authoring and shared edit/history integration.
