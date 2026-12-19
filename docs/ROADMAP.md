@@ -62,10 +62,19 @@ This roadmap carries forward the existing spatial/editor implementation while br
 
 See [Multi-Perspective Visualization architecture](architecture/multi-perspective-visualization.md).
 
-- [ ] **MP0 — Coordinate, camera and compatibility contracts:** formalize world/local frames, Z-up convention, units, transform composition and presentation-state ownership; preserve existing 2D and Studio sidecar fixtures.
-- [ ] **MP1 — 2D/isometric view shell:** renderer-neutral view modes, isometric orthographic projection, mode switching, fit/reset camera and stable selection; no mandatory 3D dependency.
+- [ ] **MP0 — Coordinate, camera and compatibility contracts:** partially implemented. `DigitCoordinateFrame` now formalizes the default X-east/Y-north/Z-up convention and explicit unit enum; remaining work is world/local transform composition, explicit per-document frame migration and compatibility fixtures.
+- [ ] **MP1 — 2D/isometric view shell:** partially implemented. Core exposes `DigitViewMode` and deterministic isometric projection; Studio has a 2D/isometric switcher and a read-only isometric preview over existing elements. Remaining work is camera fit/reset state, isometric hit testing/selection and cross-view widget coverage. The 3D option remains disabled until MP2.
 - [ ] **MP2 — Optional 3D visualization adapter:** scene graph mapping, camera controls, picking, asset fallback and deterministic GPU resource lifecycle.
 - [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
 
 MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
+
+**PR #26 validation snapshot:** Digit Studio dependency resolution, analyzer and Flutter tests pass. Digit Core dependency resolution passes, but its strict formatter gate fails because 30 of 32 Core source/test files are reported as needing formatting (including the newly added projection source and test); Core analyzer and tests are therefore skipped by the existing workflow. Do not weaken the gate. Complete the existing Core formatting cleanup in its own focused quality-gate work, then rerun Core analysis/tests.
+
+
+### MP2 implementation snapshot
+
+The optional package `digit_visualization_3d` now provides a Flutter Scene-backed read-only scene view and renderer-neutral box DTO. It maps Digit Z-up coordinates to the renderer's Y-up frame at the adapter boundary, supports orbit/pinch/wheel camera navigation, retains geometry/material instances for unchanged node dimensions and exposes semantic node selection. It is not a dependency of Core, Editor or the 2D Studio package. The package requires Flutter 3.47.6+ and native hosts must explicitly enable Flutter GPU.
+
+MP2 remains in progress: canonical pointer raycast picking, imported asset loading/fallback, floor and hierarchy mapping, deterministic resource disposal tests, Studio host composition and device-level performance profiling are not yet delivered. The adapter is visualization-only; MP3 still owns volumetric authoring and shared edit/history integration.

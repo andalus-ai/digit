@@ -143,3 +143,23 @@ These are ownership boundaries, not a mandate to create duplicate packages. Audi
 - No renderer-specific scene objects in persisted documents.
 - No forced conversion of all 2D assets into meshes.
 - No simulation/physics engine, BIM authoring suite or CAD replacement as a prerequisite for the first multi-view release.
+
+
+## Implementation status — MP0/MP1 first slice
+
+The first implementation slice adds `DigitCoordinateFrame`, `DigitCoordinateUnit`, `DigitViewMode`, `DigitProjectedPoint` and `DigitIsometricProjection` to the platform-neutral Core API. The projection maps the existing top-left-origin 2D plan plane into a deterministic orthographic axonometric plane; it does not alter the stored 2D coordinates or document schema.
+
+Studio exposes 2D and Isometric modes through its toolbar. The isometric preview projects the same Studio elements, including their existing plan rotation and selection highlight. Its default extrusion is explicitly illustrative (0.6 current plan units) because the current Studio element schema has footprint width/depth but no canonical vertical dimension. It is not 3D authoring, and does not persist a synthetic height. The 3D control is intentionally disabled pending MP2.
+
+The coordinate frame defaults to logical units in Core. Studio's existing metre-based document remains metres at the Studio boundary; this work does not rewrite legacy values or claim a universal metre-to-Core conversion. The next slice must add explicit adapter conversion and transform-composition semantics before volumetric editing.
+
+
+## Implementation status — MP2 optional renderer slice
+
+The new `digit_visualization_3d` package is an optional Flutter Scene adapter. Its public input, `DigitSceneBox`, is a renderer-facing visualization DTO with a stable node ID, explicit center/elevation, positive width/depth/height and ARGB tint. It is not a persisted spatial entity and does not replace the canonical document model. Hosts are responsible for mapping authoritative document geometry into these DTOs; a missing or unknown 3D representation must be handled by the host as a placeholder/fallback rather than changing document validity.
+
+The adapter maps Digit coordinates (X east, Y north, Z up) to the renderer's Y-up coordinates at one boundary, creates retained cuboid scene nodes, caches geometry/material instances across camera-only rebuilds, and supports orbit, pinch/dolly and wheel zoom. Semantic labels can invoke the host's stable-ID selection callback. Renderer camera and resource state remain local to the adapter.
+
+The package is not referenced by Core, Editor or the existing 2D Studio package. Consumers opt in by depending on `alhambra_digit_visualization_3d`. This preserves 2D-only dependency resolution. Flutter Scene currently requires Flutter 3.47.6 or newer; native runners must enable Flutter GPU, while web uses its WebGL2 backend. This minimum is isolated to the optional package and does not raise the minimum for 2D packages.
+
+This is an MP2 foundation, not completion. Canonical pointer raycast picking, imported asset/GLB mapping and fallback, floor/hierarchy support, host-level Studio integration, explicit disposal/resource stress tests, mobile profiling and quality tiers remain open. The view is read-only. No 3D transform is sent to Digit document history; volumetric authoring remains gated on MP3.
