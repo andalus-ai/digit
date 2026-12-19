@@ -11,6 +11,7 @@ import '../../application/studio_state.dart';
 import '../../domain/domain_preset.dart';
 import '../../domain/geometry.dart';
 import '../../domain/layout_element.dart';
+import '../../domain/layout_schema.dart';
 import 'element_view.dart';
 
 /// One meter of layout maps to this many logical pixels at zoom = 1.
