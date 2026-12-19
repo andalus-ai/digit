@@ -6,6 +6,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_box.dart';
+import 'digit_renderer_ray_adapter.dart';
 import 'digit_scene_picker.dart';
 
 /// Interactive, read-only 3D visualization for Digit scene boxes.
@@ -172,14 +173,7 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       viewSize,
     );
     final hit = DigitScenePicker.pick(
-      ray: DigitRay3(
-        originX: rendererRay.origin.x,
-        originY: -rendererRay.origin.z,
-        originZ: rendererRay.origin.y,
-        directionX: rendererRay.direction.x,
-        directionY: -rendererRay.direction.z,
-        directionZ: rendererRay.direction.y,
-      ),
+      ray: DigitRendererRayAdapter.toDigitRay(rendererRay),
       boxes: widget.boxes,
     );
     if (hit != null) widget.onNodeSelected?.call(hit.nodeId);
