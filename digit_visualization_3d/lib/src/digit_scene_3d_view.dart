@@ -6,6 +6,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_box.dart';
+import 'digit_scene_picker.dart';
 
 /// Interactive, read-only 3D visualization for Digit scene boxes.
 ///
@@ -163,6 +164,27 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     return PerspectiveCamera(position: position, target: _target);
   }
 
+  void _handleTapUp(TapUpDetails details, Size viewSize) {
+    if (widget.onNodeSelected == null || viewSize.isEmpty) return;
+
+    final rendererRay = _camera().screenPointToRay(
+      details.localPosition,
+      viewSize,
+    );
+    final hit = DigitScenePicker.pick(
+      ray: DigitRay3(
+        originX: rendererRay.origin.x,
+        originY: -rendererRay.origin.z,
+        originZ: rendererRay.origin.y,
+        directionX: rendererRay.direction.x,
+        directionY: -rendererRay.direction.z,
+        directionZ: rendererRay.direction.y,
+      ),
+      boxes: widget.boxes,
+    );
+    if (hit != null) widget.onNodeSelected?.call(hit.nodeId);
+  }
+
   void _handleScaleUpdate(ScaleUpdateDetails details) {
     final previous = _lastFocalPoint;
     _lastFocalPoint = details.focalPoint;
@@ -207,20 +229,29 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             });
           }
         },
-        child: GestureDetector(
-          onScaleStart: (_) {
-            _lastFocalPoint = null;
-            _lastScale = 1;
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final viewSize = Size(
+              constraints.maxWidth,
+              constraints.maxHeight,
+            );
+            return GestureDetector(
+              onTapUp: (details) => _handleTapUp(details, viewSize),
+              onScaleStart: (_) {
+                _lastFocalPoint = null;
+                _lastScale = 1;
+              },
+              onScaleUpdate: _handleScaleUpdate,
+              onScaleEnd: (_) {
+                _lastFocalPoint = null;
+                _lastScale = 1;
+              },
+              child: SceneView.declarative(
+                cameraBuilder: (_) => _camera(),
+                children: _sceneNodes(),
+              ),
+            );
           },
-          onScaleUpdate: _handleScaleUpdate,
-          onScaleEnd: (_) {
-            _lastFocalPoint = null;
-            _lastScale = 1;
-          },
-          child: SceneView.declarative(
-            cameraBuilder: (_) => _camera(),
-            children: _sceneNodes(),
-          ),
         ),
       ),
     );
