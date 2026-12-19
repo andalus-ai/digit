@@ -1,0 +1,210 @@
+import 'dart:math' as math;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_scene/scene.dart';
+import 'package:vector_math/vector_math.dart' as vm;
+
+import 'digit_scene_box.dart';
+
+/// Interactive, read-only 3D visualization for Digit scene boxes.
+///
+/// Digit's Z-up world is adapted to the renderer's Y-up convention here.
+/// Renderer objects and camera state never enter the Digit document.
+class DigitScene3DView extends StatefulWidget {
+  const DigitScene3DView({
+    super.key,
+    required this.boxes,
+    this.backgroundColor = const Color(0xff171c24),
+    this.onNodeSelected,
+    this.initialAzimuth = math.pi / 4,
+    this.initialElevation = math.pi / 6,
+  });
+
+  final List<DigitSceneBox> boxes;
+  final Color backgroundColor;
+  final ValueChanged<String>? onNodeSelected;
+  final double initialAzimuth;
+  final double initialElevation;
+
+  @override
+  State<DigitScene3DView> createState() => _DigitScene3DViewState();
+}
+
+class _DigitScene3DViewState extends State<DigitScene3DView> {
+  final Map<String, _CachedMesh> _meshCache = {};
+  double _azimuth = math.pi / 4;
+  double _elevation = math.pi / 6;
+  double _distance = 12;
+  Offset? _lastFocalPoint;
+  late vm.Vector3 _target;
+
+  @override
+  void initState() {
+    super.initState();
+    _azimuth = widget.initialAzimuth;
+    _elevation = widget.initialElevation;
+    _target = _calculateTarget(widget.boxes);
+    _distance = _calculateDistance(widget.boxes);
+  }
+
+  @override
+  void didUpdateWidget(covariant DigitScene3DView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.boxes, widget.boxes)) {
+      _target = _calculateTarget(widget.boxes);
+      _distance = _calculateDistance(widget.boxes);
+    }
+  }
+
+  vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
+      vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
+
+  vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
+    if (boxes.isEmpty) return vm.Vector3.zero();
+    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce(math.min);
+    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce(math.max);
+    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce(math.min);
+    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce(math.max);
+    final minZ = boxes.map((box) => box.elevation).reduce(math.min);
+    final maxZ = boxes.map((box) => box.elevation + box.height).reduce(math.max);
+    return vm.Vector3((minX + maxX) / 2, (minZ + maxZ) / 2, -(minY + maxY) / 2);
+  }
+
+  double _calculateDistance(List<DigitSceneBox> boxes) {
+    if (boxes.isEmpty) return 12;
+    final width = boxes.map((box) => box.width).fold<double>(0, math.max);
+    final depth = boxes.map((box) => box.depth).fold<double>(0, math.max);
+    final height = boxes.map((box) => box.height).fold<double>(0, math.max);
+    return math.max(4, math.max(width, math.max(depth, height)) * 2.8);
+  }
+
+  _CachedMesh _meshFor(DigitSceneBox box) {
+    box.validated();
+    final current = _meshCache[box.id];
+    if (current != null && current.matches(box)) return current;
+    final material = PhysicallyBasedMaterial()
+      ..baseColorFactor = vm.Vector4(
+        ((box.color >> 16) & 0xff) / 255,
+        ((box.color >> 8) & 0xff) / 255,
+        (box.color & 0xff) / 255,
+        ((box.color >> 24) & 0xff) / 255,
+      )
+      ..roughnessFactor = 0.72;
+    final next = _CachedMesh(
+      width: box.width,
+      depth: box.depth,
+      height: box.height,
+      color: box.color,
+      geometry: CuboidGeometry(vm.Vector3(box.width, box.height, box.depth)),
+      material: material,
+    );
+    _meshCache[box.id] = next;
+    return next;
+  }
+
+  List<Widget> _sceneNodes() {
+    final liveIds = widget.boxes.map((box) => box.id).toSet();
+    _meshCache.removeWhere((id, _) => !liveIds.contains(id));
+    return [
+      for (final box in widget.boxes)
+        SceneMesh(
+          key: ValueKey(box.id),
+          name: box.id,
+          geometry: _meshFor(box).geometry,
+          material: _meshFor(box).material,
+          position: _toRendererPosition(box),
+          components: [
+            SemanticsComponent(
+              label: box.label,
+              button: true,
+              onTap: () => widget.onNodeSelected?.call(box.id),
+            ),
+          ],
+        ),
+    ];
+  }
+
+  PerspectiveCamera _camera() {
+    final horizontal = _distance * math.cos(_elevation);
+    final position = vm.Vector3(
+      _target.x + horizontal * math.sin(_azimuth),
+      _target.y + _distance * math.sin(_elevation),
+      _target.z + horizontal * math.cos(_azimuth),
+    );
+    return PerspectiveCamera(position: position, target: _target);
+  }
+
+  void _handleScaleUpdate(ScaleUpdateDetails details) {
+    final previous = _lastFocalPoint;
+    _lastFocalPoint = details.focalPoint;
+    if (previous == null) return;
+    final delta = details.focalPoint - previous;
+    setState(() {
+      if (details.pointerCount > 1) {
+        _distance = (_distance / details.scale.clamp(0.5, 2.0)).clamp(1.0, 100000.0);
+      } else {
+        _azimuth -= delta.dx * 0.008;
+        _elevation = (_elevation + delta.dy * 0.008).clamp(0.08, math.pi / 2 - 0.08);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final validBoxes = widget.boxes.map((box) => box.validated()).toList(growable: false);
+    if (validBoxes.isEmpty) {
+      return ColoredBox(
+        color: widget.backgroundColor,
+        child: const Center(child: Text('No 3D objects to display')),
+      );
+    }
+
+    return ColoredBox(
+      color: widget.backgroundColor,
+      child: Listener(
+        onPointerSignal: (event) {
+          if (event is PointerScrollEvent) {
+            setState(() {
+              _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
+                  .clamp(1.0, 100000.0);
+            });
+          }
+        },
+        child: GestureDetector(
+          onScaleStart: (_) => _lastFocalPoint = null,
+          onScaleUpdate: _handleScaleUpdate,
+          onScaleEnd: (_) => _lastFocalPoint = null,
+          child: SceneView.declarative(
+            cameraBuilder: (_) => _camera(),
+            children: _sceneNodes(),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+final class _CachedMesh {
+  const _CachedMesh({
+    required this.width,
+    required this.depth,
+    required this.height,
+    required this.color,
+    required this.geometry,
+    required this.material,
+  });
+
+  final double width;
+  final double depth;
+  final double height;
+  final int color;
+  final Geometry geometry;
+  final Material material;
+
+  bool matches(DigitSceneBox box) =>
+      width == box.width &&
+      depth == box.depth &&
+      height == box.height &&
+      color == box.color;
+}
