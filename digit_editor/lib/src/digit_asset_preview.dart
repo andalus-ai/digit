@@ -60,7 +60,7 @@ final class CachingLayoutAssetPreviewResolver
     LayoutAssetVersionRef reference, {
     required String variantId,
   }) {
-    reference.validate();
+    reference.validated();
     if (variantId.trim().isEmpty) {
       throw ArgumentError.value(variantId, 'variantId');
     }
