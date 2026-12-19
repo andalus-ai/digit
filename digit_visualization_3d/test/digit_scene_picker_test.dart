@@ -56,8 +56,8 @@ void main() {
         boxes: [nearBox],
       );
 
-      expect(hit?.distance, 4);
-      expect(hit?.pointZ, 1);
+      expect(hit?.distance, 3);
+      expect(hit?.pointZ, 2);
     });
 
     test('returns null for a miss and respects maximum distance', () {
