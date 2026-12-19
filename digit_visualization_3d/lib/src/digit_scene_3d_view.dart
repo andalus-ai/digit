@@ -371,8 +371,8 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   @override
   Widget build(BuildContext context) {
     _validateSceneHierarchy();
-    final validBoxes = _visibleBoxes;
-    final validAssets = _visibleAssets;
+    final validBoxes = widget.boxes.map((box) => box.validated()).toList(growable: false);
+    final validAssets = widget.assets.map((asset) => asset.validated()).toList(growable: false);
     final ids = <String>{};
     for (final id in [
       ...validBoxes.map((box) => box.id),
@@ -382,7 +382,7 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
         throw ArgumentError.value(id, 'id', 'Scene node IDs must be unique across boxes and assets.');
       }
     }
-    if (validBoxes.isEmpty && validAssets.isEmpty &&
+    if (_visibleBoxes.isEmpty && _visibleAssets.isEmpty &&
         (!widget.showLevelFloors || _visibleLevels.isEmpty)) {
       return ColoredBox(
         color: widget.backgroundColor,
