@@ -26,6 +26,15 @@ Studio has a lossless document bridge, a domain-renderer adapter and a paired ed
 - `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.\n- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production canvas.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
+## History ownership contract
+
+`LayoutEditorCanvas` exposes `LayoutEditorHistoryMode`:
+
+- `selfManaged` is the default compatibility mode. The canvas owns local history and its toolbar undo/redo actions.
+- `hostManaged` disables the canvas history stack. The host supplies `canUndo`/`canRedo` and undo/redo request callbacks; the canvas emits completed immutable edits through `onDocumentChanged` exactly once.
+
+In host-managed mode, the host validates the base revision and stable document identity, commits the new Core document with its Studio sidecar in `DigitStudioEditorSession`, and echoes the accepted snapshot to the canvas. Pointer previews never reach the host commit callback. The canvas does not own persistence, sidecar data, tenant scope or runtime status. Standalone consumers retain the default self-managed behavior.
+
 ## Migration sequence
 
 ### D2d.0 — Document bridge (merged)
