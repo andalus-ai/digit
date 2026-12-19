@@ -2,7 +2,7 @@
 
 ## Status
 
-Studio has a lossless document bridge and a first domain-renderer adapter, but it has **not** switched its production screen to the shared canvas. The current Studio screen still composes the legacy `LayoutCanvas`. Keep that path intact until the shared session, responsive composition and interaction parity work is implemented and characterized.
+Studio has a lossless document bridge, a domain-renderer adapter and a paired editor-session primitive, but it has **not** switched its production screen to the shared canvas. The current Studio screen still composes the legacy `LayoutCanvas`. Keep that path intact until the shared session, responsive composition and interaction parity work is implemented and characterized.
 
 ## Ownership map
 
@@ -23,7 +23,7 @@ Studio has a lossless document bridge and a first domain-renderer adapter, but i
 - `StudioController` owns selection, history, snapping, element mutations, generators, JSON import/export and repository persistence.
 - `digit_editor` exports `LayoutEditorCanvas`, generic document interactions, rotation, renderer registry and extension gesture capture.
 - PR #13 introduced the Studio/Core adapter; PR #16 introduced `DigitStudioEditorBridge`, including `openJson` for lossless raw persisted JSON input.
-- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
+- `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.\n- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production canvas.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
 ## Migration sequence
@@ -35,7 +35,7 @@ Studio has a lossless document bridge and a first domain-renderer adapter, but i
 - Reject document identity changes at the bridge boundary.
 - Keep repository persistence and operational status host-owned.
 
-### D2d.1 — Domain renderer adapter (implementation in progress)
+### D2d.1 — Domain renderer adapter (merged in PR #18)
 
 - Adapt each `ElementTypeDef` from a selected `DomainPreset` into an immutable shared editor renderer registry.
 - Support shape, palette color and optional label rendering.
