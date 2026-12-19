@@ -1,4 +1,3 @@
-import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
