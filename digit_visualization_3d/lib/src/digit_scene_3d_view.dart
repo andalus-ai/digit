@@ -7,8 +7,8 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_asset.dart';
 import 'digit_scene_box.dart';
-import 'digit_scene_node_id_resolver.dart';
 import 'digit_scene_level.dart';
+import 'digit_scene_node_id_resolver.dart';
 
 /// Interactive, read-only 3D visualization for Digit scene boxes and assets.
 ///
