@@ -1,51 +1,54 @@
-# Alhambra Layout Editor Core
+# Digit Editor Core
 
-Framework-neutral interaction primitives for 2D layout editors. This package
-depends on alhambra_digit_core and does not depend on Flutter, Riverpod or
-any vertical domain.
+Framework-neutral interaction primitives for 2D spatial editors. This package
+depends on `alhambra_digit_core` and has no Flutter, Riverpod or domain
+dependencies.
 
-## Included
+## Public capabilities
 
-- LayoutViewport: world/screen coordinate conversion, pan and anchor-preserving
+- **Viewport** — world/screen coordinate conversion, pan and anchor-preserving
   zoom with configurable scale bounds.
-- EditorSelection: single/multi-selection state and selected-node bounds.
-- LayoutSnapSettings and LayoutAlignmentSnapper: grid snapping plus threshold-
-  based alignment of selected bounds to unselected node edges/centers.
-- LayoutArrange: pure document commands for six alignment modes, equal edge-gap
-  distribution on either axis, and atomic affine group resize with minimum-size
-  enforcement.
-- LayoutGesture: transient move/resize drafts, cancellation and one-shot
-  completion suitable for a single LayoutDocumentHistory.commit.
+- **Selection** — immutable single/multi-selection state and selected-node
+  visual bounds.
+- **Snapping** — optional grid snapping and threshold-based alignment against
+  unselected node edges/centers.
+- **Arrange** — pure document commands for six alignment modes, equal-gap
+  distribution on either axis, and atomic group resize.
+- **Gesture drafts** — transient move/resize calculations, cancellation and
+  one-shot completion suitable for a single document-history commit.
 
-## Arrange semantics
+## Transaction semantics
 
-Alignment preserves each node's dimensions. Equal distribution preserves node
-sizes and fixes the outermost nodes in spatial order; the free space between
-their outer edges is split into equal gaps. Distribution requires at least
-three nodes. Group resize maps the selected group's original bounding box to a
-target rectangle and applies the same X/Y scale to every node. It rejects
-non-positive target bounds and any result below configured per-node minimum
-dimensions. Each successful command creates exactly one document revision.
+Gesture helpers calculate immutable drafts from their original base snapshot;
+they do not own persistence or a long-lived history. A Flutter/editor adapter
+should:
 
-These operations alter editor-node geometry only. Domain entity IDs and
-properties are preserved; hosts remain responsible for domain validation and
-persistence. Restaurant capacity, clearance, circulation and accessibility
-are not generic arrange constraints.
+1. Create one gesture from the current immutable document and selection.
+2. Recompute drafts from that original base during pointer movement.
+3. Render previews locally without persisting or creating undo entries.
+4. Commit the finished document once when the gesture completes, or discard it
+   on cancellation.
 
-## UI adapter responsibilities
+Alignment preserves node dimensions. Equal distribution preserves node sizes
+and fixes the outermost nodes in spatial order; free space between their outer
+edges is split into equal gaps and requires at least three nodes. Group resize
+maps the selected bounds to a target rectangle and applies the same X/Y scale
+to every node, rejecting non-positive bounds and results below configured
+minimum dimensions.
+
+These operations alter editor-node geometry only. Domain entity IDs and opaque
+extension properties are preserved. Hosts remain responsible for domain
+validation, persistence, authorization and concurrency. Restaurant capacity,
+clearance, circulation and accessibility are not generic arrange constraints.
+
+## Adapter boundary
 
 A Flutter/editor adapter owns pointer and touch events, hit testing, rendering,
-accessibility semantics, keyboard shortcuts, selection handles, arrange command surfaces, alignment-guide presentation
-and frame scheduling. It should update a gesture draft during
-pointer movement and commit once at gesture completion, never commit per frame.
+accessibility semantics, keyboard shortcuts, selection handles, command
+surfaces and frame scheduling. It should use this package for pure spatial
+interaction math rather than duplicating gesture/arrange algorithms in each
+domain application.
 
-This package deliberately does not define restaurant floors/tables/seats,
-POS catalog widgets, dashboard widgets, persistence, collaboration, realtime
-operational state, or 3D rendering. Smart alignment is editor feedback only;
-physical clearance and placement constraints remain vertical-domain concerns.
-
-## Arrange semantics
-
-Alignment preserves node dimensions. Equal distribution preserves node sizes and fixes the outermost nodes in spatial order; free space between their outer edges is split into equal gaps and at least three nodes are required. Group resize maps the selected bounds to a target rectangle and applies the same X/Y scale to every node. It rejects non-positive target bounds and results below configured per-node minimum dimensions. Each successful command creates one document revision.
-
-These operations alter editor-node geometry only. Domain entity IDs and extension properties are preserved; hosts remain responsible for domain validation and persistence. Restaurant capacity, clearance, circulation and accessibility are not generic arrange constraints.
+This package deliberately does not define domain catalogs, palettes,
+inspectors, workflows, persistence, collaboration, realtime operational state
+or 3D rendering. Those belong to reusable extension packages or the host.
