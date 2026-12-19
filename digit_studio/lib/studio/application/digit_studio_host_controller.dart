@@ -8,7 +8,7 @@ import 'studio_state.dart';
 
 /// Read-only UI projection of the session-backed Studio host.
 ///
-/// [session] remains the sole owner of the paired Core document, Studio
+/// The paired snapshot remains the sole owner of the paired Core document, Studio
 /// sidecar and document history. [schema] is a compatibility projection for
 /// existing Studio widgets; it must never be edited and written back as a
 /// second source of truth.
@@ -37,7 +37,7 @@ final class DigitStudioHostState {
   /// this projected schema. The paired session remains lossless even when
   /// this typed view omits extension fields.
   LayoutSchema get schema {
-    final json = session.toStudioJson();
+    final json = snapshot.toStudioJson();
     return LayoutSchema.fromJson(json.cast<String, dynamic>());
   }
 }
