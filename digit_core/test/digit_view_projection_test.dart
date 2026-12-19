@@ -17,7 +17,10 @@ void main() {
         throwsArgumentError,
       );
       expect(
-        () => const DigitCoordinateFrame(id: 'legacy', yAxis: 'south').validated(),
+        () => const DigitCoordinateFrame(
+          id: 'legacy',
+          yAxis: 'south',
+        ).validated(),
         throwsArgumentError,
       );
     });
