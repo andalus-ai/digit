@@ -8,7 +8,7 @@ import 'package:flutter/foundation.dart';
 /// extension-specific transform representation and creating one history entry.
 @immutable
 class DigitRotationChange {
-  LayoutRotationChange({
+  DigitRotationChange({
     required Iterable<String> nodeIds,
     required this.baseRevision,
     required this.startDegrees,
@@ -39,3 +39,6 @@ class DigitRotationChange {
 
   bool get isNoOp => deltaDegrees.abs() < 0.000001;
 }
+
+/// Compatibility name retained for existing editor integrations.
+typedef LayoutRotationChange = DigitRotationChange;
