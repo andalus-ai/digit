@@ -249,7 +249,7 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
           if (event is PointerScrollEvent) {
             setState(() {
               _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
-                  .clamp(1.0, 100000.0);
+                  .clamp(1.0, 100000.0).toDouble();
             });
           }
         },
