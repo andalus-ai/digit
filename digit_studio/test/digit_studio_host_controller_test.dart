@@ -33,7 +33,7 @@ void main() {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
 
-      final next = host.session.document.transformNodes({
+      final next = host.document.transformNodes({
         'machine-01': LayoutNodeTransformPatch(
           geometry: const LayoutRect(
             left: 15,
@@ -75,7 +75,7 @@ void main() {
     test('undo and redo are routed through the paired session only', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
-      final moved = host.session.document.transformNodes({
+      final moved = host.document.transformNodes({
         'machine-01': LayoutNodeTransformPatch(
           geometry: const LayoutRect(
             left: 25,
@@ -99,7 +99,7 @@ void main() {
     test('document replacement is atomic and resets selection and history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
-      final moved = host.session.document.transformNodes({
+      final moved = host.document.transformNodes({
         'machine-01': LayoutNodeTransformPatch(
           geometry: const LayoutRect(
             left: 12,
@@ -132,7 +132,7 @@ void main() {
       addTearDown(host.dispose);
       var notifications = 0;
       host.addListener(() => notifications++);
-      final stale = host.session.document.transformNodes({
+      final stale = host.document.transformNodes({
         'machine-01': LayoutNodeTransformPatch(
           geometry: const LayoutRect(
             left: 30,
@@ -156,7 +156,7 @@ void main() {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
       host.setSelection(['machine-01']);
-      final removed = host.session.document.removeNodes({'machine-01'});
+      final removed = host.document.removeNodes({'machine-01'});
 
       host.commit(removed, expectedRevision: 0);
       expect(host.state.selectedNodeIds, isEmpty);
