@@ -1,0 +1,15 @@
+import 'package:flutter/material.dart';
+
+import '../domain/digit_schema.dart';
+
+/// Host-provided optional 3D presentation over the current Studio layout.
+///
+/// The builder receives the same immutable schema and selected stable IDs as
+/// the 2D/isometric canvas. Selection events are sent back to the host's
+/// existing Studio controller; the renderer must not own a parallel store.
+typedef Studio3DViewBuilder = Widget Function(
+  BuildContext context,
+  LayoutSchema schema,
+  Set<String> selectedIds,
+  ValueChanged<String> onNodeSelected,
+);
