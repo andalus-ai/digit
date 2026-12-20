@@ -276,6 +276,42 @@ void main() {
       expect(layers.first.parentId, 'assembly-zone');
     });
 
+    test('multi-node parent changes validate cycles and commit atomically', () {
+      final source = _fixture();
+      (source['elements'] as List).add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      expect(
+        () => host.setNodeParents({
+          'machine-01': 'sensor-01',
+          'sensor-01': 'machine-01',
+        }),
+        throwsArgumentError,
+      );
+      expect(host.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+
+      host.setNodeParents({
+        'machine-01': 'sensor-01',
+        'sensor-01': null,
+      });
+      expect(host.document.revision, 1);
+      final elements = host.snapshot.toStudioJson()['elements'] as List;
+      final machine = elements.firstWhere((item) => item['id'] == 'machine-01') as Map;
+      final sensor = elements.firstWhere((item) => item['id'] == 'sensor-01') as Map;
+      expect(machine['parentId'], 'sensor-01');
+      expect(sensor.containsKey('parentId'), isFalse);
+      host.undo();
+      expect(host.document.revision, 2);
+    });
+
     test('groups and ungroups nodes through Core as one history operation', () {
       final source = _fixture();
       (source['elements'] as List).add({
