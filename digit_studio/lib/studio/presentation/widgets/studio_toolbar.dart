@@ -12,8 +12,13 @@ import 'schema_dialogs.dart';
 
 class StudioToolbar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   final GlobalKey<LayoutCanvasState> canvasKey;
+  final bool supports3D;
 
-  const StudioToolbar({super.key, required this.canvasKey});
+  const StudioToolbar({
+    super.key,
+    required this.canvasKey,
+    this.supports3D = false,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -82,12 +87,15 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
               value: DigitViewMode.scene3D,
               label: Text('3D'),
               icon: Icon(Icons.view_in_ar),
-              enabled: false,
+              enabled: supports3D,
             ),
           ],
           selected: {_viewMode},
           onSelectionChanged: (selection) {
-            if (selection.isEmpty || selection.first == DigitViewMode.scene3D) return;
+            if (selection.isEmpty ||
+                (selection.first == DigitViewMode.scene3D && !supports3D)) {
+              return;
+            }
             setState(() => _viewMode = selection.first);
             canvasKey.currentState?.setViewMode(selection.first);
           },
