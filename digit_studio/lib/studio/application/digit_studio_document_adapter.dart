@@ -187,18 +187,19 @@ abstract final class DigitStudioDocumentAdapter {
   static Map<String, Object?> encode(DigitStudioDocument snapshot) =>
       snapshot.toStudioJson();
 
-  static Map<String, Object?> _findRawElement(
-    Map<String, Object?> payload,
-    String id,
-  ) {
-    final elements = payload['elements'];
-    if (elements is List) {
-      for (final raw in elements) {
-        if (raw is Map && raw['id'] == id) return _stringMap(raw);
-      }
+}
+
+Map<String, Object?> _findRawElement(
+  Map<String, Object?> payload,
+  String id,
+) {
+  final elements = payload['elements'];
+  if (elements is List) {
+    for (final raw in elements) {
+      if (raw is Map && raw['id'] == id) return _stringMap(raw);
     }
-    return const {};
   }
+  return const {};
 }
 
 Map<String, Object?> _jsonObjectMap(Map<String, dynamic> value) =>
