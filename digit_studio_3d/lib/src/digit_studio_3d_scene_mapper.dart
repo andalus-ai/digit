@@ -42,6 +42,9 @@ abstract final class DigitStudio3DSceneMapper {
           ]
         : levels;
     final levelIds = effectiveLevels.map((level) => level.id).toSet();
+    for (final level in effectiveLevels) {
+      level.validated();
+    }
     final levelDtos = effectiveLevels.map((level) => DigitSceneLevel(
       id: level.id,
       label: level.label,
@@ -59,14 +62,23 @@ abstract final class DigitStudio3DSceneMapper {
         label: element.label.isEmpty ? element.typeId : element.label,
         centerX: element.position.x + element.size.width / 2,
         centerY: -(element.position.y + element.size.depth / 2),
-        elevation: 0,
+        elevation: effectiveLevels.firstWhere(
+          (level) => level.id == (levelIdForElement?.call(element.id) ?? fallbackLevelId),
+          orElse: () => effectiveLevels.first,
+        ).elevation,
         width: element.size.width,
         depth: element.size.depth,
         height: previewExtrusion,
         // Studio's plan canvas is Y-down and its positive angle is clockwise.
         // Digit's Y-north frame therefore requires the opposite yaw sign.
         rotationDeg: -element.rotationDeg,
-        levelId: levelIdForElement?.call(element.id) ?? fallbackLevelId,
+        levelId: () {
+          final resolved = levelIdForElement?.call(element.id) ?? fallbackLevelId;
+          if (resolved != null && !levelIds.contains(resolved)) {
+            throw ArgumentError('Element ${element.id} references unknown level "$resolved".');
+          }
+          return resolved;
+        }(),
       );
     }).toList(growable: false);
 
