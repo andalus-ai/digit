@@ -80,9 +80,7 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double alignmentSnapThreshold;
   /// Host-supplied stable ID factory for duplicate nodes and editor groups.
   final String Function(String prefix)? createEditorId;
-  /// Selects self-managed compatibility mode or host-owned history mode.
-  final LayoutEditorHistoryMode historyMode;
-  /// Host history availability; used only in [LayoutEditorHistoryMode.hostManaged].
+  /// Host history availability; used only in [DigitEditorHistoryMode.hostControlled].
   final bool canUndo;
   final bool canRedo;
   /// Requests a host-owned undo/redo operation in controlled mode.
