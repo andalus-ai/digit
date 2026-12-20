@@ -104,9 +104,9 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 
 #### D2d.4e — Paired persistence boundary (implementation in progress)
 
-- DigitStudioHostController.exportJson() returns a detached copy of the complete Studio JSON payload, including sidecar metadata and unknown fields.
+- DigitStudioHostController.captureSave() captures a detached complete Studio JSON payload plus document ID, revision and host-generation token. exportJson() remains a synchronous convenience.
 - isDirty compares the active document identity/revision with the last acknowledged save point. Edits, hierarchy changes, undo and redo remain revision-aware.
-- markSaved(documentId, revision) acknowledges only the exact active revision written. If edits or document replacement occur while a save is in flight, the stale acknowledgement is rejected and the current document stays dirty.
+- markSaved(capture) acknowledges only that exact captured host generation, document ID and revision. It rejects both edits during an in-flight save and same-ID/same-revision document replacement races.
 - replaceJson loads a complete paired payload atomically and establishes a clean baseline only after decoding succeeds.
 - Persistence adapters remain host-owned: this API does not select a database, storage provider, tenant scope, authorization policy or trusted timestamp.
 - Next: connect the existing Studio repository/save/load route and toolbar/keyboard commands to this boundary, with integration tests for asynchronous save races and legacy payload compatibility.
