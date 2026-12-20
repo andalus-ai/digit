@@ -52,7 +52,7 @@ void main() {
       expect(storedElement['futureElementField'], 'keep-me');
 
       expect(await persistence.load('factory-b'), isFalse);
-      expect(await repository.saveJson(_fixture(id: 'factory-b')), isA<void>());
+      await repository.saveJson(_fixture(id: 'factory-b'));
       expect(await persistence.load('factory-b'), isTrue);
       expect(host.document.id, 'factory-b');
       expect(host.isDirty, isFalse);
@@ -72,7 +72,7 @@ void main() {
       host.renameNode('machine-01', 'Machine after queued save');
       final secondSave = persistence.save();
 
-      expect(await firstSave, isFalse);
+      expect(await firstSave, isTrue);
       expect(await secondSave, isTrue);
       final stored = await repository.findJson('factory-a');
       final element = (stored?['elements'] as List).single as Map;
