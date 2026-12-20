@@ -42,6 +42,9 @@ abstract final class DigitStudio3DSceneMapper {
           ]
         : levels;
     final levelIds = effectiveLevels.map((level) => level.id).toSet();
+    if (levelIds.length != effectiveLevels.length) {
+      throw ArgumentError('Level IDs must be unique.');
+    }
     for (final level in effectiveLevels) {
       level.validated();
     }
