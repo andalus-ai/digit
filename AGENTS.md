@@ -104,3 +104,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 46. **Arrange, layers and generators use existing Core transactions.** Studio must adapt Core's existing group/ungroup, duplicate and reorder operations rather than implement a second spatial engine. Keep parent hierarchy in the paired Studio sidecar, validate batch parent changes for cycles, and commit Core plus sidecar changes atomically. Cascade deletion must remove descendants without dangling child references. Duplicates get new editor IDs and must not copy business-entity bindings or live operational status. Domain generator algorithms stay in domain packs; generated placements enter the document as one host transaction and one undo step. Layer presentation is a projection over stable IDs and persisted parent links, not a separate writable tree.
+## Gesture and renderer integration validation
+- Widget drag tests must move far enough beyond Flutter's touch slop to reliably exercise scale/drag recognizers; assert the resulting geometry and exactly one host revision.
+- Keep Flutter Material and `flutter_scene` material namespaces unambiguous in the optional 3D renderer. Convert Flutter pointer coordinates to the scene API's `Vector2` and `Size2D` types at the renderer boundary.
