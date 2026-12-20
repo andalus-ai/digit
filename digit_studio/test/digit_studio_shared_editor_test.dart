@@ -38,6 +38,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SizedBox(
+          key: const ValueKey('shared-editor-host'),
           width: 400,
           height: 300,
           child: StatefulBuilder(
@@ -91,6 +92,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SizedBox(
+          key: const ValueKey('shared-editor-host'),
           width: 400,
           height: 300,
           child: StatefulBuilder(
