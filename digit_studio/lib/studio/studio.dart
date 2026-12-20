@@ -5,6 +5,7 @@ export 'application/digit_studio_document_adapter.dart';
 export 'application/digit_studio_editor_bridge.dart';
 export 'application/digit_studio_editor_session.dart';
 export 'application/digit_studio_host_controller.dart';
+export 'application/digit_studio_persistence_coordinator.dart';
 export 'application/digit_repository.dart';
 export 'application/repository_providers.dart';
 export 'application/rest_digit_repository.dart';
