@@ -92,3 +92,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 41. **Grid visibility and grid snapping are independent editor controls.** `LayoutEditorCanvas.showGrid` controls only grid painting; `snapToGrid` controls geometry snapping. A host preference that disables snapping must not implicitly hide a visible grid. Keep standalone snapping enabled by default for backward compatibility.
+
+
+42. **Shared level view contract.** Use Core's `DigitLevelDescriptor` and `DigitLevelVisibility` for renderer-neutral multi-level presentation. A level has a stable ID, plan bounds and an explicit absolute world-space elevation. Null visible IDs means all levels; an empty set hides level-scoped nodes; unscoped nodes remain global. Keep this state transient and do not infer levels from `parentId`, list order or labels. Hosts map authoritative level records into descriptors; do not add persisted level fields until schema/versioning and migration are separately approved.
