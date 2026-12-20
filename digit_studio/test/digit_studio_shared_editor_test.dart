@@ -68,13 +68,13 @@ void main() {
     expect(session.canUndo, isTrue);
     expect(session.toStudioJson()['elements'], hasLength(2));
 
-    await tester.tap(find.byTooltip('Undo'));
+    host.undo();
     await tester.pump();
     expect(sessionChangeCount, 2);
     expect(session.document.nodes, hasLength(1));
     expect(session.canRedo, isTrue);
 
-    await tester.tap(find.byTooltip('Redo'));
+    host.redo();
     await tester.pump();
     expect(sessionChangeCount, 3);
     expect(session.document.nodes, hasLength(2));
