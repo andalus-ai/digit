@@ -14,6 +14,7 @@ final class DigitSceneBox {
     required this.depth,
     required this.height,
     this.color = 0xff607d8b,
+    this.levelId,
   });
 
   final String id;
@@ -25,6 +26,8 @@ final class DigitSceneBox {
   final double depth;
   final double height;
   final int color;
+  /// Optional stable level ID; null means the object is not level-scoped.
+  final String? levelId;
 
   DigitSceneBox validated() {
     if (id.trim().isEmpty) {
@@ -36,6 +39,9 @@ final class DigitSceneBox {
         'label',
         'Scene node label cannot be blank.',
       );
+    }
+    if (levelId != null && levelId!.trim().isEmpty) {
+      throw ArgumentError.value(levelId, 'levelId', 'Level ID cannot be blank.');
     }
     final values = [centerX, centerY, elevation, width, depth, height];
     if (values.any((value) => !value.isFinite)) {

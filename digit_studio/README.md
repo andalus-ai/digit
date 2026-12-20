@@ -21,6 +21,10 @@ D2d is migrating Studio interaction to `alhambra_digit_editor`. PR #16 introduce
 
 Future domain packs should register catalogs, generators, inspectors, renderers and runtime projections instead of adding domain-specific branches throughout the shared editor.
 
+## Shared editor integration
+
+Use `DigitStudioSharedEditor` when embedding the canonical shared canvas in a Studio host. Supply a retained `DigitStudioEditorSession`, the selected `DomainPreset`, controlled selected-node IDs and selection callback, and an `onSessionChanged` callback. The adapter creates the domain renderer registry, selects host-managed history, and forwards completed edits/undo/redo through the paired session. The host remains responsible for rebuilding/persisting after the callback, saving `session.toStudioJson()`, and rendering operational overlays separately. Do not create another geometry history stack in the embedding screen.
+
 ## Persistence
 
 `LayoutRepository` is the persistence boundary. The in-memory implementation is the default. `RestLayoutRepository` is optional and expects an HTTP backend that stores the Studio schema as JSON. It is a development adapter, not a complete multi-tenant production persistence contract: authentication, tenant/workspace authorization, optimistic concurrency, audit and durable publication must be enforced by the host/backend.
