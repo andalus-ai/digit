@@ -24,6 +24,7 @@ class StudioScreen extends ConsumerWidget {
   const StudioScreen({
     super.key,
     this.scene3DBuilder,
+    this.multiLevelScene3DBuilder,
     this.levels = const [],
     this.levelIdForElement,
   });
@@ -31,6 +32,9 @@ class StudioScreen extends ConsumerWidget {
   /// Optional host-supplied 3D renderer. When absent, Studio stays 2D/isometric
   /// only and does not pull a 3D package into its dependency graph.
   final Studio3DViewBuilder? scene3DBuilder;
+
+  /// Level-aware optional renderer. Takes precedence over [scene3DBuilder].
+  final StudioMultiLevel3DViewBuilder? multiLevelScene3DBuilder;
 
   /// Optional host-owned levels. Studio does not persist or infer membership.
   final List<DigitLevelDescriptor> levels;
@@ -49,7 +53,7 @@ class StudioScreen extends ConsumerWidget {
     return Scaffold(
       appBar: StudioToolbar(
         canvasKey: canvasKey,
-        supports3D: scene3DBuilder != null,
+        supports3D: scene3DBuilder != null || multiLevelScene3DBuilder != null,
         levels: levels,
       ),
       body: StudioKeyboardShortcuts(
@@ -60,6 +64,7 @@ class StudioScreen extends ConsumerWidget {
               child: LayoutCanvas(
                 key: canvasKey,
                 scene3DBuilder: scene3DBuilder,
+                multiLevelScene3DBuilder: multiLevelScene3DBuilder,
                 levels: levels,
                 levelIdForElement: levelIdForElement,
               ),
