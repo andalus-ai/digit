@@ -88,6 +88,17 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Generator batches use host-generated collision-safe IDs and one transaction/history entry.
 - Keep domain generators outside shared Core/editor packages.
 
+#### D2d.4d — Arrange, layers and generators (implementation in progress)
+
+- The layer panel receives a stable-order, flat hierarchy projection from the paired Studio sidecar. Missing legacy parents remain preserved but appear as roots in the projection.
+- Parent changes support atomic multi-node updates and cycle validation in one paired history entry.
+- Core's existing flat visual-group primitives are exposed through host group/ungroup commands; no second grouping model is introduced.
+- Duplication uses Core's existing duplicateNodes operation, preserves document order, remaps parent links for duplicated subtrees, and deliberately does not copy business-entity bindings or operational status.
+- Cascade deletion follows Studio parent links and removes descendants in one Core transaction; unrelated nodes and their sidecar data remain untouched.
+- Reordering delegates to Core's exact-permutation operation, keeping layer order deterministic.
+- addElements accepts domain-generated placements and commits the complete batch once. Domain-specific generator algorithms remain in Studio/domain packs, not Core.
+- Tests cover layer depth/order, group/ungroup history, subtree duplication and parent remapping, runtime-status isolation, cascade deletion, reorder and one-step generator undo.
+- Remaining: CI validation, palette/layer/inspector widget wiring, and persistence/toolbar parity. No production route switch is included.
 #### D2d.4e — Persistence and toolbar
 
 - Save and restore the complete paired JSON payload, not only the Core projection.

@@ -78,60 +78,68 @@ final class DigitStudioDocument {
   }
 
   /// Returns a paired snapshot with one Studio hierarchy relationship changed.
-  ///
-  /// Parent links remain Studio-owned metadata, but the change is committed by
-  /// the enclosing editor session so it shares the same undo/redo history as
-  /// Core geometry and other document edits. A null parent removes the link.
-  DigitStudioDocument withParent(String nodeId, String? parentId) {
-    if (document.nodeById(nodeId) == null) {
-      throw StateError('Unknown layout node: $nodeId');
+  DigitStudioDocument withParent(String nodeId, String? parentId) =>
+      withParents({nodeId: parentId});
+
+  /// Applies several Studio hierarchy changes atomically to the sidecar.
+  DigitStudioDocument withParents(Map<String, String?> parentIds) {
+    if (parentIds.isEmpty) return this;
+    final knownIds = document.nodes.map((node) => node.id).toSet();
+    if (!knownIds.containsAll(parentIds.keys)) {
+      throw ArgumentError('All hierarchy node IDs must belong to this document.');
     }
-    if (parentId != null) {
-      if (parentId == nodeId) {
-        throw ArgumentError('A node cannot be its own parent.');
-      }
-      if (document.nodeById(parentId) == null) {
+    for (final entry in parentIds.entries) {
+      final parentId = entry.value;
+      if (parentId != null && !knownIds.contains(parentId)) {
         throw StateError('Unknown parent layout node: $parentId');
       }
+      if (entry.key == parentId) {
+        throw ArgumentError('A node cannot be its own parent.');
+      }
     }
-
-    if (_findRawElement(_studioPayload, nodeId)['parentId'] == parentId) {
-      return this;
-    }
-
     final payload = _copyMap(_studioPayload);
     final rawElements = payload['elements'];
-    if (rawElements is! List) {
-      throw StateError('Studio document elements must be a list.');
-    }
+    if (rawElements is! List) throw StateError('Studio document elements must be a list.');
     final elements = rawElements.whereType<Map>().map(_stringMap).toList();
     final byId = <String, Map<String, Object?>>{
       for (final element in elements)
         if (element['id'] is String) element['id'] as String: element,
     };
-    final target = byId[nodeId];
-    if (target == null) {
-      throw StateError('Studio sidecar is missing node: $nodeId');
-    }
-
-    // Reject cycles before changing the copied payload.
-    var ancestor = parentId;
-    final visited = <String>{};
-    while (ancestor != null) {
-      if (ancestor == nodeId) {
-        throw ArgumentError('Studio hierarchy cannot contain a parent cycle.');
+    for (final nodeId in parentIds.keys) {
+      if (byId.containsKey(nodeId)) continue;
+      final node = document.nodeById(nodeId);
+      if (node == null) {
+        throw StateError('Studio sidecar is missing node: $nodeId');
       }
-      if (!visited.add(ancestor)) {
-        throw StateError('Existing Studio hierarchy contains a parent cycle.');
+      final created = <String, Object?>{'id': nodeId};
+      byId[nodeId] = created;
+      elements.add(created);
+    }
+    String? parentOf(String id) => parentIds.containsKey(id)
+        ? parentIds[id]
+        : byId[id]?['parentId'] as String?;
+    for (final nodeId in knownIds) {
+      final visited = <String>{nodeId};
+      var ancestor = parentOf(nodeId);
+      while (ancestor != null && knownIds.contains(ancestor)) {
+        if (!visited.add(ancestor)) {
+          throw ArgumentError('Studio hierarchy cannot contain a parent cycle.');
+        }
+        ancestor = parentOf(ancestor);
       }
-      ancestor = byId[ancestor]?['parentId'] as String?;
     }
-
-    if (parentId == null) {
-      target.remove('parentId');
-    } else {
-      target['parentId'] = parentId;
+    var changed = false;
+    for (final entry in parentIds.entries) {
+      final target = byId[entry.key]!;
+      if (target['parentId'] == entry.value) continue;
+      changed = true;
+      if (entry.value == null) {
+        target.remove('parentId');
+      } else {
+        target['parentId'] = entry.value;
+      }
     }
+    if (!changed) return this;
     payload['elements'] = elements;
     return DigitStudioDocument._(document, payload);
   }
