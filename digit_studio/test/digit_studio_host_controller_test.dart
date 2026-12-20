@@ -87,7 +87,9 @@ void main() {
       expect(notifications, 3);
     });
 
-    test('exports the complete paired payload and tracks acknowledged saves', () {
+    test(
+      'exports the complete paired payload and tracks acknowledged saves',
+      () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
 
@@ -95,7 +97,8 @@ void main() {
       final initialSave = host.captureSave();
       final initialPayload = initialSave.toJson();
       expect(initialPayload['futureRootField'], {'vendor': 'extension-x'});
-      final initialElement = (initialPayload['elements'] as List).single as Map;
+      final initialElement =
+          (initialPayload['elements'] as List).single as Map;
       expect(initialElement['status'], 'available');
       expect(initialElement['parentId'], 'production-zone');
       expect(initialElement['futureElementField'], 'keep-me');
@@ -108,10 +111,7 @@ void main() {
       expect(host.isDirty, isTrue);
 
       // A save that completes after a newer edit must not clear dirty state.
-      expect(
-        host.markSaved(initialSave),
-        isFalse,
-      );
+      expect(host.markSaved(initialSave), isFalse);
       expect(host.isDirty, isTrue);
 
       final savedSnapshot = host.captureSave();
@@ -120,22 +120,17 @@ void main() {
       expect(savedElement['label'], 'Machine 02');
       expect(savedElement['status'], 'available');
       expect(savedElement['parentId'], 'production-zone');
-      expect(
-        host.markSaved(savedSnapshot),
-        isTrue,
-      );
+      expect(host.markSaved(savedSnapshot), isTrue);
       expect(host.isDirty, isFalse);
 
       host.setNodeParent('machine-01', null);
       expect(host.isDirty, isTrue);
       final hierarchySnapshot = host.captureSave();
       final hierarchyPayload = hierarchySnapshot.toJson();
-      final hierarchyElement = (hierarchyPayload['elements'] as List).single as Map;
+      final hierarchyElement =
+          (hierarchyPayload['elements'] as List).single as Map;
       expect(hierarchyElement.containsKey('parentId'), isFalse);
-      expect(
-        host.markSaved(hierarchySnapshot),
-        isTrue,
-      );
+      expect(host.markSaved(hierarchySnapshot), isTrue);
       expect(host.isDirty, isFalse);
 
       final staleBeforeSameIdentityReload = host.captureSave();
