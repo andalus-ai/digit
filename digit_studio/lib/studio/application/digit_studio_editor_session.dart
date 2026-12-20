@@ -112,7 +112,11 @@ final class DigitStudioEditorSession {
     final paired = _snapshot
         .withDocument(next)
         .withParents(parentIds)
-        .withGeneratedCanvas(canvasSize: canvasSize, gridSize: gridSize);
+        .withGeneratedCanvas(
+          canvasSize: canvasSize,
+          gridSize: gridSize,
+          parentIds: parentIds,
+        );
     return _commitSnapshot(paired);
   }
 
