@@ -22,11 +22,16 @@ Map<String, Object?> _fixture() => {
   ],
 };
 
-Future<void> _tapCanvasAt(WidgetTester tester, Offset position) =>
-    tester.tapAt(
-      tester.getTopLeft(find.byKey(const ValueKey('shared-editor-host'))) +
-          position,
+Finder _canvasSurface() => find.byWidgetPredicate(
+      (widget) =>
+          widget is GestureDetector &&
+          widget.onScaleStart != null &&
+          widget.onScaleUpdate != null &&
+          widget.onScaleEnd != null,
     );
+
+Future<void> _tapCanvasAt(WidgetTester tester, Offset position) =>
+    tester.tapAt(tester.getTopLeft(_canvasSurface()) + position);
 
 void main() {
   testWidgets('commits one shared-editor operation to the paired Studio session', (
@@ -224,13 +229,15 @@ void main() {
     expect(canvas.gridSize, 10);
 
     await tester.dragFrom(
-      tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40),
+      tester.getTopLeft(_canvasSurface()) + const Offset(50, 40),
       const Offset(17, 7),
     );
     await tester.pumpAndSettle();
 
     expect(host.document.nodeById('table-01')!.geometry.left, 27);
     expect(host.document.nodeById('table-01')!.geometry.top, 17);
+    expect(host.document.revision, 1);
+    expect(host.state.canUndo, isTrue);
   });
 
 }

@@ -1,3 +1,4 @@
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:alhambra_digit_editor/digit_editor.dart';
 import 'package:flutter/material.dart';
 
@@ -47,10 +48,6 @@ class DigitStudioSharedEditor extends StatelessWidget {
       preset: preset,
       selectedNodeIds: selectedNodeIds,
       onSelectionChanged: onSelectionChanged,
-      gridSize: gridSize ?? preset.defaultGridSize,
-      showGrid: showGrid,
-      createEditorId: createEditorId,
-      historyMode: LayoutEditorHistoryMode.hostControlled,
       canUndo: session.canUndo,
       canRedo: session.canRedo,
       onDocumentChanged: (next) {
@@ -68,7 +65,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       showLabels: showLabels,
       showGrid: showGrid,
       snapToGrid: true,
-      gridSize: gridSize,
+      gridSize: gridSize ?? preset.defaultGridSize,
       createEditorId: createEditorId,
     );
   }
@@ -125,7 +122,7 @@ class DigitStudioHostEditor extends StatelessWidget {
           showLabels: showLabels,
           showGrid: showGrid,
           snapToGrid: state.snapToGrid,
-          gridSize: gridSize,
+          gridSize: gridSize ?? preset.defaultGridSize,
           createEditorId: createEditorId,
         );
       },
@@ -165,7 +162,7 @@ class _DigitStudioCanvas extends StatelessWidget {
   final bool showLabels;
   final bool showGrid;
   final bool snapToGrid;
-  final double? gridSize;
+  final double gridSize;
   final String Function(String prefix)? createEditorId;
 
   @override
@@ -179,7 +176,7 @@ class _DigitStudioCanvas extends StatelessWidget {
       ),
       selectedNodeIds: selectedNodeIds,
       onSelectionChanged: onSelectionChanged,
-      gridSize: gridSize ?? preset.defaultGridSize,
+      gridSize: gridSize,
       showGrid: showGrid,
       snapToGrid: snapToGrid,
       createEditorId: createEditorId,
