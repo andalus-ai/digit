@@ -91,6 +91,13 @@ final class DigitQuaternion {
   }
 
   DigitQuaternion validated({double tolerance = 1e-9}) {
+    if (!tolerance.isFinite || tolerance < 0) {
+      throw ArgumentError.value(
+        tolerance,
+        'tolerance',
+        'Tolerance must be finite and non-negative.',
+      );
+    }
     normalized();
     if ((magnitude - 1).abs() > tolerance || !hasCanonicalSign) {
       throw ArgumentError.value(
@@ -135,27 +142,13 @@ final class DigitSpatialTransform {
 
   DigitSpatialTransform validated() {
     translation.validated(name: 'translation');
-    rotation.normalized();
+    rotation.validated();
     scale.validated(name: 'scale');
     if (scale.x <= 0 || scale.y <= 0 || scale.z <= 0) {
       throw ArgumentError.value(
         scale,
         'scale',
         'Scale components must be finite and strictly positive.',
-      );
-    }
-    if ((rotation.magnitude - 1).abs() > 1e-9) {
-      throw ArgumentError.value(
-        rotation,
-        'rotation',
-        'Rotation must be a normalized quaternion.',
-      );
-    }
-    if (!rotation.hasCanonicalSign) {
-      throw ArgumentError.value(
-        rotation,
-        'rotation',
-        'Rotation must use the canonical quaternion sign.',
       );
     }
     return this;
