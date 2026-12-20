@@ -67,7 +67,7 @@ class RestLayoutRepository
       body: jsonEncode(document),
     );
     if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
-      throw LayoutRepositoryException('Failed to save layout "${schema.id}": HTTP ${response.statusCode}');
+      throw LayoutRepositoryException('Failed to save layout "$id": HTTP ${response.statusCode}');
     }
   }
 
