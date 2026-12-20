@@ -68,6 +68,40 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Layout editor canvas')), findsOneWidget);
   });
 
+
+  testWidgets('can disable grid snapping while keeping the grid visible', (
+    tester,
+  ) async {
+    var changed = floorPlan();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: LayoutEditorCanvas(
+              document: changed,
+              onDocumentChanged: (next) => changed = next,
+              gridSize: 10,
+              snapToGrid: false,
+              showGrid: true,
+              enableAlignmentSnapping: false,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.dragFrom(
+      tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40),
+      const Offset(17, 7),
+    );
+    await tester.pumpAndSettle();
+
+    expect(changed.nodeById('table-1')!.geometry.left, 27);
+    expect(changed.nodeById('table-1')!.geometry.top, 17);
+  });
+
   testWidgets('routes captured extension gestures through shared canvas', (tester) async {
     final updates = <LayoutPoint>[];
     var started = false;
