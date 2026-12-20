@@ -27,22 +27,25 @@ Hosts must map their existing document entities into it. Do not infer physical
 height for a production document: supply an explicit height from authoritative
 domain geometry or show a separately labelled preview.
 
-## Ray picking
+## Ray picking and stable identity
 
-`DigitScenePicker.pick` accepts a world-space `DigitRay3` in Digit's X-east,
-Y-north, Z-up frame and returns the nearest `DigitSceneHit`. Direction vectors
-are normalized internally; hits include distance, point and face normal.
-Parallel rays, misses, maximum distance, rays starting inside a box and
-same-distance stable-ID tie-breaking are covered by unit tests.
+Pointer selection uses the active Flutter Scene camera to create a world-space
+ray from the local viewport position. The renderer adapter converts that ray
+from Flutter Scene's Y-up coordinates into Digit's X-east/Y-north/Z-up frame.
 
-This is the geometry intersection stage, not a screen-coordinate event adapter.
-The host renderer must convert a pointer position and its active camera into a
-world-space ray, then call the picker. The Flutter Scene camera creates the screen-to-world ray; the renderer adapter
-converts its Y-up coordinates into Digit's Z-up frame before invoking the
-shared picker. A tap selects the nearest intersected box and reports its stable
-node ID through `onNodeSelected`. Drag/pinch camera gestures remain separate
-from tap selection. Picking currently supports axis-aligned box bounds only. Rotated boxes and imported meshes need explicit
-authoritative bounds/transforms before they can be added safely.
+The scene is raycast first so imported GLB geometry can be selected at mesh
+precision. `DigitSceneNodeIdResolver` walks the hit node's ancestors and
+returns only a known Digit stable ID; renderer-only glTF mesh names are never
+exposed as document identity. Primitive boxes retain the renderer-neutral
+`DigitScenePicker` AABB path as a fallback. Its unit tests cover nearest
+hits, normalized directions, face normals, maximum distance, parallel rays,
+inside-origin rays and deterministic stable-ID tie-breaking.
+
+Tap selection and semantic selection report through the same
+`onNodeSelected` callback. The host owns selection, permissions, focus and
+history. Camera drag/pinch state is transient and never creates a document
+revision or undo entry. The AABB fallback is axis-aligned; do not treat it as
+authoritative rotated/imported geometry.
 
 ## Requirements and platform setup
 
@@ -184,14 +187,9 @@ membership, permissions and selected-level UI.
 
 ## Explicit limitations
 
-This remains read-only visualization. It does not write transforms back to
-Digit, provide volumetric editing, or replace the editor's selection/session
-model. Pointer selection only reports stable IDs; the host applies its own
-selection, permissions, focus and history rules. Floor/hierarchy mapping,
-GPU lifecycle stress tests and representative-device profiling remain open.
-This is a visualization-only adapter. It does not write transforms back to
-Digit, load imported GLB assets, map floors/hierarchy or provide production
-resource-budget policies. Ray picking is currently axis-aligned geometry-space
-intersection; the current adapter handles tap-to-selection only, while richer
-pointer capture/hover and rotated/imported mesh picking remain future work. Volumetric editing remains MP3 and
-must use the shared editor command/history path.
+This remains a read-only visualization adapter. It does not write transforms
+back to Digit or provide volumetric editing. The host must still compose the
+3D view with the Studio editor session and shared selection model. GPU lifecycle
+stress tests, deterministic disposal coverage and representative-device
+performance profiling remain open. Volumetric editing belongs to MP3 and must
+use the shared editor command/history path.
