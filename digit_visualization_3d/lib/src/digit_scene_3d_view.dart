@@ -180,19 +180,33 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
       vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
 
+  double _halfExtentX(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.cos(radians).abs() * box.width +
+            math.sin(radians).abs() * box.depth) /
+        2;
+  }
+
+  double _halfExtentY(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.sin(radians).abs() * box.width +
+            math.cos(radians).abs() * box.depth) /
+        2;
+  }
+
   vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return vm.Vector3.zero();
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
