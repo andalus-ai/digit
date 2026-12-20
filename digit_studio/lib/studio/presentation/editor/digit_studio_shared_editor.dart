@@ -37,6 +37,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
   final Map<String, Color> colorOverrides;
   final bool showLabels;
   final bool showGrid;
+  final bool snapToGrid;
   final double? gridSize;
   final String Function(String prefix)? createEditorId;
 
@@ -64,6 +65,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       colorOverrides: colorOverrides,
       showLabels: showLabels,
       showGrid: showGrid,
+      snapToGrid: true,
       gridSize: gridSize,
       createEditorId: createEditorId,
     );
@@ -120,6 +122,7 @@ class DigitStudioHostEditor extends StatelessWidget {
           colorOverrides: colorOverrides,
           showLabels: showLabels,
           showGrid: showGrid,
+          snapToGrid: state.snapToGrid,
           gridSize: gridSize,
           createEditorId: createEditorId,
         );
@@ -142,6 +145,7 @@ class _DigitStudioCanvas extends StatelessWidget {
     required this.colorOverrides,
     required this.showLabels,
     required this.showGrid,
+    required this.snapToGrid,
     required this.gridSize,
     required this.createEditorId,
   });
@@ -174,6 +178,7 @@ class _DigitStudioCanvas extends StatelessWidget {
       onSelectionChanged: onSelectionChanged,
       gridSize: gridSize ?? preset.defaultGridSize,
       showGrid: showGrid,
+      snapToGrid: snapToGrid,
       createEditorId: createEditorId,
       historyMode: DigitEditorHistoryMode.hostControlled,
       canUndo: canUndo,
