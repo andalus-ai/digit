@@ -7,6 +7,8 @@ import '../../application/digit_studio_persistence_coordinator.dart';
 import '../../application/repository_providers.dart';
 import '../../domain/domain_preset.dart';
 import '../editor/digit_studio_shared_editor.dart';
+import 'widgets/paired_inspector_panel.dart';
+import 'widgets/paired_layer_panel.dart';
 
 /// Opt-in Studio route backed by the paired Core + Studio document session.
 ///
@@ -182,6 +184,31 @@ class _DigitStudioPairedScreenState
                 child: DigitStudioHostEditor(
                   host: _host,
                   preset: preset,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 292,
+                child: DefaultTabController(
+                  length: 2,
+                  child: Column(
+                    children: [
+                      const TabBar(
+                        tabs: [
+                          Tab(text: 'Inspector', icon: Icon(Icons.tune)),
+                          Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            DigitStudioPairedInspectorPanel(host: _host),
+                            DigitStudioPairedLayerPanel(host: _host),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
