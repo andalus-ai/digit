@@ -43,6 +43,7 @@ abstract final class DigitStudio3DSceneMapper {
         width: element.size.width,
         depth: element.size.depth,
         height: previewExtrusion,
+        rotationDeg: element.rotationDeg,
         levelId: levelId,
       );
     }).toList(growable: false);
