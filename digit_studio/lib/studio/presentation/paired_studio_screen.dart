@@ -125,9 +125,11 @@ class _DigitStudioPairedScreenState
   KeyEventResult _handleKeyboardEvent(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     // Preserve native text editing shortcuts (undo, select-all, etc.).
-    if (FocusManager.instance.primaryFocus?.context?.widget is EditableText) {
-      return KeyEventResult.ignored;
-    }
+    final focusedContext = FocusManager.instance.primaryFocus?.context;
+    final textEditingFocused =
+        focusedContext?.widget is EditableText ||
+        focusedContext?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (textEditingFocused) return KeyEventResult.ignored;
 
     final keyboard = HardwareKeyboard.instance;
     final command = keyboard.isControlPressed || keyboard.isMetaPressed;
