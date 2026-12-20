@@ -29,22 +29,25 @@ Hosts must map their existing document entities into it. Do not infer physical
 height for a production document: supply an explicit height from authoritative
 domain geometry or show a separately labelled preview.
 
-## Ray picking
+## Ray picking and stable identity
 
-`DigitScenePicker.pick` accepts a world-space `DigitRay3` in Digit's X-east,
-Y-north, Z-up frame and returns the nearest `DigitSceneHit`. Direction vectors
-are normalized internally; hits include distance, point and face normal.
-Parallel rays, misses, maximum distance, rays starting inside a box and
-same-distance stable-ID tie-breaking are covered by unit tests.
+Pointer selection uses the active Flutter Scene camera to create a world-space
+ray from the local viewport position. The renderer adapter converts that ray
+from Flutter Scene's Y-up coordinates into Digit's X-east/Y-north/Z-up frame.
 
-This is the geometry intersection stage, not a screen-coordinate event adapter.
-The host renderer must convert a pointer position and its active camera into a
-world-space ray, then call the picker. The Flutter Scene camera creates the screen-to-world ray; the renderer adapter
-converts its Y-up coordinates into Digit's Z-up frame before invoking the
-shared picker. A tap selects the nearest intersected box and reports its stable
-node ID through `onNodeSelected`. Drag/pinch camera gestures remain separate
-from tap selection. Picking currently supports axis-aligned box bounds only. Rotated boxes and imported meshes need explicit
-authoritative bounds/transforms before they can be added safely.
+The scene is raycast first so imported GLB geometry can be selected at mesh
+precision. `DigitSceneNodeIdResolver` walks the hit node's ancestors and
+returns only a known Digit stable ID; renderer-only glTF mesh names are never
+exposed as document identity. Primitive boxes retain the renderer-neutral
+`DigitScenePicker` AABB path as a fallback. Its unit tests cover nearest
+hits, normalized directions, face normals, maximum distance, parallel rays,
+inside-origin rays and deterministic stable-ID tie-breaking.
+
+Tap selection and semantic selection report through the same
+`onNodeSelected` callback. The host owns selection, permissions, focus and
+history. Camera drag/pinch state is transient and never creates a document
+revision or undo entry. The AABB fallback is axis-aligned; do not treat it as
+authoritative rotated/imported geometry.
 
 ## Requirements and platform setup
 

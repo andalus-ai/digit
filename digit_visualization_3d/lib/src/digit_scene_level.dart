@@ -36,14 +36,20 @@ final class DigitSceneLevel {
       throw ArgumentError.value(id, 'id', 'Scene level ID cannot be blank.');
     }
     if (label.trim().isEmpty) {
-      throw ArgumentError.value(label, 'label', 'Scene level label cannot be blank.');
+      throw ArgumentError.value(
+        label,
+        'label',
+        'Scene level label cannot be blank.',
+      );
     }
     final values = [centerX, centerY, width, depth, elevation, floorThickness];
     if (values.any((value) => !value.isFinite)) {
       throw ArgumentError('Level coordinates and dimensions must be finite.');
     }
     if (width <= 0 || depth <= 0 || floorThickness <= 0) {
-      throw ArgumentError('Level extents and floor thickness must be positive.');
+      throw ArgumentError(
+        'Level extents and floor thickness must be positive.',
+      );
     }
     if (floorColor < 0 || floorColor > 0xffffffff) {
       throw ArgumentError.value(

@@ -9,8 +9,6 @@ import 'digit_scene_asset.dart';
 import 'digit_scene_box.dart';
 import 'digit_scene_level.dart';
 import 'digit_scene_node_id_resolver.dart';
-import 'digit_renderer_ray_adapter.dart';
-import 'digit_scene_picker.dart';
 
 /// Interactive, read-only 3D visualization for Digit scene boxes and assets.
 ///
@@ -429,18 +427,6 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
     final id = DigitSceneNodeIdResolver.resolve(hit.node, _liveNodeIds);
     if (id != null) widget.onNodeSelected?.call(id);
-  void _handleTapUp(TapUpDetails details, Size viewSize) {
-    if (widget.onNodeSelected == null || viewSize.isEmpty) return;
-
-    final rendererRay = _camera().screenPointToRay(
-      details.localPosition,
-      viewSize,
-    );
-    final hit = DigitScenePicker.pick(
-      ray: DigitRendererRayAdapter.toDigitRay(rendererRay),
-      boxes: widget.boxes,
-    );
-    if (hit != null) widget.onNodeSelected?.call(hit.nodeId);
   }
 
   void _handleScaleUpdate(ScaleUpdateDetails details) {
@@ -522,30 +508,6 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             ),
           );
         },
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final viewSize = Size(
-              constraints.maxWidth,
-              constraints.maxHeight,
-            );
-            return GestureDetector(
-              onTapUp: (details) => _handleTapUp(details, viewSize),
-              onScaleStart: (_) {
-                _lastFocalPoint = null;
-                _lastScale = 1;
-              },
-              onScaleUpdate: _handleScaleUpdate,
-              onScaleEnd: (_) {
-                _lastFocalPoint = null;
-                _lastScale = 1;
-              },
-              child: SceneView.declarative(
-                cameraBuilder: (_) => _camera(),
-                children: _sceneNodes(),
-              ),
-            );
-          },
-        ),
       ),
     );
   }

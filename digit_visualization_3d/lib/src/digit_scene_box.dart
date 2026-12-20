@@ -44,7 +44,11 @@ final class DigitSceneBox {
       );
     }
     if (levelId != null && levelId!.trim().isEmpty) {
-      throw ArgumentError.value(levelId, 'levelId', 'Level ID cannot be blank.');
+      throw ArgumentError.value(
+        levelId,
+        'levelId',
+        'Level ID cannot be blank.',
+      );
     }
     final values = [centerX, centerY, elevation, width, depth, height, rotationDeg];
     if (values.any((value) => !value.isFinite)) {

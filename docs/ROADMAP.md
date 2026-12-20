@@ -13,7 +13,7 @@ This roadmap carries forward the existing spatial/editor implementation while br
 - [x] **D2d.1 — Domain renderer adapter:** merged in [PR #18](https://github.com/andalus-ai/digit/pull/18). Studio adapts each `DomainPreset`/`ElementTypeDef` to the shared immutable `LayoutComponentRegistry`, with design-time shape/color/label rendering and no runtime status. Follow-up test-import and shared-editor package API compatibility fixes are included in [PR #20](https://github.com/andalus-ai/digit/pull/20); Studio CI passed dependency resolution, analyzer and tests on commit `143ec923`.
 - [x] **D2d.2 — Studio editor session/controller:** implemented in [PR #20](https://github.com/andalus-ai/digit/pull/20). `DigitStudioEditorSession` pairs the Core document and Studio sidecar, owns one Core history, rejects stale revisions/identity changes, and carries sidecar data through undo/redo. Studio CI passed on the merged implementation.
 - [x] **D2d.3 — Controlled shared-editor history:** merged in [PR #22](https://github.com/andalus-ai/digit/pull/22). `DigitEditorHistoryMode.hostControlled` disables canvas-local history/undo controls and emits completed immutable updates; self-managed mode remains the compatibility default. Studio workflow run #53 passed.
-- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history ownership audit added in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). Production remains on `LayoutCanvas` + `StudioController`; no canvas-only replacement. D2d.4a must establish one session-backed host state and one history before opt-in geometry integration. Follow with D2d.4b shared geometry/selection; D2d.4c palette/inspector; D2d.4d arrange/layers/generators; D2d.4e paired save/load and toolbar undo/redo. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
+- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history audit are documented in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). D2d.4a session-backed host state is merged in [PR #35](https://github.com/andalus-ai/digit/pull/35); validation remains open because its three package workflow runs failed. D2d.4b host-controlled shared canvas is implemented in [PR #56](https://github.com/andalus-ai/digit/pull/56), with widget coverage for selection, document commit and undo/redo; validation is pending. The production screen remains on the legacy route. Follow with D2d.4c palette/inspector, D2d.4d arrange/layers/generators, and D2d.4e paired persistence/toolbar. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
 - [ ] **D2d.5 — Responsive shared canvas composition:** compact/mobile sheets and focused panels, tablet collapsible panes, wide persistent palette/inspector; one shared canvas and command model at every breakpoint. Keep legacy canvas fallback until interaction parity tests pass.
 - [ ] **D2d.6 — Rollout and legacy retirement:** compare restaurant, warehouse, factory and parking fixtures; remove legacy canvas only after round-trip and behavior parity evidence.
 - [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations and deprecation policy.
@@ -75,13 +75,22 @@ MP milestones must preserve one document and one editor transaction/history path
 
 ### MP2 implementation snapshot
 
-The optional package `digit_visualization_3d` now provides a Flutter Scene-backed read-only scene view and renderer-neutral box DTO. It maps Digit Z-up coordinates to the renderer's Y-up frame at the adapter boundary, supports orbit/pinch/wheel camera navigation, retains geometry/material instances for unchanged node dimensions and exposes semantic node selection. It is not a dependency of Core, Editor or the 2D Studio package. The package requires Flutter 3.47.6+ and native hosts must explicitly enable Flutter GPU.
+The optional `digit_visualization_3d` package now includes a read-only
+Flutter Scene adapter with renderer-neutral box, version-pinned GLB asset and
+multi-level floor descriptors. It supports orbit/pinch/wheel navigation,
+on-demand rendering for static scenes, explicit fallback bounds for model
+loading/failure, absolute level elevations, visibility filtering and duplicate
+stable-ID validation.
 
-MP2 remains in progress: canonical pointer raycast picking, imported asset loading/fallback, floor and hierarchy mapping, deterministic resource disposal tests, Studio host composition and device-level performance profiling are not yet delivered. The adapter is visualization-only; MP3 still owns volumetric authoring and shared edit/history integration.
+Pointer selection raycasts the rendered scene, resolves nested GLB mesh hits
+to their owning stable Digit asset/node IDs, and reports through the same host
+selection callback as semantic selection. The renderer adapter owns the
+Flutter Scene Y-up to Digit Z-up conversion. A renderer-neutral axis-aligned
+AABB picker remains available for primitive geometry and unit-tested
+intersection behavior.
 
-
-### MP2 follow-up — GLB asset mapping and fallback
-
-The optional adapter now accepts validated `DigitSceneAsset` descriptors in addition to procedural boxes. The host resolves stable Digit asset IDs and immutable versions to application-bundle GLB paths; the renderer package does not fetch arbitrary URLs or own authorization. Flutter Scene's declarative `SceneModel` loads the model and provides a cuboid placeholder both while loading and when loading fails. Explicit fallback bounds keep the scene legible without treating the placeholder as canonical geometry. The adapter maps model scale from Digit X/Y/Z to renderer X/Z/Y and rejects duplicate IDs across model and primitive nodes. Static scenes opt into on-demand rendering with a short settle window; camera gestures rebuild the view.
-
-This advances model import/fallback but does not complete MP2. Pointer raycast selection, floor/hierarchy mapping, Studio composition, GPU lifecycle stress tests and device profiling remain open. Host apps must configure Flutter Scene's asset build hook and bundle manifest for shipped GLB models.
+MP2 is still in progress. Studio host composition and synchronized selection
+across 2D/isometric/3D, deterministic GPU lifecycle/disposal tests, and
+representative-device frame-time/memory profiling remain open. The 3D adapter
+stays optional and read-only; MP3 owns volumetric editing and must use the
+shared editor command/history path.
