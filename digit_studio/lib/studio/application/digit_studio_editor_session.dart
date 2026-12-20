@@ -54,18 +54,13 @@ final class DigitStudioEditorSession {
     return _commitSnapshot(_snapshot.withDocument(next));
   }
 
-  /// Changes a Studio-owned parent relationship in the same paired history.
-  ///
-  /// A sidecar-only edit advances the session revision without manufacturing a
-  /// Core node mutation. This keeps stale-operation checks monotonic and makes
-  /// undo/redo atomic across Core and Studio data.
-  DigitStudioDocument setParent(
-    String nodeId,
-    String? parentId, {
+  /// Changes several Studio-owned parent relationships in one paired entry.
+  DigitStudioDocument setParents(
+    Map<String, String?> parentIds, {
     required int expectedRevision,
   }) {
     _checkExpectedRevision(expectedRevision);
-    final changed = _snapshot.withParent(nodeId, parentId);
+    final changed = _snapshot.withParents(parentIds);
     if (identical(changed, _snapshot)) return _snapshot;
     final revisioned = changed.withDocument(
       _copyDocumentAtRevision(document.revision + 1),
@@ -73,6 +68,22 @@ final class DigitStudioEditorSession {
     return _commitSnapshot(revisioned);
   }
 
+  /// Commits Core changes and sidecar metadata as one paired history entry.
+  DigitStudioDocument commitWithParents(
+    LayoutDocument next,
+    Map<String, String?> parentIds, {
+    required int expectedRevision,
+  }) {
+    _checkExpectedRevision(expectedRevision);
+    if (next.id != document.id) {
+      throw ArgumentError('A Studio session cannot change document identity.');
+    }
+    if (next.revision <= document.revision) {
+      throw ArgumentError('A committed document revision must increase.');
+    }
+    final paired = _snapshot.withDocument(next).withParents(parentIds);
+    return _commitSnapshot(paired);
+  }
   DigitStudioDocument _commitSnapshot(DigitStudioDocument next) {
     if (next.document.id != document.id) {
       throw ArgumentError('A Studio session cannot change document identity.');
