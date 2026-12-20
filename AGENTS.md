@@ -107,3 +107,5 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 ## Gesture and renderer integration validation
 - Widget drag tests must move far enough beyond Flutter's touch slop to reliably exercise scale/drag recognizers; assert the resulting geometry and exactly one host revision.
 - Keep Flutter Material and `flutter_scene` material namespaces unambiguous in the optional 3D renderer. Convert Flutter pointer coordinates to the scene API's `Vector2` and `Size2D` types at the renderer boundary.
+
+48. **Persist the paired Studio payload, not a Core-only projection.** Save/load adapters must use the complete DigitStudioDocument JSON export so hierarchy, domain metadata, runtime sidecar fields and unknown extensions survive. Save acknowledgement must include the exact document ID and revision that was written; reject stale acknowledgements after concurrent edits or document replacement. Loading must decode the full payload before atomically replacing the active session. Storage provider, tenant scope, authorization, trusted timestamps and durable transactions remain host responsibilities.
