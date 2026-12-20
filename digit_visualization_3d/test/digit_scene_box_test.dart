@@ -33,7 +33,23 @@ void main() {
       expect(box.validated, throwsArgumentError);
     });
 
-    test('rejects non-finite coordinates and non-positive dimensions', () {
+    test('accepts a finite plan rotation', () {
+      const box = DigitSceneBox(
+        id: 'rotated-01',
+        label: 'Rotated object',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+        width: 2,
+        depth: 1,
+        height: 1,
+        rotationDeg: 37,
+      );
+
+      expect(box.validated().rotationDeg, 37);
+    });
+
+    test('rejects non-finite coordinates, rotation and non-positive dimensions', () {
       const nonFinite = DigitSceneBox(
         id: 'node-1',
         label: 'Node',
@@ -43,6 +59,17 @@ void main() {
         width: 1,
         depth: 1,
         height: 1,
+      );
+      const nonFiniteRotation = DigitSceneBox(
+        id: 'node-3',
+        label: 'Node',
+        centerX: 0,
+        centerY: 0,
+        elevation: 0,
+        width: 1,
+        depth: 1,
+        height: 1,
+        rotationDeg: double.infinity,
       );
       const zeroHeight = DigitSceneBox(
         id: 'node-2',
@@ -56,6 +83,7 @@ void main() {
       );
 
       expect(nonFinite.validated, throwsArgumentError);
+      expect(nonFiniteRotation.validated, throwsArgumentError);
       expect(zeroHeight.validated, throwsArgumentError);
     });
   });

@@ -22,6 +22,8 @@ class DigitScene3DView extends StatefulWidget {
     this.levels = const [],
     this.visibleLevelIds,
     this.showLevelFloors = true,
+    this.selectedNodeIds = const {},
+    this.selectionColor = 0xffffc857,
     this.backgroundColor = const Color(0xff171c24),
     this.onNodeSelected,
     this.initialAzimuth = math.pi / 4,
@@ -36,6 +38,10 @@ class DigitScene3DView extends StatefulWidget {
   final Set<String>? visibleLevelIds;
   /// Whether visible levels include their visualization-only floor slabs.
   final bool showLevelFloors;
+  /// Stable IDs selected by the host editor session; selection is not owned here.
+  final Set<String> selectedNodeIds;
+  /// ARGB tint used to highlight selected primitive boxes.
+  final int selectionColor;
   final Color backgroundColor;
   final ValueChanged<String>? onNodeSelected;
   final double initialAzimuth;
@@ -137,6 +143,13 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       };
 
   void _validateSceneHierarchy() {
+    if (widget.selectionColor < 0 || widget.selectionColor > 0xffffffff) {
+      throw ArgumentError.value(
+        widget.selectionColor,
+        'selectionColor',
+        'Color must be an unsigned 32-bit ARGB value.',
+      );
+    }
     final levelIds = <String>{};
     for (final level in widget.levels) {
       level.validated();
@@ -165,19 +178,33 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
       vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
 
+  double _halfExtentX(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.cos(radians).abs() * box.width +
+            math.sin(radians).abs() * box.depth) /
+        2;
+  }
+
+  double _halfExtentY(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.sin(radians).abs() * box.width +
+            math.cos(radians).abs() * box.depth) /
+        2;
+  }
+
   vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return vm.Vector3.zero();
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
@@ -195,16 +222,16 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
@@ -285,13 +312,32 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   Widget _boxNode(DigitSceneBox box) {
-    final mesh = _meshFor(box);
+    final renderBox = widget.selectedNodeIds.contains(box.id)
+        ? DigitSceneBox(
+            id: box.id,
+            label: box.label,
+            centerX: box.centerX,
+            centerY: box.centerY,
+            elevation: box.elevation,
+            width: box.width,
+            depth: box.depth,
+            height: box.height,
+            color: widget.selectionColor,
+            rotationDeg: box.rotationDeg,
+            levelId: box.levelId,
+          )
+        : box;
+    final mesh = _meshFor(renderBox);
     return SceneMesh(
       key: ValueKey(box.id),
       name: box.id,
       geometry: mesh.geometry,
       material: mesh.material,
       position: _toRendererPosition(box),
+      rotation: vm.Quaternion.axisAngle(
+        vm.Vector3(0, 1, 0),
+        box.rotationDeg * math.pi / 180,
+      ),
       components: [
         SemanticsComponent(
           label: box.label,

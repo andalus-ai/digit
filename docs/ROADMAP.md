@@ -64,7 +64,7 @@ See [Multi-Perspective Visualization architecture](architecture/multi-perspectiv
 
 - [ ] **MP0 — Coordinate, camera and compatibility contracts:** partially implemented. `DigitCoordinateFrame` now formalizes the default X-east/Y-north/Z-up convention and explicit unit enum; remaining work is world/local transform composition, explicit per-document frame migration and compatibility fixtures.
 - [ ] **MP1 — 2D/isometric view shell:** partially implemented. Core exposes `DigitViewMode` and deterministic isometric projection; Studio has a 2D/isometric switcher and a read-only isometric preview over existing elements. Remaining work is camera fit/reset state, isometric hit testing/selection and cross-view widget coverage. The 3D option remains disabled until MP2.
-- [ ] **MP2 — Optional 3D visualization adapter:** scene graph mapping, camera controls, picking, asset fallback and deterministic GPU resource lifecycle.
+- [ ] **MP2 — Optional 3D visualization adapter:** renderer, GLB fallback, stable-ID picking, explicit multi-level 3D DTOs and optional Studio host composition are implemented in slices. Remaining: full integration/widget coverage, parent-child transform hierarchy, deterministic GPU resource lifecycle, device profiling and Studio multi-floor source mapping.
 - [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
 

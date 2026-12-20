@@ -12,8 +12,13 @@ import 'schema_dialogs.dart';
 
 class StudioToolbar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   final GlobalKey<LayoutCanvasState> canvasKey;
+  final bool supports3D;
 
-  const StudioToolbar({super.key, required this.canvasKey});
+  const StudioToolbar({
+    super.key,
+    required this.canvasKey,
+    this.supports3D = false,
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -82,12 +87,15 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
               value: DigitViewMode.scene3D,
               label: Text('3D'),
               icon: Icon(Icons.view_in_ar),
-              enabled: false,
+              enabled: widget.supports3D,
             ),
           ],
           selected: {_viewMode},
           onSelectionChanged: (selection) {
-            if (selection.isEmpty || selection.first == DigitViewMode.scene3D) return;
+            if (selection.isEmpty ||
+                (selection.first == DigitViewMode.scene3D && !widget.supports3D)) {
+              return;
+            }
             setState(() => _viewMode = selection.first);
             canvasKey.currentState?.setViewMode(selection.first);
           },
@@ -146,12 +154,18 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
           ),
           const VerticalDivider(width: 24, indent: 12, endIndent: 12),
         ],
-        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: () => canvasKey.currentState?.zoomIn()),
-        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: () => canvasKey.currentState?.zoomOut()),
+        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomIn()),
+        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomOut()),
         IconButton(
           tooltip: 'Reset view',
           icon: const Icon(Icons.center_focus_strong_outlined),
-          onPressed: () => canvasKey.currentState?.resetView(),
+          onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.resetView(),
         ),
         IconButton(
           tooltip: 'Export schema (JSON)',

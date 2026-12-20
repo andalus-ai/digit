@@ -10,6 +10,7 @@ export 'application/repository_providers.dart';
 export 'application/rest_digit_repository.dart';
 export 'application/studio_controller.dart';
 export 'application/studio_state.dart';
+export 'application/studio_view_builders.dart';
 export 'domain/domain_preset.dart';
 export 'domain/element_status.dart';
 export 'domain/generators/generator_registry.dart';
