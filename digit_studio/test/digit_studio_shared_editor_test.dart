@@ -230,7 +230,7 @@ void main() {
 
     await tester.dragFrom(
       tester.getTopLeft(_canvasSurface()) + const Offset(50, 40),
-      const Offset(40, 30),
+      const Offset(60, 50),
     );
     await tester.pumpAndSettle();
 
