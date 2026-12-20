@@ -13,6 +13,9 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
   meshes, resolving hits to the owning stable Digit node ID.
 - Sends pointer and semantic selection through the same `onNodeSelected`
   callback; the host remains the owner of selection state.
+- Exposes semantic node labels and selection callbacks for assistive technology.
+- Provides renderer-independent nearest-hit ray picking for axis-aligned scene
+  boxes using stable node IDs and deterministic tie-breaking.
 - Keeps renderer geometry, materials, camera and cache state out of persisted
   Digit documents.
 - Reuses geometry/material instances when a node's dimensions and color do not
@@ -22,6 +25,22 @@ The scene box is a visualization DTO, not a new canonical geometry model.
 Hosts must map their existing document entities into it. Do not infer physical
 height for a production document: supply an explicit height from authoritative
 domain geometry or show a separately labelled preview.
+
+## Ray picking
+
+`DigitScenePicker.pick` accepts a world-space `DigitRay3` in Digit's X-east,
+Y-north, Z-up frame and returns the nearest `DigitSceneHit`. Direction vectors
+are normalized internally; hits include distance, point and face normal.
+Parallel rays, misses, maximum distance, rays starting inside a box and
+same-distance stable-ID tie-breaking are covered by unit tests.
+
+This is the geometry intersection stage, not a screen-coordinate event adapter.
+The host renderer must convert a pointer position and its active camera into a
+world-space ray, then call the picker. The current Flutter Scene widget's
+semantic selection remains separate; this package does not claim pointer
+events are already connected to the picker. Picking currently supports
+axis-aligned box bounds only. Rotated boxes and imported meshes need explicit
+authoritative bounds/transforms before they can be added safely.
 
 ## Requirements and platform setup
 
