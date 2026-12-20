@@ -262,8 +262,9 @@ void main() {
       {'table-iso-01', 'table-iso-02'},
     );
     expect(
-      container.read(studioControllerProvider).schema.revision,
-      schema.revision,
+      container.read(studioControllerProvider).schema.elements
+          .map((element) => element.id),
+      schema.elements.map((element) => element.id),
     );
   });
 
@@ -315,8 +316,8 @@ void main() {
       {'stable-table-id'},
     );
     expect(
-      container.read(studioControllerProvider).schema.revision,
-      schema.revision,
+      container.read(studioControllerProvider).schema.elements.single.position,
+      schema.elements.single.position,
     );
   });
 
