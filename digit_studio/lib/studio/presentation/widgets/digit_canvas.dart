@@ -10,6 +10,7 @@ import '../../application/studio_controller.dart';
 import '../../application/studio_state.dart';
 import '../../application/studio_view_builders.dart';
 import '../../domain/domain_preset.dart';
+import '../../domain/digit_isometric_element_geometry.dart';
 import '../../domain/geometry.dart';
 import '../../domain/layout_element.dart';
 import '../../domain/layout_schema.dart';
@@ -484,31 +485,13 @@ class _IsometricLayoutPainter extends CustomPainter {
     canvas.drawColor(surfaceColor, BlendMode.src);
     final projection = DigitIsometricProjection();
     final boxes = schema.elements.map((element) {
-      // MP1 is a plan-to-isometric preview: the extrusion is deliberately
-      // illustrative until shared volumetric geometry lands in MP3.
-      const previewHeight = 0.6;
-      final x = element.position.x;
-      final y = element.position.y;
-      final w = element.size.width;
-      final d = element.size.depth;
-      final centerX = x + w / 2;
-      final centerY = y + d / 2;
-      final radians = element.rotationDeg * math.pi / 180;
-      final cosine = math.cos(radians);
-      final sine = math.sin(radians);
-      final planCorners = <(double, double)>[
-        (x, y),
-        (x + w, y),
-        (x + w, y + d),
-        (x, y + d),
-      ].map((corner) {
-        final dx = corner.$1 - centerX;
-        final dy = corner.$2 - centerY;
-        return (
-          centerX + dx * cosine - dy * sine,
-          centerY + dx * sine + dy * cosine,
-        );
-      }).toList(growable: false);
+      final geometry = DigitIsometricElementGeometry.fromElement(
+        element,
+        projection: projection,
+        elevation: elevationForElement(element.id),
+      );
+      return (element: element, geometry: geometry);
+    }).toList(growable: false);
       final baseElevation = elevationForElement(element.id);
       final bottom = planCorners
           .map((corner) => projection.project(
@@ -528,8 +511,8 @@ class _IsometricLayoutPainter extends CustomPainter {
     }).toList(growable: false);
 
     final all = <DigitProjectedPoint>[
-      for (final box in boxes) ...box.bottom,
-      for (final box in boxes) ...box.top,
+      for (final box in boxes) ...box.geometry.bottom,
+      for (final box in boxes) ...box.geometry.top,
       if (!hasLevelDescriptors) ...[
         projection.project(x: 0, y: 0),
         projection.project(x: schema.canvasSize.width, y: 0),
@@ -637,9 +620,9 @@ class _IsometricLayoutPainter extends CustomPainter {
       final selected = selectedIds.contains(box.element.id);
       final color = selected ? primaryColor : primaryColor.withOpacity(0.58);
       final sideA = Path()
-        ..moveTo(point(box.bottom[0]).dx, point(box.bottom[0]).dy)
+        ..moveTo(point(box.geometry.bottom[0]).dx, point(box.bottom[0]).dy)
         ..lineTo(point(box.bottom[1]).dx, point(box.bottom[1]).dy)
-        ..lineTo(point(box.top[1]).dx, point(box.top[1]).dy)
+        ..lineTo(point(box.geometry.top[1]).dx, point(box.top[1]).dy)
         ..lineTo(point(box.top[0]).dx, point(box.top[0]).dy)
         ..close();
       final sideB = Path()
@@ -652,7 +635,7 @@ class _IsometricLayoutPainter extends CustomPainter {
       canvas.drawPath(sideA, sidePaint);
       canvas.drawPath(sideB, sidePaint..color = color.withOpacity(selected ? 0.52 : 0.28));
       canvas.drawPath(
-        polygon(box.top),
+        polygon(box.geometry.top),
         Paint()..color = color.withOpacity(selected ? 0.95 : 0.72),
       );
       final edge = Paint()
