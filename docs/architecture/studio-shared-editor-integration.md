@@ -30,6 +30,15 @@ Studio has a lossless document bridge, a domain-renderer adapter, a paired edito
 - `DigitStudioSharedEditor` is a Studio presentation adapter that composes the paired session, preset renderer registry and `LayoutEditorCanvas` in host-managed history mode. It keeps selection controlled by the embedding host and notifies the host after each commit/undo/redo.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
+## History ownership contract
+
+`LayoutEditorCanvas` exposes `LayoutEditorHistoryMode`:
+
+- `selfManaged` is the default compatibility mode. The canvas owns local history and its toolbar undo/redo actions.
+- `hostManaged` disables the canvas history stack. The host supplies `canUndo`/`canRedo` and undo/redo request callbacks; the canvas emits completed immutable edits through `onDocumentChanged` exactly once.
+
+In host-managed mode, the host validates the base revision and stable document identity, commits the new Core document with its Studio sidecar in `DigitStudioEditorSession`, and echoes the accepted snapshot to the canvas. Pointer previews never reach the host commit callback. The canvas does not own persistence, sidecar data, tenant scope or runtime status. Standalone consumers retain the default self-managed behavior.
+
 ## Migration sequence
 
 The command and history inventory is maintained in [Studio Command Ownership Audit](studio-command-ownership-audit.md). The audit is the D2d.4a migration contract; it does not claim that the production controller has migrated.
