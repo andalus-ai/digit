@@ -1,6 +1,6 @@
-import 'package:digit_studio/digit_studio.dart';
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:alhambra_digit_visualization_3d/digit_visualization_3d.dart';
+import 'package:digit_studio/digit_studio.dart';
 
 /// Immutable visualization inputs derived from the current Studio schema.
 final class DigitStudio3DScene {
@@ -48,15 +48,20 @@ abstract final class DigitStudio3DSceneMapper {
     for (final level in effectiveLevels) {
       level.validated();
     }
-    final levelDtos = effectiveLevels.map((level) => DigitSceneLevel(
-      id: level.id,
-      label: level.label,
-      centerX: level.planBounds.left + level.planBounds.width / 2,
-      centerY: -(level.planBounds.top + level.planBounds.height / 2),
-      width: level.planBounds.width,
-      depth: level.planBounds.height,
-      elevation: level.elevation,
-    )).toList(growable: false);
+
+    final levelDtos = effectiveLevels
+        .map(
+          (level) => DigitSceneLevel(
+            id: level.id,
+            label: level.label,
+            centerX: level.planBounds.left + level.planBounds.width / 2,
+            centerY: -(level.planBounds.top + level.planBounds.height / 2),
+            width: level.planBounds.width,
+            depth: level.planBounds.height,
+            elevation: level.elevation,
+          ),
+        )
+        .toList(growable: false);
     final fallbackLevelId = levels.isEmpty ? effectiveLevels.single.id : null;
 
     final boxes = schema.elements.map((element) {
