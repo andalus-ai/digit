@@ -144,18 +144,6 @@ final class DigitStudioDocument {
     payload['elements'] = elements;
     return DigitStudioDocument._(document, payload);
   }
-}
-
-/// Lossless bridge between Studio's persisted JSON contract and Digit Core.
-///
-/// Studio coordinates are metres. Core coordinates are logical units, so this
-/// adapter deliberately maps them 1:1 and retains the Studio unit convention
-/// in the original Studio payload. It does not convert or infer physical units.
-///
-/// Parent relationships, operational status, canvas/grid settings, domain
-/// identity and unknown JSON fields remain Studio-owned sidecar data. They are
-/// intentionally not smuggled into Core's generic geometry or properties.
-abstract final class DigitStudioDocumentAdapter {
   /// Updates generated canvas metadata without moving it into the Core model.
   DigitStudioDocument withGeneratedCanvas({
     required Size2D canvasSize,
@@ -182,6 +170,18 @@ abstract final class DigitStudioDocumentAdapter {
     return DigitStudioDocument._(document, payload);
   }
 
+}
+
+/// Lossless bridge between Studio's persisted JSON contract and Digit Core.
+///
+/// Studio coordinates are metres. Core coordinates are logical units, so this
+/// adapter deliberately maps them 1:1 and retains the Studio unit convention
+/// in the original Studio payload. It does not convert or infer physical units.
+///
+/// Parent relationships, operational status, canvas/grid settings, domain
+/// identity and unknown JSON fields remain Studio-owned sidecar data. They are
+/// intentionally not smuggled into Core's generic geometry or properties.
+abstract final class DigitStudioDocumentAdapter {
   /// Decodes the current Studio JSON shape into a Core document plus sidecar.
   static DigitStudioDocument decode(Map<String, Object?> studioJson) {
     final payload = _copyMap(studioJson);
