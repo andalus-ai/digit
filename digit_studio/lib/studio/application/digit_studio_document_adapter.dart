@@ -155,6 +155,20 @@ final class DigitStudioDocument {
 /// identity and unknown JSON fields remain Studio-owned sidecar data. They are
 /// intentionally not smuggled into Core's generic geometry or properties.
 abstract final class DigitStudioDocumentAdapter {
+  /// Updates generated canvas metadata without moving it into the Core model.
+  DigitStudioDocument withGeneratedCanvas({
+    required Size2D canvasSize,
+    required double gridSize,
+  }) {
+    final payload = _copyMap(_studioPayload);
+    payload['canvasSize'] = {
+      'width': canvasSize.width,
+      'depth': canvasSize.depth,
+    };
+    payload['gridSize'] = gridSize;
+    return DigitStudioDocument._(document, payload);
+  }
+
   /// Decodes the current Studio JSON shape into a Core document plus sidecar.
   static DigitStudioDocument decode(Map<String, Object?> studioJson) {
     final payload = _copyMap(studioJson);
