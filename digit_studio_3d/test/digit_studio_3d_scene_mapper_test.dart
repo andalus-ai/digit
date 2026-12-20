@@ -72,23 +72,13 @@ void main() {
         DigitLevelDescriptor(
           id: 'ground',
           label: 'Ground',
-          planBounds: DigitRect(
-            left: 0,
-            top: 0,
-            width: 50,
-            height: 40,
-          ),
+          planBounds: DigitRect(left: 0, top: 0, width: 50, height: 40),
           elevation: 0,
         ),
         DigitLevelDescriptor(
           id: 'mezzanine',
           label: 'Mezzanine',
-          planBounds: DigitRect(
-            left: 2,
-            top: 3,
-            width: 30,
-            height: 20,
-          ),
+          planBounds: DigitRect(left: 2, top: 3, width: 30, height: 20),
           elevation: 4.25,
         ),
       ];
@@ -130,12 +120,7 @@ void main() {
         DigitLevelDescriptor(
           id: 'ground',
           label: 'Ground',
-          planBounds: DigitRect(
-            left: 0,
-            top: 0,
-            width: 10,
-            height: 10,
-          ),
+          planBounds: DigitRect(left: 0, top: 0, width: 10, height: 10),
           elevation: 0,
         ),
       ];
