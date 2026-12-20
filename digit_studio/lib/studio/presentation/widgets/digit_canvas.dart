@@ -321,6 +321,17 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       ),
     );
 
+    // Let the 3D renderer own its pointer arena, orbit gestures and wheel
+    // zoom. The 2D canvas pan recognizer must not compete with its controls.
+    if (_viewMode == DigitViewMode.scene3D) {
+      return ClipRect(
+        child: ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerLowest,
+          child: content,
+        ),
+      );
+    }
+
     return Listener(
       onPointerSignal: (event) {
         if (event is PointerScrollEvent) {
