@@ -21,3 +21,4 @@ export 'src/digit_asset_import_policy.dart';
 export 'src/digit_shape_definition.dart';
 export 'src/digit_image_presentation.dart';
 export 'src/digit_transform.dart';
+export 'src/digit_view_projection.dart';

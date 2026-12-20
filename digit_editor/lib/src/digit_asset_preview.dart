@@ -10,7 +10,7 @@ import 'package:flutter/material.dart';
 /// not return an untrusted URL supplied by a layout document.
 abstract interface class LayoutAssetPreviewResolver {
   Future<ImageProvider<Object>?> resolve(
-    LayoutAssetReference reference, {
+    LayoutAssetVersionRef reference, {
     required String variantId,
   });
 }
@@ -18,7 +18,7 @@ abstract interface class LayoutAssetPreviewResolver {
 final class _PreviewCacheKey {
   const _PreviewCacheKey(this.reference, this.variantId);
 
-  final LayoutAssetReference reference;
+  final LayoutAssetVersionRef reference;
   final String variantId;
 
   @override
@@ -57,10 +57,10 @@ final class CachingLayoutAssetPreviewResolver
 
   @override
   Future<ImageProvider<Object>?> resolve(
-    LayoutAssetReference reference, {
+    LayoutAssetVersionRef reference, {
     required String variantId,
   }) {
-    reference.validate();
+    reference.validated();
     if (variantId.trim().isEmpty) {
       throw ArgumentError.value(variantId, 'variantId');
     }
@@ -92,7 +92,7 @@ final class CachingLayoutAssetPreviewResolver
   }
 
   /// Invalidates every rendition for one immutable asset version.
-  void invalidate(LayoutAssetReference reference) {
+  void invalidate(LayoutAssetVersionRef reference) {
     _cache.removeWhere(
       (key, _) =>
           key.reference.assetId == reference.assetId &&
@@ -126,7 +126,7 @@ class LayoutAssetPreview extends StatefulWidget {
     super.key,
   });
 
-  final LayoutAssetReference reference;
+  final LayoutAssetVersionRef reference;
   final LayoutAssetPreviewResolver resolver;
   final String variantId;
   final BoxFit fit;

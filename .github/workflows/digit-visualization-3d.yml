@@ -1,0 +1,36 @@
+name: Digit 3D Visualization
+
+on:
+  pull_request:
+    paths:
+      - "digit_visualization_3d/**"
+      - ".github/workflows/digit-visualization-3d.yml"
+  push:
+    branches: [main]
+    paths:
+      - "digit_visualization_3d/**"
+      - ".github/workflows/digit-visualization-3d.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: digit_visualization_3d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: dart analyze --fatal-warnings
+      - name: Test
+        run: flutter test --reporter expanded
