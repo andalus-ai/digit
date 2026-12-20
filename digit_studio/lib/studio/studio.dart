@@ -17,4 +17,5 @@ export 'domain/geometry.dart';
 export 'domain/digit_element.dart';
 export 'domain/digit_schema.dart';
 export 'presentation/rendering/digit_studio_renderer_registry.dart';
+export 'presentation/editor/digit_studio_shared_editor.dart';
 export 'presentation/studio_screen.dart';
