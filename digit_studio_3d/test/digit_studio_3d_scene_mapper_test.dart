@@ -12,7 +12,7 @@ void main() {
           id: 'restaurant-01',
           name: 'Restaurant',
           domainType: 'restaurant',
-          canvasSize: const Size2D(width: 40, depth: 30),
+          canvasSize: const Size2D(40, 30),
           gridSize: 0.5,
           updatedAt: DateTime.utc(2026, 12, 20),
           elements: const [
@@ -22,7 +22,7 @@ void main() {
               label: 'Table 01',
               position: Point2D(8, 12),
               rotationDeg: 37,
-              size: Size2D(width: 2, depth: 1),
+              size: Size2D(2, 1),
             ),
           ],
         );
@@ -55,7 +55,7 @@ void main() {
         id: 'multi-level',
         name: 'Warehouse',
         domainType: 'warehouse',
-        canvasSize: const Size2D(width: 50, depth: 40),
+        canvasSize: const Size2D(50, 40),
         gridSize: 1,
         updatedAt: DateTime.utc(2026, 12, 20),
         elements: const [
@@ -64,7 +64,7 @@ void main() {
             typeId: 'rack',
             label: 'Upper rack',
             position: Point2D(5, 7),
-            size: Size2D(width: 4, depth: 2),
+            size: Size2D(4, 2),
           ),
         ],
       );
@@ -103,7 +103,7 @@ void main() {
         id: 'invalid-level',
         name: 'Invalid',
         domainType: 'warehouse',
-        canvasSize: const Size2D(width: 10, depth: 10),
+        canvasSize: const Size2D(10, 10),
         gridSize: 1,
         updatedAt: DateTime.utc(2026, 12, 20),
         elements: const [
@@ -112,7 +112,7 @@ void main() {
             typeId: 'rack',
             label: 'Rack 01',
             position: Point2D(1, 1),
-            size: Size2D(width: 2, depth: 2),
+            size: Size2D(2, 2),
           ),
         ],
       );
@@ -140,7 +140,7 @@ void main() {
         id: 'empty-layout',
         name: 'Empty',
         domainType: 'warehouse',
-        canvasSize: const Size2D(width: 10, depth: 8),
+        canvasSize: const Size2D(10, 8),
         gridSize: 1,
         updatedAt: DateTime.utc(2026, 12, 20),
         elements: const [],

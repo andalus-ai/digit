@@ -4,10 +4,7 @@ import 'package:digit_studio/digit_studio.dart';
 
 /// Immutable visualization inputs derived from the current Studio schema.
 final class DigitStudio3DScene {
-  const DigitStudio3DScene({
-    required this.boxes,
-    required this.levels,
-  });
+  const DigitStudio3DScene({required this.boxes, required this.levels});
 
   final List<DigitSceneBox> boxes;
   final List<DigitSceneLevel> levels;
