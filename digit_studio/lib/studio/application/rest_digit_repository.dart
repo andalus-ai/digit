@@ -12,7 +12,8 @@ import 'layout_repository.dart';
 /// `LayoutResource` on the Java side stores/returns it verbatim, so this
 /// class only has to serialize/deserialize [LayoutSchema] itself, with no
 /// separate DTO layer to keep in sync.
-class RestLayoutRepository implements LayoutRepository {
+class RestLayoutRepository
+    implements LayoutRepository, PairedLayoutRepository {
   final LayoutBackendConfig config;
   final http.Client _client;
 
