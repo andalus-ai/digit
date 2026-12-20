@@ -1,4 +1,5 @@
 import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:alhambra_digit_editor/digit_editor.dart';
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -187,6 +188,38 @@ void main() {
     expect(host.state.selectedNodeIds, {'table-01'});
     expect(host.document.revision, 0);
     expect(host.state.canUndo, isFalse);
+  });
+
+
+  testWidgets('host snap preference is independent from grid visibility', (
+    tester,
+  ) async {
+    final host = DigitStudioHostController.openJson(_fixture());
+    addTearDown(host.dispose);
+    host.setSnapToGrid(false);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: DigitStudioHostEditor(
+              host: host,
+              preset: DomainPresets.restaurant,
+              showGrid: true,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final canvas = tester.widget<LayoutEditorCanvas>(
+      find.byType(LayoutEditorCanvas),
+    );
+    expect(canvas.snapToGrid, isFalse);
+    expect(canvas.showGrid, isTrue);
+    expect(canvas.gridSize, DomainPresets.restaurant.defaultGridSize);
   });
 
 }
