@@ -33,11 +33,18 @@ const double kPixelsPerMeter = 20;
 /// without pan/zoom becoming part of `StudioState` — they're ephemeral
 /// view concerns, not digital-twin data.
 class LayoutCanvas extends ConsumerStatefulWidget {
-  const LayoutCanvas({super.key, this.scene3DBuilder});
+  const LayoutCanvas({
+    super.key,
+    this.scene3DBuilder,
+    this.levels = const [],
+    this.levelIdForElement,
+  });
 
   /// Optional host-supplied 3D view. Kept as an injected builder so the
   /// lightweight Studio package never depends on a 3D renderer.
   final Studio3DViewBuilder? scene3DBuilder;
+  final List<DigitLevelDescriptor> levels;
+  final StudioElementLevelResolver? levelIdForElement;
 
   @override
   ConsumerState<LayoutCanvas> createState() => LayoutCanvasState();
@@ -128,7 +135,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final schema = ref.read(studioControllerProvider).schema;
     final rect = Rect.fromPoints(_marqueeStart!, _marqueeCurrent!);
     final hits = <String>{};
-    for (final element in schema.elements) {
+    for (final element in schema.elements.where((element) =>
+        DigitLevelVisibility(visibleLevelIds: ref.read(studioControllerProvider).visibleLevelIds)
+            .isVisible(widget.levelIdForElement?.call(element.id)))) {
       final elementRect = Rect.fromCenter(
         center: Offset(element.position.x * kPixelsPerMeter, element.position.y * kPixelsPerMeter),
         width: element.size.width * kPixelsPerMeter,
@@ -195,6 +204,13 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final isDesign = state.mode == StudioMode.design;
     final controller = ref.read(studioControllerProvider.notifier);
     final guideColor = Theme.of(context).colorScheme.error;
+    final levelVisibility = DigitLevelVisibility(
+      visibleLevelIds: state.visibleLevelIds,
+    ).validatedAgainst(widget.levels);
+    final visibleElements = schema.elements.where((element) =>
+      levelVisibility.isVisible(widget.levelIdForElement?.call(element.id)),
+    ).toList(growable: false);
+    final levelsById = {for (final level in widget.levels) level.id: level};
 
     final content = _viewMode == DigitViewMode.scene3D && widget.scene3DBuilder != null
         ? widget.scene3DBuilder!(
@@ -202,6 +218,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
             schema,
             state.selectedIds,
             (id) => controller.selectOnly(id),
+            widget.levels,
+            state.visibleLevelIds,
+            widget.levelIdForElement,
           )
         : Transform(
       transform: Matrix4.identity()
@@ -218,8 +237,10 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _IsometricLayoutPainter(
-                    schema: schema,
+                    schema: schema.copyWith(elements: visibleElements),
                     selectedIds: state.selectedIds,
+                    elevationForElement: (id) =>
+                        levelsById[widget.levelIdForElement?.call(id)]?.elevation ?? 0,
                     surfaceColor: Theme.of(context).colorScheme.surfaceContainerLowest,
                     outlineColor: Theme.of(context).colorScheme.outline,
                     primaryColor: Theme.of(context).colorScheme.primary,
@@ -237,7 +258,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 decoration: BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.outline)),
               ),
             ),
-            for (final element in schema.elements)
+            for (final element in visibleElements)
               ElementView(
                 key: ValueKey(element.id),
                 element: element,
@@ -395,6 +416,7 @@ class _IsometricLayoutPainter extends CustomPainter {
   const _IsometricLayoutPainter({
     required this.schema,
     required this.selectedIds,
+    required this.elevationForElement,
     required this.surfaceColor,
     required this.outlineColor,
     required this.primaryColor,
@@ -402,6 +424,7 @@ class _IsometricLayoutPainter extends CustomPainter {
 
   final LayoutSchema schema;
   final Set<String> selectedIds;
+  final double Function(String elementId) elevationForElement;
   final Color surfaceColor;
   final Color outlineColor;
   final Color primaryColor;
@@ -436,14 +459,19 @@ class _IsometricLayoutPainter extends CustomPainter {
           centerY + dx * sine + dy * cosine,
         );
       }).toList(growable: false);
+      final baseElevation = elevationForElement(element.id);
       final bottom = planCorners
-          .map((corner) => projection.project(x: corner.$1, y: corner.$2))
+          .map((corner) => projection.project(
+                x: corner.$1,
+                y: corner.$2,
+                elevation: baseElevation,
+              ))
           .toList(growable: false);
       final top = planCorners
           .map((corner) => projection.project(
                 x: corner.$1,
                 y: corner.$2,
-                elevation: previewHeight,
+                elevation: baseElevation + previewHeight,
               ))
           .toList(growable: false);
       return (element: element, bottom: bottom, top: top);
@@ -533,6 +561,7 @@ class _IsometricLayoutPainter extends CustomPainter {
   bool shouldRepaint(covariant _IsometricLayoutPainter oldDelegate) =>
       oldDelegate.schema != schema ||
       oldDelegate.selectedIds != selectedIds ||
+      oldDelegate.elevationForElement != elevationForElement ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.outlineColor != outlineColor ||
       oldDelegate.primaryColor != primaryColor;
