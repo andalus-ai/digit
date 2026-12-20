@@ -231,6 +231,8 @@ void main() {
 
     expect(host.document.nodeById('table-01')!.geometry.left, 27);
     expect(host.document.nodeById('table-01')!.geometry.top, 17);
+    expect(host.document.revision, 1);
+    expect(host.state.canUndo, isTrue);
   });
 
 }
