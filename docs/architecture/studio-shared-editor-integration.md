@@ -2,7 +2,7 @@
 
 ## Status
 
-Studio has a lossless document bridge, a domain-renderer adapter and a paired editor-session primitive, but it has **not** switched its production screen to the shared canvas. The current Studio screen still composes the legacy `LayoutCanvas`. Keep that path intact until the shared session, responsive composition and interaction parity work is implemented and characterized.
+Studio has a lossless document bridge, a domain-renderer adapter, a paired editor-session primitive and a Studio-owned shared-canvas composition adapter, but it has **not** switched its production screen to the shared canvas. The current Studio screen still composes the legacy `LayoutCanvas`. Keep that path intact until responsive composition and interaction parity work is implemented and characterized.
 
 ## Ownership map
 
@@ -26,9 +26,13 @@ Studio has a lossless document bridge, a domain-renderer adapter and a paired ed
 - `DigitStudioRendererRegistry.forPreset` adapts the Studio domain catalog to shared editor renderer callbacks. It paints shape, design-time color and node label only. It intentionally does not read or paint operational status.
 - `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo.
 - `DigitStudioHostController` (PR #35, validation pending) keeps that session private behind explicit commit/undo/redo/replacement methods. Its `LayoutSchema` is a read-only compatibility projection; selection, mode and snap preferences are transient UI state. It is opt-in and is not wired into `StudioController` or the production canvas.
+- `DigitStudioEditorSession` pairs the Core document with its Studio sidecar and one `DigitDocumentHistory`; it validates expected revisions and document identity, and keeps the sidecar aligned through commit/undo/redo. It is not yet wired into `StudioController` or the production screen.
+- `DigitStudioSharedEditor` is a Studio presentation adapter that composes the paired session, preset renderer registry and `LayoutEditorCanvas` in host-managed history mode. It keeps selection controlled by the embedding host and notifies the host after each commit/undo/redo.
 - The adapter converts Studio metre coordinates to Core logical units with an explicit 1:1 compatibility policy. It retains Studio-only metadata in a sidecar.
 
 ## Migration sequence
+
+The command and history inventory is maintained in [Studio Command Ownership Audit](studio-command-ownership-audit.md). The audit is the D2d.4a migration contract; it does not claim that the production controller has migrated.
 
 ### D2d.0 — Document bridge (merged)
 

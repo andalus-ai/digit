@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../../application/studio_controller.dart';
 import '../../application/studio_state.dart';
@@ -9,7 +10,7 @@ import 'digit_canvas.dart';
 import 'save_load_dialogs.dart';
 import 'schema_dialogs.dart';
 
-class StudioToolbar extends ConsumerWidget implements PreferredSizeWidget {
+class StudioToolbar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   final GlobalKey<LayoutCanvasState> canvasKey;
 
   const StudioToolbar({super.key, required this.canvasKey});
@@ -18,7 +19,16 @@ class StudioToolbar extends ConsumerWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StudioToolbar> createState() => StudioToolbarState();
+}
+
+class StudioToolbarState extends ConsumerState<StudioToolbar> {
+  DigitViewMode _viewMode = DigitViewMode.plan2D;
+
+  @override
+  Widget build(BuildContext context) {
+    final canvasKey = widget.canvasKey;
+    final ref = this.ref;
     final state = ref.watch(studioControllerProvider);
     final controller = ref.read(studioControllerProvider.notifier);
     final isDesign = state.mode == StudioMode.design;
@@ -56,6 +66,33 @@ class StudioToolbar extends ConsumerWidget implements PreferredSizeWidget {
         ],
       ),
       actions: [
+        SegmentedButton<DigitViewMode>(
+          segments: const [
+            ButtonSegment(
+              value: DigitViewMode.plan2D,
+              label: Text('2D'),
+              icon: Icon(Icons.grid_on_outlined),
+            ),
+            ButtonSegment(
+              value: DigitViewMode.isometric,
+              label: Text('Isometric'),
+              icon: Icon(Icons.view_in_ar_outlined),
+            ),
+            ButtonSegment(
+              value: DigitViewMode.scene3D,
+              label: Text('3D'),
+              icon: Icon(Icons.view_in_ar),
+              enabled: false,
+            ),
+          ],
+          selected: {_viewMode},
+          onSelectionChanged: (selection) {
+            if (selection.isEmpty || selection.first == DigitViewMode.scene3D) return;
+            setState(() => _viewMode = selection.first);
+            canvasKey.currentState?.setViewMode(selection.first);
+          },
+        ),
+        const SizedBox(width: 8),
         SegmentedButton<StudioMode>(
           segments: const [
             ButtonSegment(value: StudioMode.design, label: Text('Workbench'), icon: Icon(Icons.edit_outlined)),

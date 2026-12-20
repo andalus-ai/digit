@@ -88,3 +88,12 @@ The first source baseline is documented in [D1 — source and migration inventor
 ## 11. Quality attributes
 
 Correctness, data integrity, tenant isolation, accessibility, responsive behavior, deterministic serialization, safe unknown-kind handling, performance on mobile hardware, and observable runtime freshness take precedence over adding visual effects.
+
+
+## 12. Multi-perspective visualization
+
+Digit presents one spatial document through 2D plan, 3D scene and isometric/axonometric views. These are coordinated projections, not separate documents or editor engines. The renderer-neutral view contract and delivery gates are specified in [Multi-Perspective Visualization](multi-perspective-visualization.md).
+
+The canonical world convention defaults to right-handed X/Y horizontal and Z-up, with explicit coordinate-frame units and local/world transform semantics. Existing Studio metre-to-Core 1:1 behavior remains a compatibility policy until an explicit migration changes it. Camera, projection, viewport, selection and transient renderer state remain outside canonical layout serialization.
+
+2D stays independently consumable. 3D is an optional visualization adapter over shared geometry and versioned asset references. Isometric is a predictable orthographic axonometric projection. All perspectives share stable node IDs, document revision, validation and history. Volumetric editing is gated on explicit shared-model geometry semantics; renderer-local depth is never canonical data.
