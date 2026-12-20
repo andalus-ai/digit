@@ -18,6 +18,7 @@ void main() {
             typeId: 'restaurant.table',
             label: 'Table 01',
             position: Point2D(8, 12),
+            rotationDeg: 37,
             size: Size2D(width: 2, depth: 1),
           ),
         ],
@@ -32,6 +33,7 @@ void main() {
       expect(scene.boxes.single.centerY, 12);
       expect(scene.boxes.single.width, 2);
       expect(scene.boxes.single.depth, 1);
+      expect(scene.boxes.single.rotationDeg, 37);
       expect(
         scene.boxes.single.height,
         DigitStudio3DSceneMapper.previewExtrusion,
