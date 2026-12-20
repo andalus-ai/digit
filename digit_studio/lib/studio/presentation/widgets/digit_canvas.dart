@@ -33,11 +33,20 @@ const double kPixelsPerMeter = 20;
 /// without pan/zoom becoming part of `StudioState` — they're ephemeral
 /// view concerns, not digital-twin data.
 class LayoutCanvas extends ConsumerStatefulWidget {
-  const LayoutCanvas({super.key, this.scene3DBuilder});
+  const LayoutCanvas({
+    super.key,
+    this.scene3DBuilder,
+    this.multiLevelScene3DBuilder,
+    this.levels = const [],
+    this.levelIdForElement,
+  });
 
   /// Optional host-supplied 3D view. Kept as an injected builder so the
   /// lightweight Studio package never depends on a 3D renderer.
   final Studio3DViewBuilder? scene3DBuilder;
+  final StudioMultiLevel3DViewBuilder? multiLevelScene3DBuilder;
+  final List<DigitLevelDescriptor> levels;
+  final StudioElementLevelResolver? levelIdForElement;
 
   @override
   ConsumerState<LayoutCanvas> createState() => LayoutCanvasState();
@@ -50,7 +59,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
 
   /// Changes only the presentation projection; it never mutates the layout.
   void setViewMode(DigitViewMode mode) {
-    if (mode == DigitViewMode.scene3D && widget.scene3DBuilder == null) return;
+    if (mode == DigitViewMode.scene3D &&
+        widget.scene3DBuilder == null &&
+        widget.multiLevelScene3DBuilder == null) return;
     if (_viewMode == mode) return;
     setState(() => _viewMode = mode);
   }
@@ -128,7 +139,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final schema = ref.read(studioControllerProvider).schema;
     final rect = Rect.fromPoints(_marqueeStart!, _marqueeCurrent!);
     final hits = <String>{};
-    for (final element in schema.elements) {
+    for (final element in schema.elements.where((element) =>
+        DigitLevelVisibility(visibleLevelIds: ref.read(studioControllerProvider).visibleLevelIds)
+            .isVisible(widget.levelIdForElement?.call(element.id)))) {
       final elementRect = Rect.fromCenter(
         center: Offset(element.position.x * kPixelsPerMeter, element.position.y * kPixelsPerMeter),
         width: element.size.width * kPixelsPerMeter,
@@ -195,14 +208,47 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final isDesign = state.mode == StudioMode.design;
     final controller = ref.read(studioControllerProvider.notifier);
     final guideColor = Theme.of(context).colorScheme.error;
+    final levelVisibility = widget.levels.isEmpty
+        ? DigitLevelVisibility()
+        : DigitLevelVisibility(
+            visibleLevelIds: state.visibleLevelIds,
+          ).validatedAgainst(widget.levels);
+    final levelsById = {for (final level in widget.levels) level.id: level};
+    final levelIdByElement = <String, String?>{};
+    for (final element in schema.elements) {
+      final levelId = widget.levelIdForElement?.call(element.id);
+      if (levelId != null && !levelsById.containsKey(levelId)) {
+        throw ArgumentError(
+          'Element ${element.id} references unknown level "$levelId".',
+        );
+      }
+      levelIdByElement[element.id] = levelId;
+    }
+    final visibleElements = schema.elements.where((element) =>
+      levelVisibility.isVisible(levelIdByElement[element.id]),
+    ).toList(growable: false);
+    final visibleLevels = widget.levels.where(
+      (level) => levelVisibility.isVisible(level.id),
+    ).toList(growable: false);
 
-    final content = _viewMode == DigitViewMode.scene3D && widget.scene3DBuilder != null
-        ? widget.scene3DBuilder!(
+    final content = _viewMode == DigitViewMode.scene3D &&
+            (widget.multiLevelScene3DBuilder != null || widget.scene3DBuilder != null)
+        ? (widget.multiLevelScene3DBuilder != null
+            ? widget.multiLevelScene3DBuilder!(
             context,
             schema,
             state.selectedIds,
             (id) => controller.selectOnly(id),
+            widget.levels,
+            widget.levels.isEmpty ? null : state.visibleLevelIds,
+            widget.levelIdForElement,
           )
+            : widget.scene3DBuilder!(
+                context,
+                schema,
+                state.selectedIds,
+                (id) => controller.selectOnly(id),
+              ))
         : Transform(
       transform: Matrix4.identity()
         ..translate(_panOffset.dx, _panOffset.dy)
@@ -218,8 +264,12 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               Positioned.fill(
                 child: CustomPaint(
                   painter: _IsometricLayoutPainter(
-                    schema: schema,
+                    schema: schema.copyWith(elements: visibleElements),
                     selectedIds: state.selectedIds,
+                    elevationForElement: (id) =>
+                        levelsById[levelIdByElement[id]]?.elevation ?? 0,
+                    levels: visibleLevels,
+                    hasLevelDescriptors: widget.levels.isNotEmpty,
                     surfaceColor: Theme.of(context).colorScheme.surfaceContainerLowest,
                     outlineColor: Theme.of(context).colorScheme.outline,
                     primaryColor: Theme.of(context).colorScheme.primary,
@@ -237,7 +287,24 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 decoration: BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.outline)),
               ),
             ),
-            for (final element in schema.elements)
+            for (final level in visibleLevels)
+              Positioned(
+                left: level.planBounds.left * kPixelsPerMeter,
+                top: level.planBounds.top * kPixelsPerMeter,
+                width: level.planBounds.width * kPixelsPerMeter,
+                height: level.planBounds.height * kPixelsPerMeter,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.7),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            for (final element in visibleElements)
               ElementView(
                 key: ValueKey(element.id),
                 element: element,
@@ -395,6 +462,9 @@ class _IsometricLayoutPainter extends CustomPainter {
   const _IsometricLayoutPainter({
     required this.schema,
     required this.selectedIds,
+    required this.elevationForElement,
+    required this.levels,
+    required this.hasLevelDescriptors,
     required this.surfaceColor,
     required this.outlineColor,
     required this.primaryColor,
@@ -402,6 +472,9 @@ class _IsometricLayoutPainter extends CustomPainter {
 
   final LayoutSchema schema;
   final Set<String> selectedIds;
+  final double Function(String elementId) elevationForElement;
+  final List<DigitLevelDescriptor> levels;
+  final bool hasLevelDescriptors;
   final Color surfaceColor;
   final Color outlineColor;
   final Color primaryColor;
@@ -436,14 +509,19 @@ class _IsometricLayoutPainter extends CustomPainter {
           centerY + dx * sine + dy * cosine,
         );
       }).toList(growable: false);
+      final baseElevation = elevationForElement(element.id);
       final bottom = planCorners
-          .map((corner) => projection.project(x: corner.$1, y: corner.$2))
+          .map((corner) => projection.project(
+                x: corner.$1,
+                y: corner.$2,
+                elevation: baseElevation,
+              ))
           .toList(growable: false);
       final top = planCorners
           .map((corner) => projection.project(
                 x: corner.$1,
                 y: corner.$2,
-                elevation: previewHeight,
+                elevation: baseElevation + previewHeight,
               ))
           .toList(growable: false);
       return (element: element, bottom: bottom, top: top);
@@ -452,10 +530,37 @@ class _IsometricLayoutPainter extends CustomPainter {
     final all = <DigitProjectedPoint>[
       for (final box in boxes) ...box.bottom,
       for (final box in boxes) ...box.top,
-      projection.project(x: 0, y: 0),
-      projection.project(x: schema.canvasSize.width, y: 0),
-      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
-      projection.project(x: 0, y: schema.canvasSize.depth),
+      if (!hasLevelDescriptors) ...[
+        projection.project(x: 0, y: 0),
+        projection.project(x: schema.canvasSize.width, y: 0),
+        projection.project(
+          x: schema.canvasSize.width,
+          y: schema.canvasSize.depth,
+        ),
+        projection.project(x: 0, y: schema.canvasSize.depth),
+      ],
+      for (final level in levels) ...[
+        projection.project(
+          x: level.planBounds.left,
+          y: level.planBounds.top,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.right,
+          y: level.planBounds.top,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.right,
+          y: level.planBounds.bottom,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.left,
+          y: level.planBounds.bottom,
+          elevation: level.elevation,
+        ),
+      ],
     ];
     if (all.isEmpty) return;
     final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
@@ -479,21 +584,54 @@ class _IsometricLayoutPainter extends CustomPainter {
       ..addPolygon(points.skip(1).map(point).toList(growable: false), true)
       ..close();
 
-    final floor = <DigitProjectedPoint>[
-      projection.project(x: 0, y: 0),
-      projection.project(x: schema.canvasSize.width, y: 0),
-      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
-      projection.project(x: 0, y: schema.canvasSize.depth),
-    ];
+    final floorBounds = !hasLevelDescriptors
+        ? [
+            DigitRect(
+              left: 0,
+              top: 0,
+              width: schema.canvasSize.width,
+              height: schema.canvasSize.depth,
+            ),
+          ]
+        : levels.map((level) => level.planBounds).toList(growable: false);
+    final floorElevations = !hasLevelDescriptors
+        ? const [0.0]
+        : levels.map((level) => level.elevation).toList(growable: false);
     final floorPaint = Paint()
       ..color = outlineColor.withOpacity(0.08)
       ..style = PaintingStyle.fill;
-    canvas.drawPath(polygon(floor), floorPaint);
     final floorBorder = Paint()
       ..color = outlineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    canvas.drawPath(polygon(floor), floorBorder);
+    for (var index = 0; index < floorBounds.length; index++) {
+      final bounds = floorBounds[index];
+      final elevation = floorElevations[index];
+      final floor = <DigitProjectedPoint>[
+        projection.project(
+          x: bounds.left,
+          y: bounds.top,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.right,
+          y: bounds.top,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.right,
+          y: bounds.bottom,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.left,
+          y: bounds.bottom,
+          elevation: elevation,
+        ),
+      ];
+      canvas.drawPath(polygon(floor), floorPaint);
+      canvas.drawPath(polygon(floor), floorBorder);
+    }
 
     for (final box in boxes) {
       final selected = selectedIds.contains(box.element.id);
@@ -533,6 +671,9 @@ class _IsometricLayoutPainter extends CustomPainter {
   bool shouldRepaint(covariant _IsometricLayoutPainter oldDelegate) =>
       oldDelegate.schema != schema ||
       oldDelegate.selectedIds != selectedIds ||
+      oldDelegate.elevationForElement != elevationForElement ||
+      oldDelegate.levels != levels ||
+      oldDelegate.hasLevelDescriptors != hasLevelDescriptors ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.outlineColor != outlineColor ||
       oldDelegate.primaryColor != primaryColor;

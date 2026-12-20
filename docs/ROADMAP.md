@@ -101,3 +101,20 @@ shared editor command/history path.
 Core now provides a shared level descriptor (stable ID, plan bounds, absolute
 world-space elevation) and immutable visibility policy. This is presentation
 state only and does not change the canonical Digit document or Studio sidecar.
+
+
+### MP3 — Studio multi-level presentation integration
+
+Studio now accepts host-owned `DigitLevelDescriptor` records and an explicit
+stable-element-ID to level-ID resolver. The controller stores level visibility
+as transient UI state, outside layout serialization and undo history. Plan
+rendering filters by the same visible-level policy; isometric rendering uses
+the level's absolute elevation and plan bounds. The optional 3D adapter exposes
+a level-aware builder that maps those same descriptors to scene floors and
+passes the same visibility set to the renderer.
+
+The existing four-argument `Studio3DViewBuilder` remains source-compatible.
+Hosts opting into multi-level 3D should use
+`StudioScreen.multiLevelScene3DBuilder` with
+`buildDigitStudioMultiLevel3DView`. Floor membership remains host-owned;
+Studio does not reinterpret containment or change its persisted schema.

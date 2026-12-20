@@ -5,7 +5,7 @@
 /// authoritative level records into these descriptors.
 library;
 
-import 'digit_rect.dart';
+import 'geometry/digit_rect.dart';
 
 /// A level's stable identity, plan footprint and absolute world-space height.
 ///

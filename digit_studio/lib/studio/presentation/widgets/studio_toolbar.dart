@@ -13,11 +13,13 @@ import 'schema_dialogs.dart';
 class StudioToolbar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   final GlobalKey<LayoutCanvasState> canvasKey;
   final bool supports3D;
+  final List<DigitLevelDescriptor> levels;
 
   const StudioToolbar({
     super.key,
     required this.canvasKey,
     this.supports3D = false,
+    this.levels = const [],
   });
 
   @override
@@ -100,7 +102,31 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
             canvasKey.currentState?.setViewMode(selection.first);
           },
         ),
-        const SizedBox(width: 8),
+        if (widget.levels.isNotEmpty) ...[
+          PopupMenuButton<String>(
+            tooltip: 'Visible levels',
+            icon: const Icon(Icons.layers_outlined),
+            onSelected: (levelId) {
+              final current = state.visibleLevelIds == null
+                  ? widget.levels.map((level) => level.id).toSet()
+                  : Set<String>.of(state.visibleLevelIds!);
+              if (!current.remove(levelId)) current.add(levelId);
+              controller.setVisibleLevelIds(
+                current.length == widget.levels.length ? null : current,
+              );
+            },
+            itemBuilder: (context) => [
+              for (final level in widget.levels)
+                CheckedPopupMenuItem<String>(
+                  value: level.id,
+                  checked: state.visibleLevelIds == null ||
+                      state.visibleLevelIds!.contains(level.id),
+                  child: Text(level.label),
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
         SegmentedButton<StudioMode>(
           segments: const [
             ButtonSegment(value: StudioMode.design, label: Text('Workbench'), icon: Icon(Icons.edit_outlined)),
