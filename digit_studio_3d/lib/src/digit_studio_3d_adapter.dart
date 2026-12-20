@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
-import 'package:digit_studio/digit_studio.dart';
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:alhambra_digit_visualization_3d/digit_visualization_3d.dart';
+import 'package:digit_studio/digit_studio.dart';
+import 'package:flutter/material.dart';
 
 import 'digit_studio_3d_scene_mapper.dart';
 
@@ -44,5 +44,3 @@ Widget buildDigitStudioMultiLevel3DView(
     onNodeSelected: onNodeSelected,
   );
 }
-
-
