@@ -333,6 +333,130 @@ void main() {
     );
   });
 
+
+  testWidgets('isometric marquee excludes elements on hidden levels', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-hidden-level-marquee',
+      name: 'Hidden level marquee',
+      domainType: 'warehouse',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 21),
+      elements: const [
+        LayoutElement(
+          id: 'ground-rack',
+          typeId: 'rack',
+          label: 'Ground rack',
+          position: Point2D(2, 2),
+          size: Size2D(2, 1.5),
+        ),
+        LayoutElement(
+          id: 'upper-rack-hidden',
+          typeId: 'rack',
+          label: 'Upper rack',
+          position: Point2D(8, 5),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    const levels = [
+      DigitLevelDescriptor(
+        id: 'ground',
+        label: 'Ground',
+        planBounds: DigitRect(left: 0, top: 0, width: 12, height: 8),
+        elevation: 0,
+      ),
+      DigitLevelDescriptor(
+        id: 'upper',
+        label: 'Upper',
+        planBounds: DigitRect(left: 0, top: 0, width: 12, height: 8),
+        elevation: 0,
+      ),
+    ];
+    String? levelForElement(String id) => switch (id) {
+          'ground-rack' => 'ground',
+          'upper-rack-hidden' => 'upper',
+          _ => null,
+        };
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.setVisibleLevelIds({'ground'});
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          home: StudioScreen(
+            levels: levels,
+            levelIdForElement: levelForElement,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    expect(painterFinder, findsOneWidget);
+    final origin = tester.getTopLeft(painterFinder);
+    final projection = DigitIsometricProjection();
+    final visibleGeometry = DigitIsometricElementGeometry.fromElement(
+      schema.elements.first,
+      projection: projection,
+    );
+    final bounds = <DigitProjectedPoint>[
+      ...visibleGeometry.bottom,
+      ...visibleGeometry.top,
+      projection.project(x: 0, y: 0),
+      projection.project(x: 12, y: 0),
+      projection.project(x: 12, y: 8),
+      projection.project(x: 0, y: 8),
+    ];
+    final transform = DigitIsometricViewportTransform.fit(
+      points: bounds,
+      width: 240,
+      height: 160,
+    );
+    final hiddenGeometry = DigitIsometricElementGeometry.fromElement(
+      schema.elements.last,
+      projection: projection,
+    );
+    final hiddenTop = hiddenGeometry.top
+        .map(transform.projectedToViewport)
+        .toList(growable: false);
+    final minX = hiddenTop.map((point) => point.x).reduce(math.min).toDouble();
+    final maxX = hiddenTop.map((point) => point.x).reduce(math.max).toDouble();
+    final minY = hiddenTop.map((point) => point.y).reduce(math.min).toDouble();
+    final maxY = hiddenTop.map((point) => point.y).reduce(math.max).toDouble();
+    final start = origin + Offset(minX - 3, minY - 3);
+    final end = origin + Offset(maxX + 3, maxY + 3);
+
+    expect(tester.getRect(painterFinder).contains(start), isTrue);
+    expect(tester.getRect(painterFinder).contains(end), isTrue);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(end, timeStamp: const Duration(milliseconds: 250));
+    await tester.pump();
+    await gesture.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    expect(container.read(studioControllerProvider).selectedIds, isEmpty);
+    expect(
+      container.read(studioControllerProvider).schema.elements.length,
+      2,
+    );
+  });
+
   group('LayoutBackendConfig', () {
     test('normalizes the base URL path for relative resource resolution', () {
       final config = LayoutBackendConfig(
