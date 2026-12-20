@@ -59,7 +59,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Replacement validates a new session before swapping it atomically.
 - Selection, mode and snap preferences remain transient.
 - Typed schema is a read-only compatibility projection.
-- The final PR #35 Studio workflow failed at analysis; repair the analyzer failure and rerun dependency resolution, analysis and tests before marking this slice validated.
+- PR #35's final Studio workflow failed at analysis; the subsequent PR #62 repair did not make the complete CI matrix green. Keep the slice unvalidated until Studio and Core format/analyze/test gates pass.
 
 #### D2d.4b — Geometry and selection (PR #56 merged; validation repair required)
 
@@ -68,14 +68,17 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Host snap preference controls gesture snapping without forcing the visual grid off.
 - Completed canvas edits commit once through the host with the revision captured by the current build.
 - Undo/redo are delegated to the host; no second canvas history is created.
-- Widget tests cover selection, duplicate/commit, undo and redo, plus grid visibility independent from snapping. PR #56 Studio CI failed at analysis because the adapter passed invalid/duplicated arguments and omitted the Core import; a focused repair and green rerun are required. Add explicit move/resize/rotate gesture parity before rollout.
+- Widget tests cover selection, duplicate/commit, undo and redo, plus grid visibility independent from snapping. PR #56 exposed an invalid adapter call; PR #62 corrected the call/import, but its final CI matrix still failed on formatter/analyzer gates. Add explicit move/resize/rotate gesture parity and green CI before rollout.
 - Production `StudioScreen` remains unchanged.
 
-#### D2d.4c — Palette and inspector (next)
+#### D2d.4c — Palette and inspector host commands (in progress)
 
-- Palette insertion resolves domain defaults in Studio, creates stable Core node IDs and commits through host commands.
-- Generic geometry edits use Core operations; domain-only metadata/status stays in the Studio host/sidecar.
-- Preserve lock, snapping, units and selection behavior.
+- `DigitStudioHostController.addElement` resolves a Studio `ElementTypeDef` default into a stable Core node and commits once through the paired session.
+- Host commands now cover geometry, absolute rotation, label, design-time lock and multi-node removal using Core document operations.
+- Palette placement honors the host snap preference and schema grid size; insertion selects the new stable node ID.
+- Mutations are rejected in Operation Viewer mode. Operational status remains outside Core history.
+- Tests cover insertion, grid snapping, selection, single-step history, inspector geometry/rotation/label/lock edits, undo and read-only mode.
+- Remaining: wire the existing palette and inspector presentation widgets to these host commands, preserve Studio-only status/properties/hierarchy edits through explicit sidecar commands, and add widget-level interaction parity before production route rollout.
 
 #### D2d.4d — Arrange, layers and generators
 
