@@ -76,6 +76,61 @@ final class DigitStudioDocument {
     }
     return DigitStudioDocument._(next, _copyMap(_studioPayload));
   }
+
+  /// Returns a paired snapshot with one Studio hierarchy relationship changed.
+  ///
+  /// Parent links remain Studio-owned metadata, but the change is committed by
+  /// the enclosing editor session so it shares the same undo/redo history as
+  /// Core geometry and other document edits. A null parent removes the link.
+  DigitStudioDocument withParent(String nodeId, String? parentId) {
+    if (document.nodeById(nodeId) == null) {
+      throw StateError('Unknown layout node: $nodeId');
+    }
+    if (parentId != null) {
+      if (parentId == nodeId) {
+        throw ArgumentError('A node cannot be its own parent.');
+      }
+      if (document.nodeById(parentId) == null) {
+        throw StateError('Unknown parent layout node: $parentId');
+      }
+    }
+
+    final payload = _copyMap(_studioPayload);
+    final rawElements = payload['elements'];
+    if (rawElements is! List) {
+      throw StateError('Studio document elements must be a list.');
+    }
+    final elements = rawElements.whereType<Map>().map(_stringMap).toList();
+    final byId = <String, Map<String, Object?>>{
+      for (final element in elements)
+        if (element['id'] is String) element['id'] as String: element,
+    };
+    final target = byId[nodeId];
+    if (target == null) {
+      throw StateError('Studio sidecar is missing node: $nodeId');
+    }
+
+    // Reject cycles before changing the copied payload.
+    var ancestor = parentId;
+    final visited = <String>{};
+    while (ancestor != null) {
+      if (ancestor == nodeId) {
+        throw ArgumentError('Studio hierarchy cannot contain a parent cycle.');
+      }
+      if (!visited.add(ancestor)) {
+        throw StateError('Existing Studio hierarchy contains a parent cycle.');
+      }
+      ancestor = byId[ancestor]?['parentId'] as String?;
+    }
+
+    if (parentId == null) {
+      target.remove('parentId');
+    } else {
+      target['parentId'] = parentId;
+    }
+    payload['elements'] = elements;
+    return DigitStudioDocument._(document, payload);
+  }
 }
 
 /// Lossless bridge between Studio's persisted JSON contract and Digit Core.
