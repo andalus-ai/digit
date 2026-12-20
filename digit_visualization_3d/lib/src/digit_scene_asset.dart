@@ -56,9 +56,8 @@ final class DigitSceneAsset {
         'Level ID cannot be blank.',
       );
     }
-    final hasUriScheme = RegExp(
-      r'^[a-zA-Z][a-zA-Z0-9+.-]*:',
-    ).hasMatch(assetPath);
+    final hasUriScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:')
+        .hasMatch(assetPath);
     if (assetPath.trim().isEmpty ||
         hasUriScheme ||
         !assetPath.toLowerCase().endsWith('.glb')) {
