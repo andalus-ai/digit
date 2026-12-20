@@ -461,7 +461,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onPanStart: (details) {
-              if (isDesign && HardwareKeyboard.instance.isShiftPressed) {
+              if (_viewMode == DigitViewMode.plan2D &&
+                  isDesign &&
+                  HardwareKeyboard.instance.isShiftPressed) {
                 final local = _globalToCanvasPixels(details.globalPosition);
                 setState(() {
                   _marqueeStart = local;
