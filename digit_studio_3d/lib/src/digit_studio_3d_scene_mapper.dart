@@ -64,32 +64,36 @@ abstract final class DigitStudio3DSceneMapper {
         .toList(growable: false);
     final fallbackLevelId = levels.isEmpty ? effectiveLevels.single.id : null;
 
-    final boxes = schema.elements.map((element) {
-      final resolvedLevelId =
-          levelIdForElement?.call(element.id) ?? fallbackLevelId;
-      if (resolvedLevelId != null && !levelIds.contains(resolvedLevelId)) {
-        throw ArgumentError(
-          'Element ${element.id} references unknown level "$resolvedLevelId".',
-        );
-      }
-      final resolvedLevel = resolvedLevelId == null
-          ? null
-          : effectiveLevels.firstWhere((level) => level.id == resolvedLevelId);
-      return DigitSceneBox(
-        id: element.id,
-        label: element.label.isEmpty ? element.typeId : element.label,
-        centerX: element.position.x + element.size.width / 2,
-        centerY: -(element.position.y + element.size.depth / 2),
-        elevation: resolvedLevel?.elevation ?? 0,
-        width: element.size.width,
-        depth: element.size.depth,
-        height: previewExtrusion,
-        // Studio's plan canvas is Y-down and its positive angle is clockwise.
-        // Digit's Y-north frame therefore requires the opposite yaw sign.
-        rotationDeg: -element.rotationDeg,
-        levelId: resolvedLevelId,
-      );
-    }).toList(growable: false);
+    final boxes = schema.elements
+        .map((element) {
+          final resolvedLevelId =
+              levelIdForElement?.call(element.id) ?? fallbackLevelId;
+          if (resolvedLevelId != null && !levelIds.contains(resolvedLevelId)) {
+            throw ArgumentError(
+              'Element ${element.id} references unknown level "$resolvedLevelId".',
+            );
+          }
+          final resolvedLevel = resolvedLevelId == null
+              ? null
+              : effectiveLevels.firstWhere(
+                  (level) => level.id == resolvedLevelId,
+                );
+          return DigitSceneBox(
+            id: element.id,
+            label: element.label.isEmpty ? element.typeId : element.label,
+            centerX: element.position.x + element.size.width / 2,
+            centerY: -(element.position.y + element.size.depth / 2),
+            elevation: resolvedLevel?.elevation ?? 0,
+            width: element.size.width,
+            depth: element.size.depth,
+            height: previewExtrusion,
+            // Studio's plan canvas is Y-down and its positive angle is clockwise.
+            // Digit's Y-north frame therefore requires the opposite yaw sign.
+            rotationDeg: -element.rotationDeg,
+            levelId: resolvedLevelId,
+          );
+        })
+        .toList(growable: false);
 
     return DigitStudio3DScene(
       boxes: List.unmodifiable(boxes),
