@@ -1,4 +1,5 @@
 import 'package:digit_studio/digit_studio.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:alhambra_digit_studio_3d/digit_studio_3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,6 +45,106 @@ void main() {
       expect(scene.levels.single.width, 40);
       expect(scene.levels.single.depth, 30);
       expect(scene.levels.single.elevation, 0);
+    });
+
+    test('maps host-owned level elevation and stable membership', () {
+      final schema = LayoutSchema(
+        id: 'multi-level',
+        name: 'Warehouse',
+        domainType: 'warehouse',
+        canvasSize: const Size2D(width: 50, depth: 40),
+        gridSize: 1,
+        updatedAt: DateTime.utc(2026, 12, 20),
+        elements: const [
+          LayoutElement(
+            id: 'rack-upper',
+            typeId: 'rack',
+            label: 'Upper rack',
+            position: Point2D(5, 7),
+            size: Size2D(width: 4, depth: 2),
+          ),
+        ],
+      );
+      const levels = [
+        DigitLevelDescriptor(
+          id: 'ground',
+          label: 'Ground',
+          planBounds: DigitRect(
+            left: 0,
+            top: 0,
+            width: 50,
+            height: 40,
+          ),
+          elevation: 0,
+        ),
+        DigitLevelDescriptor(
+          id: 'mezzanine',
+          label: 'Mezzanine',
+          planBounds: DigitRect(
+            left: 2,
+            top: 3,
+            width: 30,
+            height: 20,
+          ),
+          elevation: 4.25,
+        ),
+      ];
+
+      final scene = DigitStudio3DSceneMapper.fromLayout(
+        schema,
+        levels: levels,
+        levelIdForElement: (id) => id == 'rack-upper' ? 'mezzanine' : null,
+      );
+
+      expect(scene.levels, hasLength(2));
+      expect(scene.levels.last.id, 'mezzanine');
+      expect(scene.levels.last.elevation, 4.25);
+      expect(scene.levels.last.centerX, 17);
+      expect(scene.levels.last.centerY, -13);
+      expect(scene.boxes.single.levelId, 'mezzanine');
+      expect(scene.boxes.single.elevation, 4.25);
+    });
+
+    test('rejects an element mapped to an undeclared level', () {
+      final schema = LayoutSchema(
+        id: 'invalid-level',
+        name: 'Invalid',
+        domainType: 'warehouse',
+        canvasSize: const Size2D(width: 10, depth: 10),
+        gridSize: 1,
+        updatedAt: DateTime.utc(2026, 12, 20),
+        elements: const [
+          LayoutElement(
+            id: 'rack-01',
+            typeId: 'rack',
+            label: 'Rack 01',
+            position: Point2D(1, 1),
+            size: Size2D(width: 2, depth: 2),
+          ),
+        ],
+      );
+      const levels = [
+        DigitLevelDescriptor(
+          id: 'ground',
+          label: 'Ground',
+          planBounds: DigitRect(
+            left: 0,
+            top: 0,
+            width: 10,
+            height: 10,
+          ),
+          elevation: 0,
+        ),
+      ];
+
+      expect(
+        () => DigitStudio3DSceneMapper.fromLayout(
+          schema,
+          levels: levels,
+          levelIdForElement: (_) => 'unknown',
+        ),
+        throwsArgumentError,
+      );
     });
 
     test('maps an empty layout to a valid empty ground-level scene', () {
