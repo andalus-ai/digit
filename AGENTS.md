@@ -101,3 +101,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 45. **Core and Studio sidecar edits share one paired history.** Any design-time mutation of Studio-owned hierarchy or metadata must commit a complete `DigitStudioDocument` snapshot through `DigitStudioEditorSession`; Core geometry and sidecar-only changes advance the same monotonic document revision and share one undo/redo stack. Sidecar commands must validate stable node references and hierarchy cycles before committing. Undo/redo restores Core data and sidecar data atomically. Operational status, telemetry, freshness and other live runtime projections must never enter this design-time history.
+## Gesture and renderer integration validation
+- Widget drag tests must move far enough beyond Flutter's touch slop to reliably exercise scale/drag recognizers; assert the resulting geometry and exactly one host revision.
+- Keep Flutter Material and `flutter_scene` material namespaces unambiguous in the optional 3D renderer. Convert Flutter pointer coordinates to the scene API's `Vector2` and `Size2D` types at the renderer boundary.
