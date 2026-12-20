@@ -600,16 +600,16 @@ class _IsometricLayoutPainter extends CustomPainter {
       final selected = selectedIds.contains(box.element.id);
       final color = selected ? primaryColor : primaryColor.withOpacity(0.58);
       final sideA = Path()
-        ..moveTo(point(box.geometry.bottom[0]).dx, point(box.bottom[0]).dy)
-        ..lineTo(point(box.bottom[1]).dx, point(box.bottom[1]).dy)
-        ..lineTo(point(box.geometry.top[1]).dx, point(box.top[1]).dy)
-        ..lineTo(point(box.top[0]).dx, point(box.top[0]).dy)
+        ..moveTo(point(box.geometry.bottom[0]).dx, point(box.geometry.bottom[0]).dy)
+        ..lineTo(point(box.geometry.bottom[1]).dx, point(box.geometry.bottom[1]).dy)
+        ..lineTo(point(box.geometry.top[1]).dx, point(box.geometry.top[1]).dy)
+        ..lineTo(point(box.geometry.top[0]).dx, point(box.geometry.top[0]).dy)
         ..close();
       final sideB = Path()
-        ..moveTo(point(box.bottom[1]).dx, point(box.bottom[1]).dy)
-        ..lineTo(point(box.bottom[2]).dx, point(box.bottom[2]).dy)
-        ..lineTo(point(box.top[2]).dx, point(box.top[2]).dy)
-        ..lineTo(point(box.top[1]).dx, point(box.top[1]).dy)
+        ..moveTo(point(box.geometry.bottom[1]).dx, point(box.geometry.bottom[1]).dy)
+        ..lineTo(point(box.geometry.bottom[2]).dx, point(box.geometry.bottom[2]).dy)
+        ..lineTo(point(box.geometry.top[2]).dx, point(box.geometry.top[2]).dy)
+        ..lineTo(point(box.geometry.top[1]).dx, point(box.geometry.top[1]).dy)
         ..close();
       final sidePaint = Paint()..color = color.withOpacity(selected ? 0.72 : 0.42);
       canvas.drawPath(sideA, sidePaint);
@@ -622,11 +622,11 @@ class _IsometricLayoutPainter extends CustomPainter {
         ..color = selected ? primaryColor : outlineColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = selected ? 2 : 1;
-      canvas.drawPath(polygon(box.top), edge);
-      canvas.drawLine(point(box.bottom[0]), point(box.top[0]), edge);
-      canvas.drawLine(point(box.bottom[1]), point(box.top[1]), edge);
-      canvas.drawLine(point(box.bottom[2]), point(box.top[2]), edge);
-      canvas.drawLine(point(box.bottom[3]), point(box.top[3]), edge);
+      canvas.drawPath(polygon(box.geometry.top), edge);
+      canvas.drawLine(point(box.geometry.bottom[0]), point(box.geometry.top[0]), edge);
+      canvas.drawLine(point(box.geometry.bottom[1]), point(box.geometry.top[1]), edge);
+      canvas.drawLine(point(box.geometry.bottom[2]), point(box.geometry.top[2]), edge);
+      canvas.drawLine(point(box.geometry.bottom[3]), point(box.geometry.top[3]), edge);
     }
   }
 
