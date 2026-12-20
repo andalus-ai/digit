@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_scene/scene.dart' hide Material;
+import 'package:flutter_scene/scene.dart' as scene_material show Material;
 import 'package:flutter_scene/scene.dart' as scene show Size2D;
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -544,7 +545,7 @@ final class _CachedMesh {
   final double height;
   final int color;
   final Geometry geometry;
-  final Material material;
+  final scene_material.Material material;
 
   bool matches(DigitSceneBox box) =>
       width == box.width &&
