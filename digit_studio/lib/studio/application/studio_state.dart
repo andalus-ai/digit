@@ -1,6 +1,8 @@
 import '../domain/digit_element.dart';
 import '../domain/digit_schema.dart';
 
+
+
 /// `design` = the click-and-drag Workbench. `operate` = the read-only
 /// Operation Viewer.
 enum StudioMode { design, operate }
@@ -15,6 +17,8 @@ class StudioState {
   final bool snapToGrid;
   final bool canUndo;
   final bool canRedo;
+  /// Null means all host-provided levels are visible; empty means none.
+  final Set<String>? visibleLevelIds;
 
   const StudioState({
     required this.schema,
@@ -23,6 +27,7 @@ class StudioState {
     this.snapToGrid = true,
     this.canUndo = false,
     this.canRedo = false,
+    this.visibleLevelIds,
   });
 
   bool get hasSelection => selectedIds.isNotEmpty;
@@ -42,6 +47,8 @@ class StudioState {
     bool? snapToGrid,
     bool? canUndo,
     bool? canRedo,
+    Set<String>? visibleLevelIds,
+    bool clearVisibleLevelIds = false,
   }) {
     return StudioState(
       schema: schema ?? this.schema,
@@ -50,6 +57,9 @@ class StudioState {
       snapToGrid: snapToGrid ?? this.snapToGrid,
       canUndo: canUndo ?? this.canUndo,
       canRedo: canRedo ?? this.canRedo,
+      visibleLevelIds: clearVisibleLevelIds
+          ? null
+          : (visibleLevelIds ?? this.visibleLevelIds),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
   group('Digit Studio domain presets', () {
@@ -46,6 +47,29 @@ void main() {
       expect(decoded.domainType, 'warehouse');
       expect(decoded.elements.single.id, 'rack-01');
       expect(decoded.elements.single.properties['capacity'], 24);
+    });
+  });
+
+  group('Studio level visibility state', () {
+    test('changes visibility without document history or selection mutation', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final controller = container.read(studioControllerProvider.notifier);
+      final before = container.read(studioControllerProvider);
+
+      controller.setVisibleLevelIds({'mezzanine'});
+
+      final after = container.read(studioControllerProvider);
+      expect(after.visibleLevelIds, {'mezzanine'});
+      expect(after.schema, same(before.schema));
+      expect(after.selectedIds, before.selectedIds);
+      expect(after.canUndo, before.canUndo);
+
+      controller.setVisibleLevelIds(null);
+      expect(
+        container.read(studioControllerProvider).visibleLevelIds,
+        isNull,
+      );
     });
   });
 
