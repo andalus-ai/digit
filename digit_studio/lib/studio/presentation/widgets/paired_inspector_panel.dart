@@ -1,9 +1,9 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
 
+import '../../../widgets/numeric_field.dart';
 import '../../application/digit_studio_host_controller.dart';
 import '../../application/studio_state.dart';
-import '../../../widgets/numeric_field.dart';
 
 /// Design-time inspector for the paired Studio host.
 ///
@@ -36,7 +36,7 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
-            onPressed: canDuplicate
+            onPressed: canDuplicate && state.mode == StudioMode.design
                 ? () => host.duplicateNodes(state.selectedNodeIds)
                 : null,
             icon: const Icon(Icons.copy_outlined),
@@ -185,7 +185,7 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
           runSpacing: 8,
           children: [
             OutlinedButton.icon(
-              onPressed: node.isLocked
+              onPressed: node.isLocked || state.mode != StudioMode.design
                   ? null
                   : () => host.duplicateNodes([node.id]),
               icon: const Icon(Icons.copy_outlined, size: 16),
