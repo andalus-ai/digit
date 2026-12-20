@@ -457,6 +457,147 @@ void main() {
     );
   });
 
+
+  testWidgets(
+    'isometric hit testing ignores hidden levels and preserves hidden selection',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final controller = container.read(studioControllerProvider.notifier);
+      final schema = LayoutSchema(
+        id: 'isometric-hidden-level-hit-test',
+        name: 'Hidden level hit test',
+        domainType: 'warehouse',
+        canvasSize: const Size2D(12, 8),
+        gridSize: 1,
+        updatedAt: DateTime.utc(2026, 12, 21),
+        elements: const [
+          LayoutElement(
+            id: 'ground-rack',
+            typeId: 'rack',
+            label: 'Ground rack',
+            position: Point2D(4, 3),
+            size: Size2D(2, 1.5),
+          ),
+          LayoutElement(
+            id: 'upper-rack',
+            typeId: 'rack',
+            label: 'Upper rack',
+            position: Point2D(4, 3),
+            size: Size2D(2, 1.5),
+          ),
+        ],
+      );
+      const levels = [
+        DigitLevelDescriptor(
+          id: 'ground',
+          label: 'Ground',
+          planBounds: DigitRect(left: 0, top: 0, width: 12, height: 8),
+          elevation: 0,
+        ),
+        DigitLevelDescriptor(
+          id: 'upper',
+          label: 'Upper',
+          planBounds: DigitRect(left: 0, top: 0, width: 12, height: 8),
+          elevation: 0,
+        ),
+      ];
+      String? levelForElement(String id) => switch (id) {
+            'ground-rack' => 'ground',
+            'upper-rack' => 'upper',
+            _ => null,
+          };
+
+      controller.importJson(jsonEncode(schema.toJson()));
+      controller.selectOnly('upper-rack');
+      controller.setVisibleLevelIds({'ground'});
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: StudioScreen(
+              levels: levels,
+              levelIdForElement: levelForElement,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Visibility is transient presentation state: it must not discard a
+      // valid host-owned selection merely because its level is hidden.
+      expect(
+        container.read(studioControllerProvider).selectedIds,
+        {'upper-rack'},
+      );
+
+      await tester.tap(find.text('Isometric'));
+      await tester.pumpAndSettle();
+
+      final painterFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter.toString().contains('_IsometricLayoutPainter'),
+      );
+      expect(painterFinder, findsOneWidget);
+      final origin = tester.getTopLeft(painterFinder);
+      final projection = DigitIsometricProjection();
+      final visibleGeometry = DigitIsometricElementGeometry.fromElement(
+        schema.elements.first,
+        projection: projection,
+      );
+      final bounds = <DigitProjectedPoint>[
+        ...visibleGeometry.bottom,
+        ...visibleGeometry.top,
+        projection.project(x: 0, y: 0),
+        projection.project(x: 12, y: 0),
+        projection.project(x: 12, y: 8),
+        projection.project(x: 0, y: 8),
+      ];
+      final transform = DigitIsometricViewportTransform.fit(
+        points: bounds,
+        width: 240,
+        height: 160,
+      );
+      final center = DigitProjectedPoint(
+        visibleGeometry.top.map((point) => point.x).reduce((a, b) => a + b) /
+            visibleGeometry.top.length,
+        visibleGeometry.top.map((point) => point.y).reduce((a, b) => a + b) /
+            visibleGeometry.top.length,
+      );
+      final tapPoint = origin + transform.projectedToViewport(center);
+
+      await tester.tapAt(tapPoint);
+      await tester.pumpAndSettle();
+
+      // Both objects occupy the same projected footprint. Only the visible
+      // ground-level object participates in hit testing.
+      expect(
+        container.read(studioControllerProvider).selectedIds,
+        {'ground-rack'},
+      );
+
+      controller.setVisibleLevelIds({'upper'});
+      await tester.pumpAndSettle();
+      expect(
+        container.read(studioControllerProvider).selectedIds,
+        {'ground-rack'},
+      );
+      controller.setVisibleLevelIds({'ground'});
+      await tester.pumpAndSettle();
+      expect(
+        container.read(studioControllerProvider).selectedIds,
+        {'ground-rack'},
+      );
+      expect(
+        container.read(studioControllerProvider).schema.elements
+            .map((element) => element.id),
+        ['ground-rack', 'upper-rack'],
+      );
+    },
+  );
+
   group('LayoutBackendConfig', () {
     test('normalizes the base URL path for relative resource resolution', () {
       final config = LayoutBackendConfig(
