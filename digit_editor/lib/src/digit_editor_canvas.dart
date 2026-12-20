@@ -38,7 +38,6 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.enableAlignmentSnapping = true,
     this.alignmentSnapThreshold = 8,
     this.createEditorId,
-    this.historyMode = LayoutEditorHistoryMode.selfManaged,
     this.canUndo = false,
     this.canRedo = false,
     this.onUndoRequested,
@@ -78,8 +77,6 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double alignmentSnapThreshold;
   /// Host-supplied stable ID factory for duplicate nodes and editor groups.
   final String Function(String prefix)? createEditorId;
-  /// Selects self-managed compatibility mode or host-owned history mode.
-  final LayoutEditorHistoryMode historyMode;
   /// Host history availability; used only in [LayoutEditorHistoryMode.hostManaged].
   final bool canUndo;
   final bool canRedo;

@@ -1,4 +1,3 @@
-import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:alhambra_digit_editor/digit_editor.dart';
 import 'package:flutter/material.dart';
 
@@ -59,7 +58,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       gridSize: gridSize ?? preset.defaultGridSize,
       showGrid: showGrid,
       createEditorId: createEditorId,
-      historyMode: LayoutEditorHistoryMode.hostManaged,
+      historyMode: LayoutEditorHistoryMode.hostControlled,
       canUndo: session.canUndo,
       canRedo: session.canRedo,
       onDocumentChanged: (next) {

@@ -4,24 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('DigitSceneAsset', () {
-    test('accepts a version-resolved bundle asset with explicit fallback bounds', () {
-      const asset = DigitSceneAsset(
-        id: 'oven-01',
-        label: 'Kitchen oven',
-        assetPath: 'assets/models/oven.glb',
-        centerX: 4,
-        centerY: 3,
-        elevation: 0,
-        scaleX: 1,
-        scaleY: 1,
-        scaleZ: 1,
-        fallbackWidth: 1.2,
-        fallbackDepth: 0.9,
-        fallbackHeight: 1.8,
-      );
+    test(
+      'accepts a version-resolved bundle asset with explicit fallback bounds',
+      () {
+        const asset = DigitSceneAsset(
+          id: 'oven-01',
+          label: 'Kitchen oven',
+          assetPath: 'assets/models/oven.glb',
+          centerX: 4,
+          centerY: 3,
+          elevation: 0,
+          scaleX: 1,
+          scaleY: 1,
+          scaleZ: 1,
+          fallbackWidth: 1.2,
+          fallbackDepth: 0.9,
+          fallbackHeight: 1.8,
+        );
 
-      expect(asset.validated(), same(asset));
-    });
+        expect(asset.validated(), same(asset));
+      },
+    );
 
     test('rejects blank IDs, labels and asset paths', () {
       const asset = DigitSceneAsset(
@@ -113,49 +116,49 @@ void main() {
       expect(level.validated(), same(level));
     });
 
-    test('rejects invalid extents, non-finite elevation and blank identity', () {
-      const invalidWidth = DigitSceneLevel(
-        id: 'level-01',
-        label: 'Ground',
-        centerX: 0,
-        centerY: 0,
-        width: 0,
-        depth: 10,
-        elevation: 0,
-      );
-      const invalidElevation = DigitSceneLevel(
-        id: 'level-02',
-        label: 'First',
-        centerX: 0,
-        centerY: 0,
-        width: 10,
-        depth: 10,
-        elevation: double.infinity,
-      );
-      const blankId = DigitSceneLevel(
-        id: ' ',
-        label: 'Ground',
-        centerX: 0,
-        centerY: 0,
-        width: 10,
-        depth: 10,
-        elevation: 0,
-      );
+    test(
+      'rejects invalid extents, non-finite elevation and blank identity',
+      () {
+        const invalidWidth = DigitSceneLevel(
+          id: 'level-01',
+          label: 'Ground',
+          centerX: 0,
+          centerY: 0,
+          width: 0,
+          depth: 10,
+          elevation: 0,
+        );
+        const invalidElevation = DigitSceneLevel(
+          id: 'level-02',
+          label: 'First',
+          centerX: 0,
+          centerY: 0,
+          width: 10,
+          depth: 10,
+          elevation: double.infinity,
+        );
+        const blankId = DigitSceneLevel(
+          id: ' ',
+          label: 'Ground',
+          centerX: 0,
+          centerY: 0,
+          width: 10,
+          depth: 10,
+          elevation: 0,
+        );
 
-      expect(invalidWidth.validated, throwsArgumentError);
-      expect(invalidElevation.validated, throwsArgumentError);
-      expect(blankId.validated, throwsArgumentError);
-    });
+        expect(invalidWidth.validated, throwsArgumentError);
+        expect(invalidElevation.validated, throwsArgumentError);
+        expect(blankId.validated, throwsArgumentError);
+      },
+    );
   });
 
   group('DigitSceneNodeIdResolver', () {
     test('resolves a primitive mesh by its stable Digit node ID', () {
       final node = Node(name: 'table-01');
 
-      expect(
-        DigitSceneNodeIdResolver.resolve(node, {'table-01'}),
-        'table-01',
-      );
+      expect(DigitSceneNodeIdResolver.resolve(node, {'table-01'}), 'table-01');
     });
 
     test('walks nested GLB mesh ancestors to the owning asset ID', () {

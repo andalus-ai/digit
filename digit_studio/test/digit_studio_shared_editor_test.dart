@@ -1,4 +1,3 @@
-import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,7 +22,10 @@ Map<String, Object?> _fixture() => {
 };
 
 Future<void> _tapCanvasAt(WidgetTester tester, Offset position) =>
-    tester.tapAt(tester.getTopLeft(find.byType(CustomPaint)) + position);
+    tester.tapAt(
+      tester.getTopLeft(find.byKey(const ValueKey('shared-editor-host'))) +
+          position,
+    );
 
 void main() {
   testWidgets('commits one shared-editor operation to the paired Studio session', (
@@ -32,11 +34,11 @@ void main() {
     final session = DigitStudioEditorSession.openJson(_fixture());
     var sessionChangeCount = 0;
     var selectedNodeIds = <String>[];
-    late StateSetter hostSetState;
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SizedBox(
+          key: const ValueKey('shared-editor-host'),
           width: 400,
           height: 300,
           child: StatefulBuilder(
@@ -90,6 +92,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: SizedBox(
+          key: const ValueKey('shared-editor-host'),
           width: 400,
           height: 300,
           child: StatefulBuilder(
