@@ -123,6 +123,35 @@ final class DigitIsometricElementGeometry {
   }
 }
 
+
+/// Applies the isometric marquee modifier policy without mutating either input.
+///
+/// Toggle takes precedence if both modifier flags are true (for example,
+/// when a platform reports overlapping modifier states). Plain selection
+/// replaces the current set; additive selection unions it; toggle selection
+/// computes the symmetric difference.
+Set<String> applyIsometricMarqueeSelection({
+  required Iterable<String> currentSelection,
+  required Iterable<String> hitIds,
+  bool additive = false,
+  bool toggle = false,
+}) {
+  final next = Set<String>.of(currentSelection);
+  final hits = hitIds.toSet();
+  if (toggle) {
+    for (final id in hits) {
+      if (!next.remove(id)) next.add(id);
+    }
+  } else if (additive) {
+    next.addAll(hits);
+  } else {
+    next
+      ..clear()
+      ..addAll(hits);
+  }
+  return next;
+}
+
 /// Resolves overlapping isometric top faces using painter order.
 ///
 /// Supply geometries in the exact order they are painted (back-to-front).
