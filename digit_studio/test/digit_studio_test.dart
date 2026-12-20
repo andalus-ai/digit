@@ -333,6 +333,219 @@ void main() {
     );
   });
 
+
+  testWidgets('Control-drag marquee toggles hit IDs by symmetric difference', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-toggle-marquee-widget',
+      name: 'Isometric toggle marquee',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 21),
+      elements: const [
+        LayoutElement(
+          id: 'table-toggle-01',
+          typeId: 'table_2',
+          label: 'Table 01',
+          position: Point2D(2, 2),
+          size: Size2D(2, 1.5),
+        ),
+        LayoutElement(
+          id: 'table-toggle-02',
+          typeId: 'table_2',
+          label: 'Table 02',
+          position: Point2D(8, 5),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectMultiple({'table-toggle-01', 'table-toggle-02'});
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    final origin = tester.getTopLeft(painterFinder);
+    final projection = DigitIsometricProjection();
+    final geometries = schema.elements
+        .map(
+          (element) => DigitIsometricElementGeometry.fromElement(
+            element,
+            projection: projection,
+          ),
+        )
+        .toList(growable: false);
+    final bounds = <DigitProjectedPoint>[
+      projection.project(x: 0, y: 0),
+      projection.project(x: 12, y: 0),
+      projection.project(x: 12, y: 8),
+      projection.project(x: 0, y: 8),
+      for (final geometry in geometries) ...geometry.bottom,
+      for (final geometry in geometries) ...geometry.top,
+    ];
+    final transform = DigitIsometricViewportTransform.fit(
+      points: bounds,
+      width: 240,
+      height: 160,
+    );
+    final firstTop = geometries.first.top
+        .map(transform.projectedToViewport)
+        .toList(growable: false);
+    final minX = firstTop.map((point) => point.x).reduce(math.min).toDouble();
+    final maxX = firstTop.map((point) => point.x).reduce(math.max).toDouble();
+    final minY = firstTop.map((point) => point.y).reduce(math.min).toDouble();
+    final maxY = firstTop.map((point) => point.y).reduce(math.max).toDouble();
+    final start = origin + Offset(minX - 3, minY - 3);
+    final end = origin + Offset(maxX + 3, maxY + 3);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(end, timeStamp: const Duration(milliseconds: 250));
+    await tester.pump();
+    await gesture.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'table-toggle-02'},
+    );
+  });
+
+  testWidgets('tapping empty isometric canvas clears the shared selection', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-empty-tap-widget',
+      name: 'Isometric empty tap',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 21),
+      elements: const [
+        LayoutElement(
+          id: 'table-empty-tap',
+          typeId: 'table_2',
+          label: 'Table',
+          position: Point2D(4, 3),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectOnly('table-empty-tap');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    final painterRect = tester.getRect(painterFinder);
+    final projection = DigitIsometricProjection();
+    final geometry = DigitIsometricElementGeometry.fromElement(
+      schema.elements.single,
+      projection: projection,
+    );
+    final bounds = <DigitProjectedPoint>[
+      projection.project(x: 0, y: 0),
+      projection.project(x: 12, y: 0),
+      projection.project(x: 12, y: 8),
+      projection.project(x: 0, y: 8),
+      ...geometry.bottom,
+      ...geometry.top,
+    ];
+    final transform = DigitIsometricViewportTransform.fit(
+      points: bounds,
+      width: 240,
+      height: 160,
+    );
+    Offset? emptyPoint;
+    for (var y = 4.0; y < 156 && emptyPoint == null; y += 8) {
+      for (var x = 4.0; x < 236; x += 8) {
+        final projected = transform.viewportToProjected(x, y);
+        if (!geometry.containsTopFace(projected)) {
+          emptyPoint = painterRect.topLeft + Offset(x, y);
+          break;
+        }
+      }
+    }
+    expect(emptyPoint, isNotNull);
+    await tester.tapAt(emptyPoint!);
+    await tester.pump();
+
+    expect(container.read(studioControllerProvider).selectedIds, isEmpty);
+  });
+
+  testWidgets('plain 2D canvas tap still clears selection', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'plan-empty-tap-regression',
+      name: 'Plan empty tap',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 21),
+      elements: const [
+        LayoutElement(
+          id: 'table-plan-empty-tap',
+          typeId: 'table_2',
+          label: 'Table',
+          position: Point2D(4, 3),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectOnly('table-plan-empty-tap');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final canvas = find.byType(LayoutCanvas);
+    final rect = tester.getRect(canvas);
+    await tester.tapAt(rect.topLeft + const Offset(8, 8));
+    await tester.pump();
+
+    expect(container.read(studioControllerProvider).selectedIds, isEmpty);
+  });
+
   group('LayoutBackendConfig', () {
     test('normalizes the base URL path for relative resource resolution', () {
       final config = LayoutBackendConfig(
