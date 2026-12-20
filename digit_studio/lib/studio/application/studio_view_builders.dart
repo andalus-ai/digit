@@ -13,9 +13,18 @@ typedef Studio3DViewBuilder = Widget Function(
   LayoutSchema schema,
   Set<String> selectedIds,
   ValueChanged<String> onNodeSelected,
+);
+
+/// Optional level-aware 3D builder. Hosts that provide level descriptors
+/// should use this contract so visibility and elevation match 2D/isometric.
+typedef StudioMultiLevel3DViewBuilder = Widget Function(
+  BuildContext context,
+  LayoutSchema schema,
+  Set<String> selectedIds,
+  ValueChanged<String> onNodeSelected,
   List<DigitLevelDescriptor> levels,
   Set<String>? visibleLevelIds,
-  String? Function(String elementId)? levelIdForElement,
+  StudioElementLevelResolver? levelIdForElement,
 );
 
 /// Host-owned mapping from a Studio element's stable ID to a level ID.
