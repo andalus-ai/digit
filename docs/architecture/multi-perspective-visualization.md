@@ -321,3 +321,8 @@ isometric drag/resize, or 3D selection parity. Those require shared editor
 gesture/command routing rather than adding a competing interaction system to
 the painter. The optional 3D renderer's CI baseline must also be green before
 its cross-perspective parity is considered complete.
+
+
+## Spatial document v2 design gate
+
+Before implementing MP3 volumetric authoring, follow the [Spatial Document v2 contract](spatial-document-v2-contract.md). In particular, do not add a second XY translation beside the current planar rectangle or move Studio's existing `parentId` sidecar into Core without a versioned migration. The contract defines hierarchy validation, TRS composition, shear-aware preserve-world reparenting, schema migration and paired history requirements.
