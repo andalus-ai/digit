@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:digit_studio/digit_studio.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -71,6 +76,91 @@ void main() {
         isNull,
       );
     });
+  });
+
+  testWidgets('isometric taps select the projected stable element ID', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-hit-test',
+      name: 'Isometric hit test',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 20),
+      elements: const [
+        LayoutElement(
+          id: 'table-iso-01',
+          typeId: 'table_2',
+          label: 'Table',
+          position: Point2D(4, 3),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    expect(painterFinder, findsOneWidget);
+    final painterOrigin = tester.getTopLeft(painterFinder);
+    final projection = DigitIsometricProjection();
+    final projected = [
+      projection.project(x: 0, y: 0),
+      projection.project(x: 12, y: 0),
+      projection.project(x: 12, y: 8),
+      projection.project(x: 0, y: 8),
+      for (final corner in [
+        (4.0, 3.0),
+        (6.0, 3.0),
+        (6.0, 4.5),
+        (4.0, 4.5),
+      ]) ...[
+        projection.project(x: corner.$1, y: corner.$2),
+        projection.project(x: corner.$1, y: corner.$2, elevation: 0.6),
+      ],
+    ];
+    final minX = projected.map((point) => point.x).reduce((a, b) => a < b ? a : b);
+    final maxX = projected.map((point) => point.x).reduce((a, b) => a > b ? a : b);
+    final minY = projected.map((point) => point.y).reduce((a, b) => a < b ? a : b);
+    final maxY = projected.map((point) => point.y).reduce((a, b) => a > b ? a : b);
+    final contentWidth = maxX - minX;
+    final contentHeight = maxY - minY;
+    const canvasSize = Size(240, 160);
+    const padding = 28.0;
+    final scale = math.min(
+      (canvasSize.width - padding * 2) / contentWidth,
+      (canvasSize.height - padding * 2) / contentHeight,
+    );
+    final offset = Offset(
+      (canvasSize.width - contentWidth * scale) / 2 - minX * scale,
+      (canvasSize.height - contentHeight * scale) / 2 - minY * scale,
+    );
+    final target = projection.project(x: 5, y: 3.75, elevation: 0.6);
+    final tapPoint = painterOrigin + Offset(target.x * scale, target.y * scale) + offset;
+    await tester.tapAt(tapPoint);
+    await tester.pump();
+
+    final state = container.read(studioControllerProvider);
+    expect(state.selectedIds, {'table-iso-01'});
+    expect(state.schema, same(schema));
+    expect(state.canUndo, isFalse);
   });
 
   group('LayoutBackendConfig', () {
