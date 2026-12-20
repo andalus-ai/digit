@@ -114,4 +114,79 @@ void main() {
     expect(session.document.nodes, hasLength(1));
     expect(session.canUndo, isFalse);
   });
+
+  testWidgets('host editor routes document and history through one controller', (
+    tester,
+  ) async {
+    final host = DigitStudioHostController.openJson(_fixture());
+    addTearDown(host.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: DigitStudioHostEditor(
+              host: host,
+              preset: DomainPresets.restaurant,
+              createEditorId: (prefix) => '${prefix}_host_test',
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _tapCanvasAt(tester, const Offset(50, 40));
+    await tester.pump();
+    expect(host.state.selectedNodeIds, {'table-01'});
+    expect(host.state.canUndo, isFalse);
+
+    await tester.tap(find.byTooltip('Duplicate object'));
+    await tester.pump();
+
+    expect(host.document.nodes, hasLength(2));
+    expect(host.state.canUndo, isTrue);
+    expect(host.snapshot.toStudioJson()['elements'], hasLength(2));
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pump();
+    expect(host.document.nodes, hasLength(1));
+    expect(host.state.canRedo, isTrue);
+
+    await tester.tap(find.byTooltip('Redo'));
+    await tester.pump();
+    expect(host.document.nodes, hasLength(2));
+    expect(host.snapshot.toStudioJson()['elements'], hasLength(2));
+  });
+
+  testWidgets('host editor selection is transient and host-owned', (
+    tester,
+  ) async {
+    final host = DigitStudioHostController.openJson(_fixture());
+    addTearDown(host.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: DigitStudioHostEditor(
+              host: host,
+              preset: DomainPresets.restaurant,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await _tapCanvasAt(tester, const Offset(50, 40));
+    await tester.pump();
+
+    expect(host.state.selectedNodeIds, {'table-01'});
+    expect(host.document.revision, 0);
+    expect(host.state.canUndo, isFalse);
+  });
+
 }
