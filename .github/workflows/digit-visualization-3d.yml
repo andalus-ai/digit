@@ -28,8 +28,6 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
-      - name: Debug formatter output (temporary)
-        run: dart format --output=show lib/src/digit_scene_3d_view.dart
       - name: Format check
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
