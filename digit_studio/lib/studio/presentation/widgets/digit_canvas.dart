@@ -287,6 +287,23 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 decoration: BoxDecoration(border: Border.all(color: Theme.of(context).colorScheme.outline)),
               ),
             ),
+            for (final level in visibleLevels)
+              Positioned(
+                left: level.planBounds.left * kPixelsPerMeter,
+                top: level.planBounds.top * kPixelsPerMeter,
+                width: level.planBounds.width * kPixelsPerMeter,
+                height: level.planBounds.height * kPixelsPerMeter,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline.withOpacity(0.7),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             for (final element in visibleElements)
               ElementView(
                 key: ValueKey(element.id),
