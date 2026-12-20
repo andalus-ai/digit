@@ -154,12 +154,18 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
           ),
           const VerticalDivider(width: 24, indent: 12, endIndent: 12),
         ],
-        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: () => canvasKey.currentState?.zoomIn()),
-        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: () => canvasKey.currentState?.zoomOut()),
+        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomIn()),
+        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomOut()),
         IconButton(
           tooltip: 'Reset view',
           icon: const Icon(Icons.center_focus_strong_outlined),
-          onPressed: () => canvasKey.currentState?.resetView(),
+          onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.resetView(),
         ),
         IconButton(
           tooltip: 'Export schema (JSON)',
