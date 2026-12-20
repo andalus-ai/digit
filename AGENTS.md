@@ -92,3 +92,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 41. **Grid visibility and grid snapping are independent editor controls.** `LayoutEditorCanvas.showGrid` controls only grid painting; `snapToGrid` controls geometry snapping. A host preference that disables snapping must not implicitly hide a visible grid. Keep standalone snapping enabled by default for backward compatibility.
+
+42. **Shared-editor widget tests target the real canvas hit region.** The editor includes toolbars and side panels around its canvas; do not calculate pointer positions from the outer host container. Locate the `GestureDetector` that owns the canvas scale gesture (`onScaleStart`/`onScaleUpdate`/`onScaleEnd`) and derive tap/drag coordinates from that surface. Avoid ambiguous `find.byType(CustomPaint)` lookups when multiple painters are present.
+43. **Keep the Studio adapter on the canonical Core document type.** Files that name `LayoutDocument`/`LayoutNode` aliases must import `alhambra_digit_core` directly rather than relying on transitive exports from the Flutter editor package. Keep `_DigitStudioCanvas`'s constructor aligned with the actual `LayoutEditorCanvas` API; do not pass duplicate presentation arguments or duplicate history-mode configuration.
