@@ -86,7 +86,7 @@ void main() {
 
         expect(nonFinite.validated, throwsArgumentError);
         expect(nonFiniteRotation.validated, throwsArgumentError);
-          expect(zeroHeight.validated, throwsArgumentError);
+        expect(zeroHeight.validated, throwsArgumentError);
 
       },
     );
