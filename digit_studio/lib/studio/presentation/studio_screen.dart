@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../application/studio_controller.dart';
 import '../application/studio_state.dart';
+import '../application/studio_view_builders.dart';
 import 'widgets/element_palette.dart';
 import 'widgets/inspector_panel.dart';
 import 'widgets/keyboard_shortcuts.dart';
@@ -19,7 +20,11 @@ import 'widgets/studio_toolbar.dart';
 ///   read-only status view with a legend, utilization stats and an
 ///   optional simulated live feed.
 class StudioScreen extends ConsumerWidget {
-  const StudioScreen({super.key});
+  const StudioScreen({super.key, this.scene3DBuilder});
+
+  /// Optional host-supplied 3D renderer. When absent, Studio stays 2D/isometric
+  /// only and does not pull a 3D package into its dependency graph.
+  final Studio3DViewBuilder? scene3DBuilder;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -27,12 +32,20 @@ class StudioScreen extends ConsumerWidget {
     final mode = ref.watch(studioControllerProvider.select((s) => s.mode));
 
     return Scaffold(
-      appBar: StudioToolbar(canvasKey: canvasKey),
+      appBar: StudioToolbar(
+        canvasKey: canvasKey,
+        supports3D: scene3DBuilder != null,
+      ),
       body: StudioKeyboardShortcuts(
         child: Row(
           children: [
             if (mode == StudioMode.design) const ElementPalette(),
-            Expanded(child: LayoutCanvas(key: canvasKey)),
+            Expanded(
+              child: LayoutCanvas(
+                key: canvasKey,
+                scene3DBuilder: scene3DBuilder,
+              ),
+            ),
             if (mode == StudioMode.design) const InspectorPanel(),
             if (mode == StudioMode.operate) const OperationPanel(),
           ],
