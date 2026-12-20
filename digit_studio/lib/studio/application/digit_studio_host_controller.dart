@@ -150,34 +150,10 @@ final class DigitStudioHostController extends ChangeNotifier {
   ///
   /// Domain defaults are resolved by Studio; Core stores only stable identity,
   /// kind, label and spatial geometry.
-  String addElement(ElementTypeDef type, LayoutPoint position) {
-    _requireDesignMode();
-    final schema = state.schema;
-    final id = _nextNodeId(type.id);
-    final grid = _snapToGrid ? schema.gridSize : 0.0;
-    final left = grid > 0
-        ? (position.x / grid).roundToDouble() * grid
-        : position.x;
-    final top = grid > 0
-        ? (position.y / grid).roundToDouble() * grid
-        : position.y;
-    final next = _session.document.addNode(
-      LayoutNode(
-        id: id,
-        kind: type.id,
-        name: type.label,
-        geometry: LayoutRect(
-          left: left,
-          top: top,
-          width: type.defaultSize.width,
-          height: type.defaultSize.depth,
-        ).validated(),
-      ),
-    );
-    commit(next, expectedRevision: _session.document.revision);
-    setSelection([id]);
-    return id;
-  }
+  String addElement(ElementTypeDef type, LayoutPoint position) =>
+      addElements([
+        DigitStudioElementPlacement(type: type, position: position),
+      ]).single;
 
   /// Applies one inspector geometry edit through the shared Core model.
   void setNodeGeometry(String nodeId, LayoutRect geometry) {
