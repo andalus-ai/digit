@@ -220,3 +220,33 @@ must audit their existing extension/versioning and migration contracts before
 introducing persisted parent/level relationships. Multi-level 2D and isometric
 rendering, cross-view level controls, and full host integration remain follow-up
 work.
+
+
+### MP2 follow-up — optional Studio 3D host composition
+
+Studio now exposes an optional `Studio3DViewBuilder` injection point through
+`StudioScreen.scene3DBuilder`. The 2D Studio package does not import or
+depend on Flutter Scene. If no builder is supplied, the 3D toolbar option
+remains disabled; an application opts in by adding the separate
+`alhambra_digit_studio_3d` package and passing
+`buildDigitStudio3DView`.
+
+The adapter maps the current Studio layout into the existing 3D DTOs: stable
+element IDs, center positions, plan footprints, one explicit ground level and
+a small illustrative extrusion. The current Studio schema does not yet own
+canonical physical height or persisted floor-level records, so the extrusion
+and ground slab are presentation-only. The adapter does not infer floors from
+element order or labels and does not write these values into Studio JSON.
+
+Selection remains host-owned. The Studio builder receives the current
+`selectedIds`, passes them into the renderer for selected-box highlighting,
+and routes a 3D pick back to `StudioController.selectOnly`. The adapter
+creates no second document, selection store, history or command system.
+Parent/child metadata is retained by Studio but is not yet represented as
+transform parenting in the 3D scene graph; multi-floor Studio authoring,
+domain asset variants, operational overlays and volumetric edits remain
+separate follow-up work.
+
+The optional adapter has its own format/analyze/test workflow and requires
+Flutter 3.47.6+, while the base Studio package keeps its existing lower
+Flutter constraint. This preserves 2D-only dependency resolution.
