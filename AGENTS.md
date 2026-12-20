@@ -79,3 +79,5 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 37. **Optional 3D package stays opt-in.** Keep `alhambra_digit_visualization_3d` separate from Core, Editor and the 2D Studio dependency graph. It may own Flutter Scene, GPU resources, renderer coordinates, camera controls and visualization DTOs. Hosts map canonical stable IDs and authoritative geometry into the adapter; never serialize renderer nodes/cameras or invent physical dimensions. Treat semantic selection as distinct from complete pointer picking. Keep 3D read-only until MP3 routes validated transforms through shared editor commands/history.
+
+38. **Ray picking stays renderer-neutral and frame-explicit.** Resolve scene intersections in Digit's documented X-east/Y-north/Z-up frame against authoritative geometry bounds. Normalize ray direction, return nearest forward hit and stable node ID, and keep screen-to-world camera conversion at the renderer/host boundary. Do not treat axis-aligned visualization boxes as authoritative rotated/imported-mesh bounds; add those only with explicit transforms and compatibility tests.
