@@ -205,6 +205,7 @@ void main() {
               host: host,
               preset: DomainPresets.restaurant,
               showGrid: true,
+              gridSize: 10,
             ),
           ),
         ),
@@ -216,7 +217,16 @@ void main() {
     );
     expect(canvas.snapToGrid, isFalse);
     expect(canvas.showGrid, isTrue);
-    expect(canvas.gridSize, DomainPresets.restaurant.defaultGridSize);
+    expect(canvas.gridSize, 10);
+
+    await tester.dragFrom(
+      tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40),
+      const Offset(17, 7),
+    );
+    await tester.pumpAndSettle();
+
+    expect(host.document.nodeById('table-01')!.geometry.left, 27);
+    expect(host.document.nodeById('table-01')!.geometry.top, 17);
   });
 
 }
