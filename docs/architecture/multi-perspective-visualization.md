@@ -276,3 +276,27 @@ Core now defines `DigitLevelDescriptor` and `DigitLevelVisibility` as renderer-n
 These types are transient view inputs, not canonical persisted level entities. Studio's current flat layout and its `parentId` containment relationship remain unchanged. Hosts must map authoritative level data into descriptors and must not infer floor membership from containment, display order or labels. The same descriptor and visibility policy can now be consumed by plan, isometric and optional 3D adapters without introducing renderer dependencies into Core.
 
 The next slice should wire this shared policy into Studio's 2D/isometric and 3D composition, preserve the host-owned selection set across view changes, and add cross-perspective tests. Persisted level relationships and volumetric editing remain gated on an explicit schema/versioning and migration design.
+
+
+### MP3 follow-up — Studio multi-level view composition
+
+Studio accepts host-owned `DigitLevelDescriptor` values plus an explicit
+`StudioElementLevelResolver` mapping stable element IDs to level IDs. It does
+not persist this mapping or infer it from the legacy `parentId` containment
+field. The host may change visible levels through the toolbar; the controller
+keeps that set transiently, outside layout JSON, document revisions and
+undo/redo history. Selection remains a single host-owned stable-ID set and is
+not cleared when a level is hidden or a perspective changes.
+
+The 2D plan filters level-scoped elements with the shared Core visibility
+policy. Isometric uses the same filtered element set, maps each element to its
+level's absolute elevation, and projects each visible level's plan bounds at
+that elevation. Global/unscoped elements remain visible. The optional
+`buildDigitStudioMultiLevel3DView` builder maps the same descriptors to
+`DigitSceneLevel`, maps each element to its level elevation, and forwards the
+same visibility IDs to `DigitScene3DView`.
+
+The original four-argument `Studio3DViewBuilder` remains available for
+single-level integrations. Hosts with multiple levels must opt into
+`multiLevelScene3DBuilder`; the base Studio package remains independent of
+the optional 3D package. No Studio JSON/schema changes are made.
