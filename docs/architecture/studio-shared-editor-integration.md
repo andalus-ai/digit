@@ -2,7 +2,7 @@
 
 ## Status
 
-Studio retains its production `LayoutCanvas` + `StudioController` route while an opt-in shared-editor path is validated. The paired document adapter, session, host controller and shared canvas composition exist. PR #72 (paired sidecar history) and PR #75 (arrange/layers/generators) are merged. The production route remains on the legacy screen until command parity, responsive composition, persistence integration and quality gates pass.
+Studio retains its production `LayoutCanvas` + `StudioController` route while an opt-in shared-editor path is validated. The paired document adapter, session, host controller, shared canvas composition and paired persistence coordinator exist. `DigitStudioPairedScreen` now provides an initial opt-in route; it does not replace the production default and is not yet feature-parity complete.
 
 ## Ownership
 
@@ -109,7 +109,20 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - markSaved(capture) acknowledges only that exact captured host generation, document ID and revision. It rejects both edits during an in-flight save and same-ID/same-revision document replacement races.
 - replaceJson loads a complete paired payload atomically and establishes a clean baseline only after decoding succeeds.
 - Persistence adapters remain host-owned: this API does not select a database, storage provider, tenant scope, authorization policy or trusted timestamp.
-- Next: connect the existing Studio repository/save/load route and toolbar/keyboard commands to this boundary, with integration tests for asynchronous save races and legacy payload compatibility.
+- The repository contract now has an optional PairedLayoutRepository capability. Built-in in-memory and REST implementations read/write complete JSON without routing through LayoutSchema; the existing typed LayoutRepository API remains compatible for the legacy route.
+- DigitStudioPersistenceCoordinator serializes save/load operations, captures the host snapshot when each queued save starts, and acknowledges only the exact saved generation/revision. This prevents overlapping saves from completing out of order and overwriting newer data.
+- Coordinator and REST repository tests cover sidecar/unknown-field round trips and operation ordering.
+- `DigitStudioPairedScreen` now binds the host controller and persistence coordinator to an initial toolbar Save/Open flow, dirty indicator, undo/redo and a preset-driven palette. It lists saved layout summaries through the existing provider but loads the full raw paired JSON through the coordinator.
+- Opening a different document prompts before discarding dirty edits. Save acknowledgement remains generation/revision-aware.
+- The route is opt-in and intentionally narrower than legacy Studio: inspector, layer panel, generators, keyboard shortcuts, operation viewer, view-mode controls and optional 3D are not yet integrated. `StudioScreen` remains the production default.
+
+### D2d.4f — Opt-in paired Studio screen (initial slice)
+
+- `DigitStudioPairedScreen` owns one `DigitStudioHostController` and one `DigitStudioPersistenceCoordinator` for its lifetime.
+- The shared `DigitStudioHostEditor` and preset-driven palette commit through the paired host; undo/redo and dirty state are sourced from that same host.
+- Save writes the complete paired JSON. Open uses the typed list only for summaries, then loads the full raw JSON by stable document ID through `PairedLayoutRepository`.
+- Dirty document replacement requires explicit confirmation. The existing `StudioScreen` remains the default route.
+- This is not parity completion: inspector, layers, generators, keyboard shortcuts, operation viewer, view-mode controls, 3D and responsive/mobile composition remain follow-up slices. Widget tests are authored but CI must validate them.
 
 ### D2d.5 — Responsive composition
 
