@@ -62,7 +62,17 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         widget.scene3DBuilder == null &&
         widget.multiLevelScene3DBuilder == null) return;
     if (_viewMode == mode) return;
-    setState(() => _viewMode = mode);
+    setState(() {
+      _viewMode = mode;
+      // A marquee is expressed in the active view's coordinate space. Never
+      // carry its preview or modifier policy into another projection.
+      _marqueeStart = null;
+      _marqueeCurrent = null;
+      _marqueeAdditiveMode = false;
+      _marqueeToggleMode = false;
+      _verticalGuides = const [];
+      _horizontalGuides = const [];
+    });
   }
   final GlobalKey _contentKey = GlobalKey();
   Offset _panOffset = Offset.zero;
@@ -72,6 +82,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   Offset? _marqueeCurrent;
   bool _marqueeAdditiveMode = false;
   bool _marqueeToggleMode = false;
+  DigitViewMode? _panGestureViewMode;
 
   List<double> _verticalGuides = const [];
   List<double> _horizontalGuides = const [];
@@ -101,6 +112,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       _marqueeCurrent = null;
       _marqueeAdditiveMode = false;
       _marqueeToggleMode = false;
+      _panGestureViewMode = null;
     });
   }
 
@@ -524,6 +536,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onPanStart: (details) {
+              _panGestureViewMode = _viewMode;
               final keyboard = HardwareKeyboard.instance;
               final isometricMarquee = _viewMode == DigitViewMode.isometric &&
                   isDesign &&
@@ -545,6 +558,10 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               }
             },
             onPanUpdate: (details) {
+              // A pointer can remain down while the toolbar changes views.
+              // Ignore the remainder of that gesture rather than applying
+              // coordinates from its original projection to the new one.
+              if (_panGestureViewMode != _viewMode) return;
               if (_marqueeStart != null) {
                 final local = _globalToCanvasPixels(details.globalPosition);
                 setState(() => _marqueeCurrent = local);
@@ -553,7 +570,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               }
             },
             onPanEnd: (_) {
-              if (_marqueeStart != null) {
+              if (_panGestureViewMode == _viewMode &&
+                  _marqueeStart != null) {
                 if (_viewMode == DigitViewMode.isometric) {
                   _finishIsometricMarqueeSelection(
                     schema: schema,
