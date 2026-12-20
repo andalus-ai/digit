@@ -93,6 +93,54 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     return box.globalToLocal(global);
   }
 
+  void _handleIsometricTap(
+    Offset globalPosition, {
+    required LayoutSchema schema,
+    required List<LayoutElement> visibleElements,
+    required List<DigitLevelDescriptor> visibleLevels,
+    required Map<String, DigitLevelDescriptor> levelsById,
+    required Map<String, String?> levelIdByElement,
+  }) {
+    final canvasPosition = _globalToCanvasPixels(globalPosition);
+    if (canvasPosition == null) return;
+
+    final scene = _buildIsometricSceneGeometry(
+      schema: schema,
+      elements: visibleElements,
+      levels: visibleLevels,
+      hasLevelDescriptors: widget.levels.isNotEmpty,
+      elevationForElement: (id) =>
+          levelsById[levelIdByElement[id]]?.elevation ?? 0,
+    );
+    if (scene.boundsPoints.isEmpty) {
+      ref.read(studioControllerProvider.notifier).clearSelection();
+      return;
+    }
+    final transform = DigitIsometricViewportTransform.fit(
+      points: scene.boundsPoints,
+      width: schema.canvasSize.width * kPixelsPerMeter,
+      height: schema.canvasSize.depth * kPixelsPerMeter,
+    );
+    final projected = transform.viewportToProjected(
+      canvasPosition.dx,
+      canvasPosition.dy,
+    );
+    final selectedId = hitTestIsometricElements(
+      scene.boxes.map((box) => box.geometry),
+      projected,
+    );
+    final controller = ref.read(studioControllerProvider.notifier);
+    if (selectedId == null) {
+      controller.clearSelection();
+    } else if (HardwareKeyboard.instance.isShiftPressed ||
+        HardwareKeyboard.instance.isControlPressed ||
+        HardwareKeyboard.instance.isMetaPressed) {
+      controller.toggleSelection(selectedId);
+    } else {
+      controller.selectOnly(selectedId);
+    }
+  }
+
   void _clearGuides() {
     if (_verticalGuides.isNotEmpty || _horizontalGuides.isNotEmpty) {
       setState(() {
@@ -436,7 +484,19 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 _marqueeCurrent = null;
               });
             },
-            onTap: () => controller.clearSelection(),
+            onTapUp: _viewMode == DigitViewMode.isometric
+                ? (details) => _handleIsometricTap(
+                      details.globalPosition,
+                      schema: schema,
+                      visibleElements: visibleElements,
+                      visibleLevels: visibleLevels,
+                      levelsById: levelsById,
+                      levelIdByElement: levelIdByElement,
+                    )
+                : null,
+            onTap: _viewMode == DigitViewMode.isometric
+                ? null
+                : () => controller.clearSelection(),
             child: DragTarget<ElementTypeDef>(
               onWillAcceptWithDetails: (_) => isDesign,
               onAcceptWithDetails: (details) {
@@ -453,6 +513,81 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   }
 }
 
+
+typedef _IsometricBox = ({
+  LayoutElement element,
+  DigitIsometricElementGeometry geometry,
+});
+
+class _IsometricSceneGeometry {
+  const _IsometricSceneGeometry({
+    required this.projection,
+    required this.boxes,
+    required this.boundsPoints,
+  });
+
+  final DigitIsometricProjection projection;
+  final List<_IsometricBox> boxes;
+  final List<DigitProjectedPoint> boundsPoints;
+}
+
+_IsometricSceneGeometry _buildIsometricSceneGeometry({
+  required LayoutSchema schema,
+  required List<LayoutElement> elements,
+  required List<DigitLevelDescriptor> levels,
+  required bool hasLevelDescriptors,
+  required double Function(String elementId) elevationForElement,
+}) {
+  final projection = DigitIsometricProjection();
+  final boxes = elements.map((element) {
+    final geometry = DigitIsometricElementGeometry.fromElement(
+      element,
+      projection: projection,
+      elevation: elevationForElement(element.id),
+    );
+    return (element: element, geometry: geometry);
+  }).toList(growable: false);
+  final boundsPoints = <DigitProjectedPoint>[
+    for (final box in boxes) ...box.geometry.bottom,
+    for (final box in boxes) ...box.geometry.top,
+    if (!hasLevelDescriptors) ...[
+      projection.project(x: 0, y: 0),
+      projection.project(x: schema.canvasSize.width, y: 0),
+      projection.project(
+        x: schema.canvasSize.width,
+        y: schema.canvasSize.depth,
+      ),
+      projection.project(x: 0, y: schema.canvasSize.depth),
+    ],
+    for (final level in levels) ...[
+      projection.project(
+        x: level.planBounds.left,
+        y: level.planBounds.top,
+        elevation: level.elevation,
+      ),
+      projection.project(
+        x: level.planBounds.right,
+        y: level.planBounds.top,
+        elevation: level.elevation,
+      ),
+      projection.project(
+        x: level.planBounds.right,
+        y: level.planBounds.bottom,
+        elevation: level.elevation,
+      ),
+      projection.project(
+        x: level.planBounds.left,
+        y: level.planBounds.bottom,
+        elevation: level.elevation,
+      ),
+    ],
+  ];
+  return _IsometricSceneGeometry(
+    projection: projection,
+    boxes: boxes,
+    boundsPoints: List.unmodifiable(boundsPoints),
+  );
+}
 
 /// Lightweight, read-only axonometric preview over the existing Studio layout.
 /// Height is a presentation hint from properties['height']; absent values use
@@ -481,67 +616,25 @@ class _IsometricLayoutPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawColor(surfaceColor, BlendMode.src);
-    final projection = DigitIsometricProjection();
-    final boxes = schema.elements.map((element) {
-      final geometry = DigitIsometricElementGeometry.fromElement(
-        element,
-        projection: projection,
-        elevation: elevationForElement(element.id),
-      );
-      return (element: element, geometry: geometry);
-    }).toList(growable: false);
-    final all = <DigitProjectedPoint>[
-      for (final box in boxes) ...box.geometry.bottom,
-      for (final box in boxes) ...box.geometry.top,
-      if (!hasLevelDescriptors) ...[
-        projection.project(x: 0, y: 0),
-        projection.project(x: schema.canvasSize.width, y: 0),
-        projection.project(
-          x: schema.canvasSize.width,
-          y: schema.canvasSize.depth,
-        ),
-        projection.project(x: 0, y: schema.canvasSize.depth),
-      ],
-      for (final level in levels) ...[
-        projection.project(
-          x: level.planBounds.left,
-          y: level.planBounds.top,
-          elevation: level.elevation,
-        ),
-        projection.project(
-          x: level.planBounds.right,
-          y: level.planBounds.top,
-          elevation: level.elevation,
-        ),
-        projection.project(
-          x: level.planBounds.right,
-          y: level.planBounds.bottom,
-          elevation: level.elevation,
-        ),
-        projection.project(
-          x: level.planBounds.left,
-          y: level.planBounds.bottom,
-          elevation: level.elevation,
-        ),
-      ],
-    ];
-    if (all.isEmpty) return;
-    final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
-    final maxX = all.map((p) => p.x).reduce((a, b) => a > b ? a : b);
-    final minY = all.map((p) => p.y).reduce((a, b) => a < b ? a : b);
-    final maxY = all.map((p) => p.y).reduce((a, b) => a > b ? a : b);
-    final contentWidth = (maxX - minX).clamp(1.0, double.infinity).toDouble();
-    final contentHeight = (maxY - minY).clamp(1.0, double.infinity).toDouble();
-    const padding = 28.0;
-    final fit = (size.width - padding * 2) / contentWidth;
-    final fitY = (size.height - padding * 2) / contentHeight;
-    final scale = (fit < fitY ? fit : fitY).clamp(0.01, 100.0).toDouble();
-    final offset = Offset(
-      (size.width - contentWidth * scale) / 2 - minX * scale,
-      (size.height - contentHeight * scale) / 2 - minY * scale,
+    final scene = _buildIsometricSceneGeometry(
+      schema: schema,
+      elements: schema.elements,
+      levels: levels,
+      hasLevelDescriptors: hasLevelDescriptors,
+      elevationForElement: elevationForElement,
     );
-    Offset point(DigitProjectedPoint value) =>
-        Offset(value.x * scale, value.y * scale) + offset;
+    final projection = scene.projection;
+    final boxes = scene.boxes;
+    if (scene.boundsPoints.isEmpty) return;
+    final transform = DigitIsometricViewportTransform.fit(
+      points: scene.boundsPoints,
+      width: size.width,
+      height: size.height,
+    );
+    Offset point(DigitProjectedPoint value) {
+      final mapped = transform.projectedToViewport(value);
+      return Offset(mapped.x, mapped.y);
+    }
     Path polygon(List<DigitProjectedPoint> points) => Path()
       ..moveTo(point(points.first).dx, point(points.first).dy)
       ..addPolygon(points.skip(1).map(point).toList(growable: false), true)
