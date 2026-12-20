@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart' hide Material;
-import 'package:flutter_scene/scene.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_scene/scene.dart' hide Material;
+import 'package:flutter_scene/scene.dart' as scene_material show Material;
+import 'package:flutter_scene/scene.dart' as scene show Size2D;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_asset.dart';
@@ -438,15 +440,15 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   void _pickNode(Offset position) {
-    final scene = _scene;
+    final activeScene = _scene;
     final size = _viewportSize;
-    if (scene == null || size.isEmpty) return;
+    if (activeScene == null || size.isEmpty) return;
 
     final ray = _camera().screenPointToRay(
       vm.Vector2(position.dx, position.dy),
-      Size2D(size.width, size.height),
+      scene.Size2D(size.width, size.height),
     );
-    final hit = scene.raycast(ray);
+    final hit = activeScene.raycast(ray);
     if (hit == null) return;
 
     final id = DigitSceneNodeIdResolver.resolve(hit.node, _liveNodeIds);
@@ -574,7 +576,7 @@ final class _CachedMesh {
   final double height;
   final int color;
   final Geometry geometry;
-  final PhysicallyBasedMaterial material;
+  final scene_material.Material material;
 
   bool matches(DigitSceneBox box) =>
       width == box.width &&
