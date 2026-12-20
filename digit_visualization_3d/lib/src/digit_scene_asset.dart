@@ -18,6 +18,7 @@ final class DigitSceneAsset {
     this.fallbackDepth = 1,
     this.fallbackHeight = 1,
     this.fallbackColor = 0xff607d8b,
+    this.levelId,
   });
 
   final String id;
@@ -33,6 +34,8 @@ final class DigitSceneAsset {
   final double fallbackDepth;
   final double fallbackHeight;
   final int fallbackColor;
+  /// Optional stable level ID; null means the asset is not level-scoped.
+  final String? levelId;
 
   DigitSceneAsset validated() {
     if (id.trim().isEmpty) {
@@ -40,6 +43,9 @@ final class DigitSceneAsset {
     }
     if (label.trim().isEmpty) {
       throw ArgumentError.value(label, 'label', 'Scene asset label cannot be blank.');
+    }
+    if (levelId != null && levelId!.trim().isEmpty) {
+      throw ArgumentError.value(levelId, 'levelId', 'Level ID cannot be blank.');
     }
     final hasUriScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(assetPath);
     if (assetPath.trim().isEmpty || hasUriScheme || !assetPath.toLowerCase().endsWith('.glb')) {

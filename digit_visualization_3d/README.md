@@ -125,6 +125,61 @@ Static scenes use Flutter Scene's on-demand render mode and wake for camera
 interaction, reducing unnecessary continuous redraw. Verify this behavior on
 supported devices before setting production frame or memory budgets.
 
+## Multi-level scenes
+
+Pass explicit `DigitSceneLevel` descriptors with absolute world-space floor
+elevations. Assign each level-scoped `DigitSceneBox` or `DigitSceneAsset` the
+matching `levelId`. The adapter validates level identity and renders each
+visible floor as a thin visualization slab whose top face is at the declared
+elevation. Level order is never used to calculate height.
+
+```dart
+DigitScene3DView(
+  levels: const [
+    DigitSceneLevel(
+      id: 'ground',
+      label: 'Ground floor',
+      centerX: 10,
+      centerY: 8,
+      width: 20,
+      depth: 16,
+      elevation: 0,
+    ),
+    DigitSceneLevel(
+      id: 'first',
+      label: 'First floor',
+      centerX: 10,
+      centerY: 8,
+      width: 20,
+      depth: 16,
+      elevation: 3.2,
+    ),
+  ],
+  visibleLevelIds: const {'ground', 'first'},
+  boxes: const [
+    DigitSceneBox(
+      id: 'table-01',
+      label: 'Ground floor table',
+      centerX: 4,
+      centerY: 3,
+      elevation: 0,
+      width: 1.8,
+      depth: 0.9,
+      height: 0.75,
+      levelId: 'ground',
+    ),
+  ],
+  assets: const [],
+)
+```
+
+`visibleLevelIds: null` shows every declared level; an empty set hides all
+level-scoped objects. Objects without a `levelId` remain global and visible.
+`showLevelFloors: false` hides floor slabs without hiding level contents.
+Filtering is presentation state only: it does not change the document,
+selection identity or persistence. The host owns the canonical level model,
+membership, permissions and selected-level UI.
+
 ## Explicit limitations
 
 This remains read-only visualization. It does not write transforms back to
