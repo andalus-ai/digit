@@ -89,6 +89,21 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         _panOffset = Offset.zero;
       });
 
+  void _clearMarqueeGesture() {
+    if (_marqueeStart == null &&
+        _marqueeCurrent == null &&
+        !_marqueeAdditiveMode &&
+        !_marqueeToggleMode) {
+      return;
+    }
+    setState(() {
+      _marqueeStart = null;
+      _marqueeCurrent = null;
+      _marqueeAdditiveMode = false;
+      _marqueeToggleMode = false;
+    });
+  }
+
   Offset? _globalToCanvasPixels(Offset global) {
     final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.attached) return null;
@@ -455,6 +470,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
                 child: IgnorePointer(
                   child: Container(
+                    key: const ValueKey('digit-canvas-marquee-overlay'),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
                       border: Border.all(color: Theme.of(context).colorScheme.primary),
@@ -550,13 +566,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                   _finishMarqueeSelection();
                 }
               }
-              setState(() {
-                _marqueeStart = null;
-                _marqueeCurrent = null;
-                _marqueeAdditiveMode = false;
-                _marqueeToggleMode = false;
-              });
+              _clearMarqueeGesture();
             },
+            onPanCancel: _clearMarqueeGesture,
             onTapUp: (details) {
               if (_viewMode == DigitViewMode.isometric) {
                 _handleIsometricTap(
