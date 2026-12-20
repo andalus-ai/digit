@@ -242,10 +242,22 @@ void main() {
     final firstTop = geometries.first.top
         .map(transform.projectedToViewport)
         .toList(growable: false);
-    final minX = firstTop.map((point) => point.x).reduce(math.min);
-    final maxX = firstTop.map((point) => point.x).reduce(math.max);
-    final minY = firstTop.map((point) => point.y).reduce(math.min);
-    final maxY = firstTop.map((point) => point.y).reduce(math.max);
+    final minX = firstTop
+        .map((point) => point.x)
+        .reduce(math.min)
+        .toDouble();
+    final maxX = firstTop
+        .map((point) => point.x)
+        .reduce(math.max)
+        .toDouble();
+    final minY = firstTop
+        .map((point) => point.y)
+        .reduce(math.min)
+        .toDouble();
+    final maxY = firstTop
+        .map((point) => point.y)
+        .reduce(math.max)
+        .toDouble();
     final start = origin + Offset(minX - 3, minY - 3);
     final end = origin + Offset(maxX + 3, maxY + 3);
 
