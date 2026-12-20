@@ -250,3 +250,20 @@ separate follow-up work.
 The optional adapter has its own format/analyze/test workflow and requires
 Flutter 3.47.6+, while the base Studio package keeps its existing lower
 Flutter constraint. This preserves 2D-only dependency resolution.
+
+
+### MP2 follow-up — Studio plan coordinate conversion
+
+The Studio adapter treats the existing layout as a top-left-origin, Y-down
+plan. Each element's stored position is its footprint origin, not its center.
+The adapter therefore maps it to the Digit center-based X-east/Y-north frame
+using `centerX = position.x + width / 2` and
+`centerY = -(position.y + depth / 2)`. The ground descriptor is centered at
+`(canvasWidth / 2, -canvasDepth / 2)`. Studio's clockwise yaw is negated at
+the boundary. These conversions are presentation-only: persisted Studio
+coordinates and JSON remain unchanged. Mapper tests cover a non-zero origin,
+non-square footprint and non-zero rotation.
+
+Camera fitting uses the same yaw-adjusted axis-aligned half-extents as target
+calculation, preventing rotated layouts from being framed using unrotated
+footprints.
