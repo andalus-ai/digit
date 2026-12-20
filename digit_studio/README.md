@@ -67,4 +67,4 @@ DigitStudioHostEditor(
 );
 ```
 
-The widget listens to host notifications and routes selection, completed canvas edits, undo and redo through the same controller. Persist `host.snapshot.toStudioJson()` so the Studio sidecar and unknown fields are retained. Dispose the host with the owning route/state. The older `DigitStudioSharedEditor` remains available for lower-level integrations that deliberately manage session notifications and selection themselves. This is an opt-in composition; the production `StudioScreen` is not switched by this change.
+The widget listens to host notifications and routes selection, completed canvas edits, undo and redo through the same controller. The host's snap preference is applied independently from whether the grid is painted. Persist `host.snapshot.toStudioJson()` so the Studio sidecar and unknown fields are retained. Dispose the host with the owning route/state. The older `DigitStudioSharedEditor` remains available for lower-level integrations that deliberately manage session notifications and selection themselves. This is an opt-in composition; the production `StudioScreen` is not switched by this change.
