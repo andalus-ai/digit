@@ -43,7 +43,9 @@ abstract final class DigitStudio3DSceneMapper {
         width: element.size.width,
         depth: element.size.depth,
         height: previewExtrusion,
-        rotationDeg: element.rotationDeg,
+        // Studio's plan canvas is Y-down and its positive angle is clockwise.
+        // The Digit 3D world is Y-north/Z-up, so invert at this boundary.
+        rotationDeg: -element.rotationDeg,
         levelId: levelId,
       );
     }).toList(growable: false);
