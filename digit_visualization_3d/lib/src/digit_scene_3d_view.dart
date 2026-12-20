@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Material;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
@@ -421,7 +421,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     final size = _viewportSize;
     if (scene == null || size.isEmpty) return;
 
-    final ray = _camera().screenPointToRay(position, size);
+    final ray = _camera().screenPointToRay(
+      vm.Vector2(position.dx, position.dy),
+      Size2D(size.width, size.height),
+    );
     final hit = scene.raycast(ray);
     if (hit == null) return;
 
