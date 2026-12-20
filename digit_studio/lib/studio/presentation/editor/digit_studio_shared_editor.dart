@@ -122,7 +122,7 @@ class DigitStudioHostEditor extends StatelessWidget {
           showLabels: showLabels,
           showGrid: showGrid,
           snapToGrid: state.snapToGrid,
-          gridSize: gridSize,
+          gridSize: gridSize ?? preset.defaultGridSize,
           createEditorId: createEditorId,
         );
       },
@@ -162,7 +162,7 @@ class _DigitStudioCanvas extends StatelessWidget {
   final bool showLabels;
   final bool showGrid;
   final bool snapToGrid;
-  final double? gridSize;
+  final double gridSize;
   final String Function(String prefix)? createEditorId;
 
   @override
@@ -176,7 +176,7 @@ class _DigitStudioCanvas extends StatelessWidget {
       ),
       selectedNodeIds: selectedNodeIds,
       onSelectionChanged: onSelectionChanged,
-      gridSize: gridSize ?? preset.defaultGridSize,
+      gridSize: gridSize,
       showGrid: showGrid,
       snapToGrid: snapToGrid,
       createEditorId: createEditorId,

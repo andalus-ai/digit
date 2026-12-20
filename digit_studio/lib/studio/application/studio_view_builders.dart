@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
 
@@ -13,3 +14,18 @@ typedef Studio3DViewBuilder = Widget Function(
   Set<String> selectedIds,
   ValueChanged<String> onNodeSelected,
 );
+
+/// Optional level-aware 3D builder. Hosts that provide level descriptors
+/// should use this contract so visibility and elevation match 2D/isometric.
+typedef StudioMultiLevel3DViewBuilder = Widget Function(
+  BuildContext context,
+  LayoutSchema schema,
+  Set<String> selectedIds,
+  ValueChanged<String> onNodeSelected,
+  List<DigitLevelDescriptor> levels,
+  Set<String>? visibleLevelIds,
+  StudioElementLevelResolver? levelIdForElement,
+);
+
+/// Host-owned mapping from a Studio element's stable ID to a level ID.
+typedef StudioElementLevelResolver = String? Function(String elementId);

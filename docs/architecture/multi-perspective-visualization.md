@@ -267,3 +267,57 @@ non-square footprint and non-zero rotation.
 Camera fitting uses the same yaw-adjusted axis-aligned half-extents as target
 calculation, preventing rotated layouts from being framed using unrotated
 footprints.
+
+
+### MP3 foundation — shared level view contract
+
+Core now defines `DigitLevelDescriptor` and `DigitLevelVisibility` as renderer-neutral presentation contracts. A descriptor carries a stable level ID, a plan-space footprint and an absolute finished-floor elevation in the same unit as the plan. Visibility semantics are shared: null means all declared levels, an empty set hides all level-scoped nodes, and nodes without a level ID remain global.
+
+These types are transient view inputs, not canonical persisted level entities. Studio's current flat layout and its `parentId` containment relationship remain unchanged. Hosts must map authoritative level data into descriptors and must not infer floor membership from containment, display order or labels. The same descriptor and visibility policy can now be consumed by plan, isometric and optional 3D adapters without introducing renderer dependencies into Core.
+
+The next slice should wire this shared policy into Studio's 2D/isometric and 3D composition, preserve the host-owned selection set across view changes, and add cross-perspective tests. Persisted level relationships and volumetric editing remain gated on an explicit schema/versioning and migration design.
+
+
+### MP3 follow-up — Studio multi-level view composition
+
+Studio accepts host-owned `DigitLevelDescriptor` values plus an explicit
+`StudioElementLevelResolver` mapping stable element IDs to level IDs. It does
+not persist this mapping or infer it from the legacy `parentId` containment
+field. The host may change visible levels through the toolbar; the controller
+keeps that set transiently, outside layout JSON, document revisions and
+undo/redo history. Selection remains a single host-owned stable-ID set and is
+not cleared when a level is hidden or a perspective changes.
+
+The 2D plan filters level-scoped elements with the shared Core visibility
+policy and outlines each visible level's plan bounds. Isometric uses the same filtered element set, maps each element to its
+level's absolute elevation, and projects each visible level's plan bounds at
+that elevation. Global/unscoped elements remain visible. The optional
+`buildDigitStudioMultiLevel3DView` builder maps the same descriptors to
+`DigitSceneLevel`, maps each element to its level elevation, and forwards the
+same visibility IDs to `DigitScene3DView`.
+
+The original four-argument `Studio3DViewBuilder` remains available for
+single-level integrations. Hosts with multiple levels must opt into
+`multiLevelScene3DBuilder`; the base Studio package remains independent of
+the optional 3D package. No Studio JSON/schema changes are made.
+
+
+### MP3.2a — Isometric selection parity
+
+Studio's isometric preview now resolves pointer taps against the projected faces
+of the same visible layout elements it paints. The hit test uses the same
+orthographic projection, fit-to-content scale, viewport offset, per-element
+rotation and absolute level elevation as the painter. It checks the top face
+and the two rendered side faces, then resolves overlapping hits in reverse
+paint order so the visually topmost element wins.
+
+A successful hit reports the existing stable element ID to the
+`StudioController`; a tap on empty projected space clears selection. The
+isometric renderer does not create a second selection store and does not write
+geometry, revision or undo history. Floor outlines remain non-selectable.
+
+This slice intentionally does not yet add projected marquee selection,
+isometric drag/resize, or 3D selection parity. Those require shared editor
+gesture/command routing rather than adding a competing interaction system to
+the painter. The optional 3D renderer's CI baseline must also be green before
+its cross-perspective parity is considered complete.

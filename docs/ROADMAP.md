@@ -11,9 +11,9 @@ This roadmap carries forward the existing spatial/editor implementation while br
 - [ ] **D2c — Studio-to-Core document adapter:** implementation merged in [PR #13](https://github.com/andalus-ai/digit/pull/13). The adapter maps stable IDs, kinds, labels, metre-based geometry (explicit 1:1 logical-unit mapping), rotation, lock/visibility and opaque properties to Core nodes. Studio-owned canvas/domain metadata, hierarchy, operational status and unknown JSON fields remain in a sidecar paired with the Core snapshot. Studio CI passed; final completion remains gated on a green strict Core CI run and retained round-trip compatibility fixtures.
 - [x] **D2d.0 — Studio shared-editor document bridge:** merged in [PR #16](https://github.com/andalus-ai/digit/pull/16). The bridge exposes typed-schema and lossless raw-JSON entry points and applies shared Core document changes while retaining the Studio sidecar. Its Studio CI passed dependency resolution, analysis and tests.
 - [x] **D2d.1 — Domain renderer adapter:** merged in [PR #18](https://github.com/andalus-ai/digit/pull/18). Studio adapts each `DomainPreset`/`ElementTypeDef` to the shared immutable `LayoutComponentRegistry`, with design-time shape/color/label rendering and no runtime status. Follow-up test-import and shared-editor package API compatibility fixes are included in [PR #20](https://github.com/andalus-ai/digit/pull/20); Studio CI passed dependency resolution, analyzer and tests on commit `143ec923`.
-- [x] **D2d.2 — Studio editor session/controller:** implemented in [PR #20](https://github.com/andalus-ai/digit/pull/20). `DigitStudioEditorSession` pairs the Core document and Studio sidecar, owns one Core history, rejects stale revisions/identity changes, and carries sidecar data through undo/redo. Studio CI passed on the merged implementation.
+- [x] **D2d.2 — Studio editor session/controller:** implemented in [PR #20](https://github.com/andalus-ai/digit/pull/20). `DigitStudioEditorSession` pairs the Core document and Studio sidecar in one paired history, rejects stale revisions/identity changes, and restores both through undo/redo. Studio CI passed on the merged implementation.
 - [x] **D2d.3 — Controlled shared-editor history:** merged in [PR #22](https://github.com/andalus-ai/digit/pull/22). `DigitEditorHistoryMode.hostControlled` disables canvas-local history/undo controls and emits completed immutable updates; self-managed mode remains the compatibility default. Studio workflow run #53 passed.
-- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history audit are documented in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). D2d.4a session-backed host state is merged in [PR #35](https://github.com/andalus-ai/digit/pull/35); validation remains open because its three package workflow runs failed. D2d.4b host-controlled shared canvas is implemented in [PR #56](https://github.com/andalus-ai/digit/pull/56), with widget coverage for selection, document commit and undo/redo; validation is pending. The production screen remains on the legacy route. Follow with D2d.4c palette/inspector, D2d.4d arrange/layers/generators, and D2d.4e paired persistence/toolbar. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
+- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history audit are documented in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). D2d.4a host state, D2d.4b shared canvas and the D2d.4b adapter repair are merged in [PR #35](https://github.com/andalus-ai/digit/pull/35), [PR #56](https://github.com/andalus-ai/digit/pull/56) and [PR #62](https://github.com/andalus-ai/digit/pull/62); their CI evidence remains non-green. D2d.4c palette/inspector command primitives and paired hierarchy history are in [PR #72](https://github.com/andalus-ai/digit/pull/72). D2d.4d arrange/layers/generator commands are implemented in a stacked draft pending validation; they reuse Core grouping, duplication and ordering primitives, keep Studio parent links in paired sidecar history, cascade-delete descendants, and batch generated placements into one undo entry. Production Studio remains on the legacy route. Follow with D2d.4e paired persistence/toolbar. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
 - [ ] **D2d.5 — Responsive shared canvas composition:** compact/mobile sheets and focused panels, tablet collapsible panes, wide persistent palette/inspector; one shared canvas and command model at every breakpoint. Keep legacy canvas fallback until interaction parity tests pass.
 - [ ] **D2d.6 — Rollout and legacy retirement:** compare restaurant, warehouse, factory and parking fixtures; remove legacy canvas only after round-trip and behavior parity evidence.
 - [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations and deprecation policy.
@@ -65,7 +65,7 @@ See [Multi-Perspective Visualization architecture](architecture/multi-perspectiv
 - [ ] **MP0 — Coordinate, camera and compatibility contracts:** partially implemented. `DigitCoordinateFrame` now formalizes the default X-east/Y-north/Z-up convention and explicit unit enum; remaining work is world/local transform composition, explicit per-document frame migration and compatibility fixtures.
 - [ ] **MP1 — 2D/isometric view shell:** partially implemented. Core exposes `DigitViewMode` and deterministic isometric projection; Studio has a 2D/isometric switcher and a read-only isometric preview over existing elements. Remaining work is camera fit/reset state, isometric hit testing/selection and cross-view widget coverage. The 3D option remains disabled until MP2.
 - [ ] **MP2 — Optional 3D visualization adapter:** renderer, GLB fallback, stable-ID picking, explicit multi-level 3D DTOs and optional Studio host composition are implemented in slices. Remaining: full integration/widget coverage, parent-child transform hierarchy, deterministic GPU resource lifecycle, device profiling and Studio multi-floor source mapping.
-- [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
+- [ ] **MP3 — Volumetric authoring:** shared transient level descriptor/visibility contract is now in Core; next wire it across Studio plan/isometric/optional 3D. Persisted level relationships, explicit depth/height/volume semantics and canonical 3D transform transactions remain gated on schema/versioning and shared-history design.
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
 
 MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
@@ -94,3 +94,27 @@ across 2D/isometric/3D, deterministic GPU lifecycle/disposal tests, and
 representative-device frame-time/memory profiling remain open. The 3D adapter
 stays optional and read-only; MP3 owns volumetric editing and must use the
 shared editor command/history path.
+
+
+### MP3 foundation — renderer-neutral level view contract
+
+Core now provides a shared level descriptor (stable ID, plan bounds, absolute
+world-space elevation) and immutable visibility policy. This is presentation
+state only and does not change the canonical Digit document or Studio sidecar.
+
+
+### MP3 — Studio multi-level presentation integration
+
+Studio now accepts host-owned `DigitLevelDescriptor` records and an explicit
+stable-element-ID to level-ID resolver. The controller stores level visibility
+as transient UI state, outside layout serialization and undo history. Plan
+rendering filters by the same visible-level policy; isometric rendering uses
+the level's absolute elevation and plan bounds. The optional 3D adapter exposes
+a level-aware builder that maps those same descriptors to scene floors and
+passes the same visibility set to the renderer.
+
+The existing four-argument `Studio3DViewBuilder` remains source-compatible.
+Hosts opting into multi-level 3D should use
+`StudioScreen.multiLevelScene3DBuilder` with
+`buildDigitStudioMultiLevel3DView`. Floor membership remains host-owned;
+Studio does not reinterpret containment or change its persisted schema.

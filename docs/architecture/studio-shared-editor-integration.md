@@ -42,7 +42,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 ### D2d.2 — Paired editor session (merged)
 
 - Pair Core document and Studio sidecar.
-- Keep one Core history and reject stale revisions.
+- Keep one paired Core-plus-sidecar history and reject stale revisions.
 - Do not own selection, viewport, persistence or runtime state.
 
 ### D2d.3 — Host-controlled canvas history (merged)
@@ -53,13 +53,13 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 
 ### D2d.4 — Map Studio commands to the shared editor (in progress)
 
-#### D2d.4a — Session-backed host state (PR #35 merged; CI failed)
+#### D2d.4a — Session-backed host state (PR #35 merged; validation repair required)
 
 - Host controller owns the paired session and one history.
 - Replacement validates a new session before swapping it atomically.
 - Selection, mode and snap preferences remain transient.
 - Typed schema is a read-only compatibility projection.
-- Re-run and repair Studio/Core package workflows before marking this slice validated.
+- PR #35's final Studio workflow failed at analysis; the subsequent PR #62 repair did not make the complete CI matrix green. Keep the slice unvalidated until Studio and Core format/analyze/test gates pass.
 
 #### D2d.4b — Geometry and selection (PR #56 implementation; validation repair in progress)
 
@@ -72,11 +72,16 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - The Studio adapter imports the canonical Core document types directly and passes only parameters supported by the shared `LayoutEditorCanvas` API. CI and interaction parity remain required.
 - Production `StudioScreen` remains unchanged.
 
-#### D2d.4c — Palette and inspector (next)
+#### D2d.4c — Palette and inspector host commands (in progress)
 
-- Palette insertion resolves domain defaults in Studio, creates stable Core node IDs and commits through host commands.
-- Generic geometry edits use Core operations; domain-only metadata/status stays in the Studio host/sidecar.
-- Preserve lock, snapping, units and selection behavior.
+- `DigitStudioHostController.addElement` resolves a Studio `ElementTypeDef` default into a stable Core node and commits once through the paired session.
+- `DigitStudioHostController.setNodeParent` validates a Studio hierarchy change and commits it as one paired sidecar history entry. Core geometry edits and hierarchy edits share one undo/redo stack and monotonic revision.
+- Host commands now cover geometry, absolute rotation, label, design-time lock and multi-node removal using Core document operations.
+- Palette placement honors the host snap preference and schema grid size; insertion selects the new stable node ID.
+- Mutations are rejected in Operation Viewer mode. Operational status remains outside Core history.
+- Tests cover insertion, grid snapping, selection, single-step history, inspector geometry/rotation/label/lock edits, undo and read-only mode.
+- Parent-link sidecar changes now have an explicit host/session command with stable-ID validation, cycle rejection and paired undo/redo. Live operational status remains outside this history.
+- Remaining: wire the existing palette and inspector presentation widgets to these host commands, add sidecar commands for other design-time metadata only where concrete consumers require them, and add widget-level interaction parity before production route rollout.
 
 #### D2d.4d — Arrange, layers and generators
 
@@ -84,6 +89,17 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Generator batches use host-generated collision-safe IDs and one transaction/history entry.
 - Keep domain generators outside shared Core/editor packages.
 
+#### D2d.4d — Arrange, layers and generators (implementation in progress)
+
+- The layer panel receives a stable-order, flat hierarchy projection from the paired Studio sidecar. Missing legacy parents remain preserved but appear as roots in the projection.
+- Parent changes support atomic multi-node updates and cycle validation in one paired history entry.
+- Core's existing flat visual-group primitives are exposed through host group/ungroup commands; no second grouping model is introduced.
+- Duplication uses Core's existing duplicateNodes operation, preserves document order, remaps parent links for duplicated subtrees, and deliberately does not copy business-entity bindings or operational status.
+- Cascade deletion follows Studio parent links and removes descendants in one Core transaction; unrelated nodes and their sidecar data remain untouched.
+- Reordering delegates to Core's exact-permutation operation, keeping layer order deterministic.
+- addElements accepts domain-generated placements and commits the complete batch once. Domain-specific generator algorithms remain in Studio/domain packs, not Core.
+- Tests cover layer depth/order, group/ungroup history, subtree duplication and parent remapping, runtime-status isolation, cascade deletion, reorder and one-step generator undo.
+- Remaining: CI validation, palette/layer/inspector widget wiring, and persistence/toolbar parity. No production route switch is included.
 #### D2d.4e — Persistence and toolbar
 
 - Save and restore the complete paired JSON payload, not only the Core projection.

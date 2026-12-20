@@ -5,46 +5,37 @@ import 'digit_studio_document_adapter.dart';
 import 'digit_studio_editor_bridge.dart';
 
 /// One Studio editing session: a Core document and its Studio sidecar move
-/// together through commit, undo, redo and serialization.
+/// together through one paired undo/redo history.
 ///
-/// The session owns one local document history. It deliberately does not own
-/// selection, viewport, gestures, runtime status, persistence or authorization.
-/// Those remain with the shared editor UI and the Studio host respectively.
+/// The session deliberately does not own selection, viewport, gestures, runtime
+/// status, persistence or authorization. Those remain with the shared editor UI
+/// and the Studio host respectively.
 final class DigitStudioEditorSession {
-  DigitStudioEditorSession._(this._history, this._snapshot);
+  DigitStudioEditorSession._(this._snapshot);
 
-  final DigitDocumentHistory _history;
   DigitStudioDocument _snapshot;
+  final List<DigitStudioDocument> _undo = [];
+  final List<DigitStudioDocument> _redo = [];
 
   /// Opens the original persisted Studio JSON without narrowing unknown fields.
-  factory DigitStudioEditorSession.openJson(Map<String, Object?> studioJson) {
-    final snapshot = DigitStudioEditorBridge.openJson(studioJson);
-    return DigitStudioEditorSession._(
-      DigitDocumentHistory(snapshot.document),
-      snapshot,
-    );
-  }
+  factory DigitStudioEditorSession.openJson(Map<String, Object?> studioJson) =>
+      DigitStudioEditorSession._(DigitStudioEditorBridge.openJson(studioJson));
 
   /// Opens a typed schema. Use [openJson] when unknown JSON fields matter.
-  factory DigitStudioEditorSession.open(LayoutSchema schema) {
-    final snapshot = DigitStudioEditorBridge.open(schema);
-    return DigitStudioEditorSession._(
-      DigitDocumentHistory(snapshot.document),
-      snapshot,
-    );
-  }
+  factory DigitStudioEditorSession.open(LayoutSchema schema) =>
+      DigitStudioEditorSession._(DigitStudioEditorBridge.open(schema));
 
-  DigitDocument get document => _history.current;
+  DigitDocument get document => _snapshot.document;
 
   /// Paired adapter snapshot. Always corresponds to [document].
   DigitStudioDocument get snapshot => _snapshot;
 
-  bool get canUndo => _history.canUndo;
-  bool get canRedo => _history.canRedo;
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
 
   Map<String, Object?> toStudioJson() => _snapshot.toStudioJson();
 
-  /// Commits one completed shared-editor operation as one undo step.
+  /// Commits one completed Core operation as one paired undo step.
   ///
   /// [expectedRevision] is the revision the editor operation was based on.
   /// Preview frames must never be passed here. A stale operation is rejected
@@ -53,38 +44,109 @@ final class DigitStudioEditorSession {
     LayoutDocument next, {
     required int expectedRevision,
   }) {
-    if (expectedRevision != document.revision) {
-      throw StateError(
-        'Stale editor operation: expected revision $expectedRevision, '
-        'current revision is ${document.revision}.',
-      );
-    }
+    _checkExpectedRevision(expectedRevision);
     if (next.id != document.id) {
       throw ArgumentError('A Studio session cannot change document identity.');
     }
     if (next.revision <= document.revision) {
       throw ArgumentError('A committed document revision must increase.');
     }
+    return _commitSnapshot(_snapshot.withDocument(next));
+  }
 
-    // Validate and prepare the paired sidecar before mutating history, so the
-    // document and adapter snapshot are replaced atomically from the host view.
-    final nextSnapshot = _snapshot.withDocument(next);
-    _history.commit(next);
-    _snapshot = nextSnapshot;
+  /// Changes one Studio-owned parent relationship in paired history.
+  DigitStudioDocument setParent(
+    String nodeId,
+    String? parentId, {
+    required int expectedRevision,
+  }) =>
+      setParents({nodeId: parentId}, expectedRevision: expectedRevision);
+
+  /// Changes several Studio-owned parent relationships in one paired entry.
+  DigitStudioDocument setParents(
+    Map<String, String?> parentIds, {
+    required int expectedRevision,
+  }) {
+    _checkExpectedRevision(expectedRevision);
+    final changed = _snapshot.withParents(parentIds);
+    if (identical(changed, _snapshot)) return _snapshot;
+    final revisioned = changed.withDocument(
+      _copyDocumentAtRevision(document.revision + 1),
+    );
+    return _commitSnapshot(revisioned);
+  }
+
+  /// Commits Core changes and sidecar metadata as one paired history entry.
+  DigitStudioDocument commitWithParents(
+    LayoutDocument next,
+    Map<String, String?> parentIds, {
+    required int expectedRevision,
+  }) {
+    _checkExpectedRevision(expectedRevision);
+    if (next.id != document.id) {
+      throw ArgumentError('A Studio session cannot change document identity.');
+    }
+    if (next.revision <= document.revision) {
+      throw ArgumentError('A committed document revision must increase.');
+    }
+    final paired = _snapshot.withDocument(next).withParents(parentIds);
+    return _commitSnapshot(paired);
+  }
+  DigitStudioDocument _commitSnapshot(DigitStudioDocument next) {
+    if (next.document.id != document.id) {
+      throw ArgumentError('A Studio session cannot change document identity.');
+    }
+    if (next.document.revision <= document.revision) {
+      throw ArgumentError('A committed document revision must increase.');
+    }
+    _undo.add(_snapshot);
+    _redo.clear();
+    _snapshot = next;
     return _snapshot;
   }
 
-  /// Restores one history entry and carries the same Studio sidecar forward.
+  void _checkExpectedRevision(int expectedRevision) {
+    if (expectedRevision != document.revision) {
+      throw StateError(
+        'Stale editor operation: expected revision $expectedRevision, '
+        'current revision is ${document.revision}.',
+      );
+    }
+  }
+
+  LayoutDocument _copyDocumentAtRevision(int revision) => LayoutDocument(
+        id: document.id,
+        nodes: document.nodes,
+        revision: revision,
+      );
+
+  /// Restores the complete paired snapshot as one history operation.
   DigitStudioDocument undo() {
-    final restored = _history.undo();
-    _snapshot = _snapshot.withDocument(restored);
+    if (!canUndo) return _snapshot;
+    _redo.add(_snapshot);
+    final previous = _undo.removeLast();
+    _snapshot = previous.withDocument(
+      LayoutDocument(
+        id: previous.document.id,
+        nodes: previous.document.nodes,
+        revision: document.revision + 1,
+      ),
+    );
     return _snapshot;
   }
 
-  /// Reapplies one history entry and carries the same Studio sidecar forward.
+  /// Reapplies the complete paired snapshot as one history operation.
   DigitStudioDocument redo() {
-    final restored = _history.redo();
-    _snapshot = _snapshot.withDocument(restored);
+    if (!canRedo) return _snapshot;
+    _undo.add(_snapshot);
+    final next = _redo.removeLast();
+    _snapshot = next.withDocument(
+      LayoutDocument(
+        id: next.document.id,
+        nodes: next.document.nodes,
+        revision: document.revision + 1,
+      ),
+    );
     return _snapshot;
   }
 }
