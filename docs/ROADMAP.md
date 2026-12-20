@@ -75,13 +75,22 @@ MP milestones must preserve one document and one editor transaction/history path
 
 ### MP2 implementation snapshot
 
-The optional package `digit_visualization_3d` now provides a Flutter Scene-backed read-only scene view and renderer-neutral box DTO. It maps Digit Z-up coordinates to the renderer's Y-up frame at the adapter boundary, supports orbit/pinch/wheel camera navigation, retains geometry/material instances for unchanged node dimensions and exposes semantic node selection. It is not a dependency of Core, Editor or the 2D Studio package. The package requires Flutter 3.47.6+ and native hosts must explicitly enable Flutter GPU.
+The optional `digit_visualization_3d` package now includes a read-only
+Flutter Scene adapter with renderer-neutral box, version-pinned GLB asset and
+multi-level floor descriptors. It supports orbit/pinch/wheel navigation,
+on-demand rendering for static scenes, explicit fallback bounds for model
+loading/failure, absolute level elevations, visibility filtering and duplicate
+stable-ID validation.
 
-MP2 remains in progress: canonical pointer raycast picking, imported asset loading/fallback, floor and hierarchy mapping, deterministic resource disposal tests, Studio host composition and device-level performance profiling are not yet delivered. The adapter is visualization-only; MP3 still owns volumetric authoring and shared edit/history integration.
+Pointer selection raycasts the rendered scene, resolves nested GLB mesh hits
+to their owning stable Digit asset/node IDs, and reports through the same host
+selection callback as semantic selection. The renderer adapter owns the
+Flutter Scene Y-up to Digit Z-up conversion. A renderer-neutral axis-aligned
+AABB picker remains available for primitive geometry and unit-tested
+intersection behavior.
 
-
-### MP2 follow-up — GLB asset mapping and fallback
-
-The optional adapter now accepts validated `DigitSceneAsset` descriptors in addition to procedural boxes. The host resolves stable Digit asset IDs and immutable versions to application-bundle GLB paths; the renderer package does not fetch arbitrary URLs or own authorization. Flutter Scene's declarative `SceneModel` loads the model and provides a cuboid placeholder both while loading and when loading fails. Explicit fallback bounds keep the scene legible without treating the placeholder as canonical geometry. The adapter maps model scale from Digit X/Y/Z to renderer X/Z/Y and rejects duplicate IDs across model and primitive nodes. Static scenes opt into on-demand rendering with a short settle window; camera gestures rebuild the view.
-
-This advances model import/fallback but does not complete MP2. Pointer raycast selection, floor/hierarchy mapping, Studio composition, GPU lifecycle stress tests and device profiling remain open. Host apps must configure Flutter Scene's asset build hook and bundle manifest for shipped GLB models.
+MP2 is still in progress. Studio host composition and synchronized selection
+across 2D/isometric/3D, deterministic GPU lifecycle/disposal tests, and
+representative-device frame-time/memory profiling remain open. The 3D adapter
+stays optional and read-only; MP3 owns volumetric editing and must use the
+shared editor command/history path.
