@@ -34,6 +34,24 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+
+    final labelField = find.byKey(
+      const ValueKey('paired-node-label-table-0001'),
+    );
+    expect(labelField, findsOneWidget);
+    await tester.enterText(labelField, 'Dining table');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('Dining table'), findsWidgets);
+
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paired-layer-list')), findsOneWidget);
+    expect(find.text('Dining table'), findsWidgets);
+
+    await tester.tap(find.text('Inspector'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save paired document'));
     await tester.pumpAndSettle();
 
