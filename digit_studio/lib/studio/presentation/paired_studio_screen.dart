@@ -1,5 +1,6 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/digit_studio_host_controller.dart';
@@ -121,6 +122,82 @@ class _DigitStudioPairedScreenState
     }
   }
 
+  KeyEventResult _handleKeyboardEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    // Preserve native text editing shortcuts (undo, select-all, etc.).
+    final focusedContext = FocusManager.instance.primaryFocus?.context;
+    final textEditingFocused =
+        focusedContext?.widget is EditableText ||
+        focusedContext?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (textEditingFocused) return KeyEventResult.ignored;
+
+    final keyboard = HardwareKeyboard.instance;
+    final command = keyboard.isControlPressed || keyboard.isMetaPressed;
+    final shift = keyboard.isShiftPressed;
+    final key = event.logicalKey;
+    final selected = _host.state.selectedNodeIds;
+
+    if (command) {
+      if (key == LogicalKeyboardKey.keyS) {
+        _save();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyO) {
+        _open();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyZ) {
+        if (shift) {
+          _host.redo();
+        } else {
+          _host.undo();
+        }
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyY) {
+        _host.redo();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyD && selected.isNotEmpty) {
+        _runDocumentCommand(() => _host.duplicateNodes(selected));
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyG && selected.length > 1) {
+        _runDocumentCommand(() {
+          if (shift) {
+            _host.ungroupNodes(selected);
+          } else {
+            _host.groupNodes(selected);
+          }
+        });
+        return KeyEventResult.handled;
+      }
+    }
+
+    if (!command &&
+        selected.isNotEmpty &&
+        (key == LogicalKeyboardKey.delete ||
+            key == LogicalKeyboardKey.backspace)) {
+      _runDocumentCommand(() => _host.removeNodesCascade(selected));
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _runDocumentCommand(VoidCallback command) {
+    try {
+      command();
+    } on StateError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message?.toString() ?? 'Command failed')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -129,7 +206,10 @@ class _DigitStudioPairedScreenState
         final state = _host.state;
         final preset = DomainPresets.byId(state.schema.domainType);
         final generator = GeneratorRegistry.forDomain(state.schema.domainType);
-        return Scaffold(
+        return Focus(
+          autofocus: true,
+          onKeyEvent: _handleKeyboardEvent,
+          child: Scaffold(
           appBar: AppBar(
             title: Row(
               mainAxisSize: MainAxisSize.min,
@@ -248,6 +328,7 @@ class _DigitStudioPairedScreenState
                 ),
               ),
             ],
+          ),
           ),
         );
       },

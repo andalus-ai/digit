@@ -129,3 +129,12 @@ Studio does not reinterpret containment or change its persisted schema.
 - Applying a result replaces the authored element set through one paired session commit. Core nodes, generated parent links and canvas/grid sidecar metadata move together through undo/redo.
 - The generated document must retain active document identity and domain. Runtime status and business-entity bindings from the previous layout are not copied.
 - Coverage is authored for warehouse parent-child generation and the restaurant screen workflow. Formatter/analyzer/widget-test CI remains required before validation.
+
+
+### D2d.4i — Host-owned paired keyboard commands
+
+- The paired Studio route owns platform-aware keyboard command routing (Control on Windows/Linux, Meta on macOS) for Save, Open, Undo/Redo, Duplicate, Group/Ungroup and Delete/Backspace.
+- Host-controlled `LayoutEditorCanvas` disables its own document shortcuts so commands cannot bypass paired sidecar/history semantics. Standalone/self-managed editor behavior remains enabled by default.
+- Text inputs retain native editing shortcuts; the screen does not consume commands while an `EditableText` owns focus.
+- Duplicate and cascade delete use paired host APIs; grouping and ungrouping use host commands and the same history as inspector/layer edits.
+- Widget coverage is authored for duplicate/undo/redo routing. Full formatter/analyzer/test CI is required before validation.
