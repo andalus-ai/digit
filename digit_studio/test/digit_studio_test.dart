@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -162,6 +163,161 @@ void main() {
     expect(state.selectedIds, {'table-iso-01'});
     expect(state.schema, same(beforeSchema));
     expect(state.canUndo, isFalse);
+  });
+
+
+  testWidgets('Shift-drag marquee selects projected top faces and adds to selection', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-marquee-widget',
+      name: 'Isometric marquee',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 20),
+      elements: const [
+        LayoutElement(
+          id: 'table-iso-01',
+          typeId: 'table_2',
+          label: 'Table 01',
+          position: Point2D(2, 2),
+          size: Size2D(2, 1.5),
+        ),
+        LayoutElement(
+          id: 'table-iso-02',
+          typeId: 'table_2',
+          label: 'Table 02',
+          position: Point2D(8, 5),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectOnly('table-iso-02');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    expect(painterFinder, findsOneWidget);
+    final origin = tester.getTopLeft(painterFinder);
+    final projection = DigitIsometricProjection();
+    final elements = schema.elements;
+    final geometries = elements
+        .map(
+          (element) => DigitIsometricElementGeometry.fromElement(
+            element,
+            projection: projection,
+          ),
+        )
+        .toList(growable: false);
+    final bounds = <DigitProjectedPoint>[
+      projection.project(x: 0, y: 0),
+      projection.project(x: 12, y: 0),
+      projection.project(x: 12, y: 8),
+      projection.project(x: 0, y: 8),
+      for (final geometry in geometries) ...geometry.bottom,
+      for (final geometry in geometries) ...geometry.top,
+    ];
+    final transform = DigitIsometricViewportTransform.fit(
+      points: bounds,
+      width: 240,
+      height: 160,
+    );
+    final firstTop = geometries.first.top
+        .map(transform.projectedToViewport)
+        .toList(growable: false);
+    final minX = firstTop.map((point) => point.x).reduce(math.min);
+    final maxX = firstTop.map((point) => point.x).reduce(math.max);
+    final minY = firstTop.map((point) => point.y).reduce(math.min);
+    final maxY = firstTop.map((point) => point.y).reduce(math.max);
+    final start = origin + Offset(minX - 3, minY - 3);
+    final end = origin + Offset(maxX + 3, maxY + 3);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(end, timeStamp: const Duration(milliseconds: 250));
+    await tester.pump();
+    await gesture.up();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'table-iso-01', 'table-iso-02'},
+    );
+    expect(
+      container.read(studioControllerProvider).schema.revision,
+      schema.revision,
+    );
+  });
+
+  testWidgets('switching between plan and isometric keeps shared selection', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-selection-preservation',
+      name: 'Selection preservation',
+      domainType: 'restaurant',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 20),
+      elements: const [
+        LayoutElement(
+          id: 'stable-table-id',
+          typeId: 'table_2',
+          label: 'Table',
+          position: Point2D(4, 3),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectOnly('stable-table-id');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'stable-table-id'},
+    );
+
+    await tester.tap(find.text('2D'));
+    await tester.pumpAndSettle();
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'stable-table-id'},
+    );
+    expect(
+      container.read(studioControllerProvider).schema.revision,
+      schema.revision,
+    );
   });
 
   group('LayoutBackendConfig', () {
