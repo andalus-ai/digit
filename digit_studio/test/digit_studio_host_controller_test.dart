@@ -87,6 +87,65 @@ void main() {
       expect(notifications, 3);
     });
 
+    test('exports the complete paired payload and tracks acknowledged saves', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+
+      expect(host.isDirty, isFalse);
+      final initialId = host.document.id;
+      final initialRevision = host.document.revision;
+      final initialPayload = host.exportJson();
+      expect(initialPayload['futureRootField'], {'vendor': 'extension-x'});
+      final initialElement = (initialPayload['elements'] as List).single as Map;
+      expect(initialElement['status'], 'available');
+      expect(initialElement['parentId'], 'production-zone');
+      expect(initialElement['futureElementField'], 'keep-me');
+
+      // Exported data is detached from the live paired snapshot.
+      initialPayload['name'] = 'mutated outside the host';
+      expect(host.exportJson()['name'], 'Factory A');
+
+      host.renameNode('machine-01', 'Machine 02');
+      expect(host.isDirty, isTrue);
+
+      // A save that completes after a newer edit must not clear dirty state.
+      expect(
+        host.markSaved(documentId: initialId, revision: initialRevision),
+        isFalse,
+      );
+      expect(host.isDirty, isTrue);
+
+      final savedRevision = host.document.revision;
+      final savedPayload = host.exportJson();
+      final savedElement = (savedPayload['elements'] as List).single as Map;
+      expect(savedElement['label'], 'Machine 02');
+      expect(savedElement['status'], 'available');
+      expect(savedElement['parentId'], 'production-zone');
+      expect(
+        host.markSaved(documentId: host.document.id, revision: savedRevision),
+        isTrue,
+      );
+      expect(host.isDirty, isFalse);
+
+      host.setNodeParent('machine-01', null);
+      expect(host.isDirty, isTrue);
+      final hierarchyPayload = host.exportJson();
+      final hierarchyElement = (hierarchyPayload['elements'] as List).single as Map;
+      expect(hierarchyElement.containsKey('parentId'), isFalse);
+      expect(
+        host.markSaved(
+          documentId: host.document.id,
+          revision: host.document.revision,
+        ),
+        isTrue,
+      );
+      expect(host.isDirty, isFalse);
+
+      host.replaceJson(_fixture(id: 'factory-b'));
+      expect(host.isDirty, isFalse);
+      expect(host.document.id, 'factory-b');
+    });
+
     test('selection and editor preferences do not create document history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
