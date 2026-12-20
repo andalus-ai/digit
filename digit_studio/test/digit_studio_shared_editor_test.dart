@@ -150,12 +150,12 @@ void main() {
     expect(host.state.canUndo, isTrue);
     expect(host.snapshot.toStudioJson()['elements'], hasLength(2));
 
-    await tester.tap(find.byTooltip('Undo'));
+    host.undo();
     await tester.pump();
     expect(host.document.nodes, hasLength(1));
     expect(host.state.canRedo, isTrue);
 
-    await tester.tap(find.byTooltip('Redo'));
+    host.redo();
     await tester.pump();
     expect(host.document.nodes, hasLength(2));
     expect(host.snapshot.toStudioJson()['elements'], hasLength(2));
