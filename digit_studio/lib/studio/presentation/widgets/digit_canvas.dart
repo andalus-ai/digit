@@ -240,7 +240,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
             state.selectedIds,
             (id) => controller.selectOnly(id),
             widget.levels,
-            state.visibleLevelIds,
+            widget.levels.isEmpty ? null : state.visibleLevelIds,
             widget.levelIdForElement,
           )
             : widget.scene3DBuilder!(
@@ -269,6 +269,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                     elevationForElement: (id) =>
                         levelsById[levelIdByElement[id]]?.elevation ?? 0,
                     levels: visibleLevels,
+                    hasLevelDescriptors: widget.levels.isNotEmpty,
                     surfaceColor: Theme.of(context).colorScheme.surfaceContainerLowest,
                     outlineColor: Theme.of(context).colorScheme.outline,
                     primaryColor: Theme.of(context).colorScheme.primary,
@@ -446,6 +447,7 @@ class _IsometricLayoutPainter extends CustomPainter {
     required this.selectedIds,
     required this.elevationForElement,
     required this.levels,
+    required this.hasLevelDescriptors,
     required this.surfaceColor,
     required this.outlineColor,
     required this.primaryColor,
@@ -455,6 +457,7 @@ class _IsometricLayoutPainter extends CustomPainter {
   final Set<String> selectedIds;
   final double Function(String elementId) elevationForElement;
   final List<DigitLevelDescriptor> levels;
+  final bool hasLevelDescriptors;
   final Color surfaceColor;
   final Color outlineColor;
   final Color primaryColor;
@@ -510,7 +513,7 @@ class _IsometricLayoutPainter extends CustomPainter {
     final all = <DigitProjectedPoint>[
       for (final box in boxes) ...box.bottom,
       for (final box in boxes) ...box.top,
-      if (levels.isEmpty) ...[
+      if (!hasLevelDescriptors) ...[
         projection.project(x: 0, y: 0),
         projection.project(x: schema.canvasSize.width, y: 0),
         projection.project(
@@ -564,7 +567,7 @@ class _IsometricLayoutPainter extends CustomPainter {
       ..addPolygon(points.skip(1).map(point).toList(growable: false), true)
       ..close();
 
-    final floorBounds = levels.isEmpty
+    final floorBounds = !hasLevelDescriptors
         ? [
             DigitRect(
               left: 0,
@@ -574,7 +577,7 @@ class _IsometricLayoutPainter extends CustomPainter {
             ),
           ]
         : levels.map((level) => level.planBounds).toList(growable: false);
-    final floorElevations = levels.isEmpty
+    final floorElevations = !hasLevelDescriptors
         ? const [0.0]
         : levels.map((level) => level.elevation).toList(growable: false);
     final floorPaint = Paint()
@@ -653,6 +656,7 @@ class _IsometricLayoutPainter extends CustomPainter {
       oldDelegate.selectedIds != selectedIds ||
       oldDelegate.elevationForElement != elevationForElement ||
       oldDelegate.levels != levels ||
+      oldDelegate.hasLevelDescriptors != hasLevelDescriptors ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.outlineColor != outlineColor ||
       oldDelegate.primaryColor != primaryColor;
