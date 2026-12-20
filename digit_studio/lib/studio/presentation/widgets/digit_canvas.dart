@@ -104,7 +104,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     if (_marqueeStart == null &&
         _marqueeCurrent == null &&
         !_marqueeAdditiveMode &&
-        !_marqueeToggleMode) {
+        !_marqueeToggleMode &&
+        _panGestureViewMode == null) {
       return;
     }
     setState(() {
