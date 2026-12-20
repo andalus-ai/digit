@@ -90,63 +90,63 @@ void main() {
     test(
       'exports the complete paired payload and tracks acknowledged saves',
       () {
-      final host = DigitStudioHostController.openJson(_fixture());
-      addTearDown(host.dispose);
+        final host = DigitStudioHostController.openJson(_fixture());
+        addTearDown(host.dispose);
 
-      expect(host.isDirty, isFalse);
-      final initialSave = host.captureSave();
-      final initialPayload = initialSave.toJson();
-      expect(initialPayload['futureRootField'], {'vendor': 'extension-x'});
-      final initialElement =
-          (initialPayload['elements'] as List).single as Map;
-      expect(initialElement['status'], 'available');
-      expect(initialElement['parentId'], 'production-zone');
-      expect(initialElement['futureElementField'], 'keep-me');
+        expect(host.isDirty, isFalse);
+        final initialSave = host.captureSave();
+        final initialPayload = initialSave.toJson();
+        expect(initialPayload['futureRootField'], {'vendor': 'extension-x'});
+        final initialElement =
+            (initialPayload['elements'] as List).single as Map;
+        expect(initialElement['status'], 'available');
+        expect(initialElement['parentId'], 'production-zone');
+        expect(initialElement['futureElementField'], 'keep-me');
 
-      // Exported data is detached from the live paired snapshot.
-      initialPayload['name'] = 'mutated outside the host';
-      expect(host.exportJson()['name'], 'Factory A');
+        // Exported data is detached from the live paired snapshot.
+        initialPayload['name'] = 'mutated outside the host';
+        expect(host.exportJson()['name'], 'Factory A');
 
-      host.renameNode('machine-01', 'Machine 02');
-      expect(host.isDirty, isTrue);
+        host.renameNode('machine-01', 'Machine 02');
+        expect(host.isDirty, isTrue);
 
-      // A save that completes after a newer edit must not clear dirty state.
-      expect(host.markSaved(initialSave), isFalse);
-      expect(host.isDirty, isTrue);
+        // A save that completes after a newer edit must not clear dirty state.
+        expect(host.markSaved(initialSave), isFalse);
+        expect(host.isDirty, isTrue);
 
-      final savedSnapshot = host.captureSave();
-      final savedPayload = savedSnapshot.toJson();
-      final savedElement = (savedPayload['elements'] as List).single as Map;
-      expect(savedElement['label'], 'Machine 02');
-      expect(savedElement['status'], 'available');
-      expect(savedElement['parentId'], 'production-zone');
-      expect(host.markSaved(savedSnapshot), isTrue);
-      expect(host.isDirty, isFalse);
+        final savedSnapshot = host.captureSave();
+        final savedPayload = savedSnapshot.toJson();
+        final savedElement = (savedPayload['elements'] as List).single as Map;
+        expect(savedElement['label'], 'Machine 02');
+        expect(savedElement['status'], 'available');
+        expect(savedElement['parentId'], 'production-zone');
+        expect(host.markSaved(savedSnapshot), isTrue);
+        expect(host.isDirty, isFalse);
 
-      host.setNodeParent('machine-01', null);
-      expect(host.isDirty, isTrue);
-      final hierarchySnapshot = host.captureSave();
-      final hierarchyPayload = hierarchySnapshot.toJson();
-      final hierarchyElement =
-          (hierarchyPayload['elements'] as List).single as Map;
-      expect(hierarchyElement.containsKey('parentId'), isFalse);
-      expect(host.markSaved(hierarchySnapshot), isTrue);
-      expect(host.isDirty, isFalse);
+        host.setNodeParent('machine-01', null);
+        expect(host.isDirty, isTrue);
+        final hierarchySnapshot = host.captureSave();
+        final hierarchyPayload = hierarchySnapshot.toJson();
+        final hierarchyElement =
+            (hierarchyPayload['elements'] as List).single as Map;
+        expect(hierarchyElement.containsKey('parentId'), isFalse);
+        expect(host.markSaved(hierarchySnapshot), isTrue);
+        expect(host.isDirty, isFalse);
 
-      final staleBeforeSameIdentityReload = host.captureSave();
-      host.replaceJson(_fixture(id: 'factory-a', label: 'Reloaded machine'));
-      expect(host.isDirty, isFalse);
-      expect(host.document.id, 'factory-a');
-      expect(host.markSaved(staleBeforeSameIdentityReload), isFalse);
+        final staleBeforeSameIdentityReload = host.captureSave();
+        host.replaceJson(_fixture(id: 'factory-a', label: 'Reloaded machine'));
+        expect(host.isDirty, isFalse);
+        expect(host.document.id, 'factory-a');
+        expect(host.markSaved(staleBeforeSameIdentityReload), isFalse);
 
-      host.renameNode('machine-01', 'Factory B machine');
-      expect(host.isDirty, isTrue);
-      host.replaceJson(_fixture(id: 'factory-b'));
-      expect(host.isDirty, isFalse);
-      expect(host.document.id, 'factory-b');
-    });
-
-    test('selection and editor preferences do not create document history', () {
+        host.renameNode('machine-01', 'Factory B machine');
+        expect(host.isDirty, isTrue);
+        host.replaceJson(_fixture(id: 'factory-b'));
+        expect(host.isDirty, isFalse);
+        expect(host.document.id, 'factory-b');
+      });
+      },
+    );    test('selection and editor preferences do not create document history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
       var notifications = 0;
