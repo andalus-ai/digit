@@ -1,0 +1,35 @@
+name: Digit Core
+
+on:
+  pull_request:
+    paths:
+      - "digit_core/**"
+      - ".github/workflows/digit-core.yml"
+  push:
+    branches: [main]
+    paths:
+      - "digit_core/**"
+      - ".github/workflows/digit-core.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: digit_core
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Resolve dependencies
+        run: dart pub get
+      - name: Format check
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Analyze
+        run: dart analyze --fatal-warnings
+      - name: Test
+        run: dart test --reporter expanded

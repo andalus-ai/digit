@@ -1,27 +1,36 @@
 # Digit Agent Instructions
 
-## Product identity
+## Product direction
 
-Digit is a multi-purpose digital-twin spatial platform. It is not a restaurant-only floor-plan editor. The spatial foundation must support multiple domains without embedding their business rules in the core.
+Digit is a domain-neutral digital-twin spatial platform. Restaurant is the first Studio use case, not the product boundary. Future domain packs may describe factories, parking facilities, warehouses, campuses, retail spaces, transport hubs and other physical environments.
 
-## Architecture rules
+## Non-negotiable architecture rules
 
-1. **One spatial foundation.** Reuse shared geometry, coordinate systems, document identity, serialization, asset references, editing, history, collaboration, and visualization contracts.
-2. **Domain extensions, not forks.** Restaurant, factory, parking, warehouse, retail, campus, and future domains contribute namespaced asset kinds, metadata, renderers, inspectors, constraints, workflows, and runtime adapters.
-3. **Keep core domain-neutral.** Do not add table reservation, machine maintenance, parking payment, production scheduling, or similar domain workflows to spatial core.
-4. **Separate design-time from runtime.** Canonical layouts describe authored structure. Live occupancy, equipment state, reservations, telemetry, inventory, and alerts are runtime projections owned by domain/host systems.
-5. **Stable identities.** Editor node IDs are distinct from domain entity IDs and asset IDs. Moving/resizing a node must not change its domain identity.
-6. **Provider-neutral boundaries.** Core packages must not depend on a specific database, realtime vendor, cloud storage, auth provider, tenant implementation, or telemetry platform.
-7. **Optional capabilities.** 3D, collaboration, asset processing, specialized renderers, and domain packs must be optional and independently consumable.
-8. **Mobile first.** Design interaction contracts and UI for constrained mobile screens first; ensure tablet, desktop, and web remain supported.
-9. **2D and 3D separation.** Keep 2D geometry/document semantics independent of 3D scene/rendering packages. 3D is an optional adapter over shared spatial meaning.
-10. **No duplicate engines.** Before adding a package or abstraction, inspect existing Digit and carried-forward Alhambra capabilities. Extend or consolidate instead of cloning.
-11. **Safe migration.** Do not move/delete legacy source trees until consumers, routes, providers, manifests, persistence keys, serialized fixtures, and characterization tests are traced.
-12. **Tenant and security boundaries.** Hosts enforce authorization, tenant/workspace scope, server time, audit, durable transactions, and asset access. Client presence/leases are not authorization by themselves.
-13. **Preserve source provenance.** Every transferred package records its exact source repository/ref/commit, source paths, package manifest, public exports, and source test inventory. Do not infer provenance from milestone summaries alone.
-14. **No namespace churn during extraction.** First transfer a package boundary with its existing package ID and schema identifiers. Package renames, import rewrites and deprecations require a separate compatibility plan and focused PR.
-15. **Verify the graph, not just manifests.** Inspect package imports, barrels, consumers, routes, provider scopes, generated files and runtime composition. A pubspec dependency graph alone is insufficient.
-16. **Characterize persisted behavior.** Capture real legacy payloads, storage keys, unknown fields and round-trip fixtures before changing codecs or canonical schemas.
+1. **Domain-neutral spatial core.** Geometry, transforms, document identity, coordinate math, generic editor interaction and portable asset references belong in shared packages.
+2. **Design-time versus runtime.** Layout documents describe authored spatial intent. Reservations, occupancy, machine state, parking sessions, telemetry, inventory and alerts are runtime projections owned by domain/host systems.
+3. **Stable identities.** Editor node IDs are distinct from domain entity IDs and asset IDs. Moving/resizing a node must not change its domain identity.
+4. **Provider-neutral boundaries.** Core packages must not depend on a specific database, realtime vendor, cloud storage, auth provider, tenant implementation, or telemetry platform.
+5. **Optional capabilities.** 3D, collaboration, asset processing, specialized renderers, and domain packs must be optional and independently consumable.
+6. **Mobile first.** Design interaction contracts and UI for constrained mobile screens first; ensure tablet, desktop, and web remain supported.
+7. **2D and 3D separation.** Keep 2D geometry/document semantics independent of 3D scene/rendering packages. 3D is an optional adapter over shared spatial meaning.
+8. **No duplicate engines.** Before adding a package or abstraction, inspect existing Digit and carried-forward Alhambra capabilities. Extend or consolidate instead of cloning.
+9. **Safe migration.** Do not move/delete legacy source trees until consumers, routes, providers, manifests, persistence keys, serialized fixtures, and characterization tests are traced.
+10. **Tenant and security boundaries.** Hosts enforce authorization, tenant/workspace scope, server time, audit, durable transactions, and asset access. Client presence/leases are not authorization by themselves.
+11. **Preserve source provenance.** Every transferred package records its exact source repository/ref/commit, source paths, package manifest, public exports, and source test inventory. Do not infer provenance from milestone summaries alone.
+12. **No namespace churn during extraction.** First transfer a package boundary with its existing package ID and schema identifiers. Package renames, import rewrites and deprecations require a separate compatibility plan and focused PR.
+13. **Verify the graph, not just manifests.** Inspect package imports, barrels, consumers, routes, provider scopes, generated files and runtime composition. A pubspec dependency graph alone is insufficient.
+14. **Characterize persisted behavior.** Capture real legacy payloads, storage keys, unknown fields and round-trip fixtures before changing codecs or canonical schemas.
+15. **Studio is a host composition, not a second spatial core.** Its current `LayoutSchema`/`LayoutElement` and canvas are legacy application contracts. Add a lossless adapter to `alhambra_digit_core` and migrate interaction to `alhambra_digit_editor`; do not silently fork or delete the current JSON contract.
+16. **One canonical editor engine.** Treat `digit_editor` as the full-featured shared editor candidate. Audit consumers of `digit_editor_flutter` and either make it a thin compatibility facade or deprecate it; do not extend both independently.
+17. **Canonical model names with compatibility aliases.** New Core APIs use `Digit*` declarations and matching constructor names. Preserve existing `Layout*` consumer symbols through explicit typedef aliases until a separately planned deprecation. Never declare a class with a constructor named after a different type.
+18. **Studio adapter sidecars are explicit.** Preserve Studio-only metadata (domain preset, canvas/grid settings, hierarchy, operational status and unknown JSON fields) outside the generic Core document. Never encode operational status as canonical design-time node properties. Carry the adapter sidecar with the Core snapshot when round-tripping the legacy Studio JSON contract; do not claim `CanonicalLayoutCodec` alone can reproduce that legacy payload. The host owns trusted update timestamps and persistence.
+19. **One canvas, one gesture router.** During Studio migration, `digit_editor` owns pointer routing, selection gestures, pan/zoom, snapping, arrange, resize and generic transform interaction. Studio may provide domain renderers and extension gesture capture through the shared canvas API, but must not layer a second competing canvas or nested gesture arena over it.
+20. **One edit transaction path.** Map each completed shared-editor document update to exactly one Studio persistence/history transaction. Do not record transient pointer previews as undo entries; do not duplicate undo stacks for the same geometry operation. Validate document identity/revision and selected stable IDs before applying a commit.
+21. **Keep host-owned state outside the shared document.** Studio retains domain status, generator configuration, palette/inspector state, operation overlays, repository/persistence, and authorization. Runtime status changes must not enter design-time undo history. The adapter sidecar must travel with every document replacement and save/load operation.
+22. **Responsive composition, shared interaction.** Use compact bottom sheets/drawers or focused full-screen panels on mobile; persistent palette/inspector panes on wide layouts. Responsive composition must not fork canvas behavior or alter serialized geometry. Preserve touch targets, keyboard access, and semantic labels.
+23. **Unit policy is explicit.** Studio's current geometry is in metres; Core uses logical units. The existing adapter's 1:1 mapping is a documented compatibility policy, not a universal conversion. Any future host with different units must provide explicit conversion at its boundary.
+24. **Domain renderer adapters stay outside shared editor packages.** Studio/domain packs translate their own asset definitions into `LayoutComponentRegistry` entries. `digit_editor` receives only generic Core nodes and renderer callbacks; it must not import Studio presets, statuses, or domain catalogs.
+25. **Renderers are design-time only.** Do not paint live occupancy, reservation, machine health, or other operational status from the canonical node renderer. Compose those as host-owned overlays/projections with explicit freshness and source semantics.
 
 ## Domain extension contract
 
@@ -49,3 +58,31 @@ A domain extension must not own or fork generic geometry, coordinate transforms,
 ## Naming
 
 Use **Digit** for the product/repository. Use “layout” only for the authored spatial-layout capability, not as the product-wide name. Avoid restaurant-specific names in shared packages.
+
+26. **Paired Studio session owns document history, not UI selection.** `DigitStudioEditorSession` keeps `DigitDocumentHistory` and the `DigitStudioDocument` sidecar aligned across commit/undo/redo. It rejects stale base revisions and document identity changes. Do not mirror selection/viewport state in this session.
+
+27. **History ownership is an explicit editor policy.** `DigitEditorHistoryMode.selfManaged` preserves standalone editor behavior. `DigitEditorHistoryMode.hostControlled` disables private undo/redo state and controls, emits one immutable document update per completed operation, and leaves history/keyboard undo routing to the host. Never record pointer previews as commits.
+
+27. **Preserve public compatibility across package renames.** When migrating a public type from `Layout*` to `Digit*`, keep constructor names aligned with their declaring classes, add explicit typedef aliases for old type names, and retain compatibility export files for old public import paths when consumers may still use them. Verify the whole package graph with dependent-package tests; a package-local analyzer pass does not prove downstream compilation.
+
+29. **Studio shared-editor composition stays in Studio presentation.** Compose `DigitStudioEditorSession`, `DomainPreset` renderers and `LayoutEditorCanvas` in a Studio-owned adapter. Do not add Studio catalogs, status, sidecars or session dependencies to `digit_editor`. The adapter must use host-managed history, commit each completed document operation with the revision captured by the rendered session, and notify the host after commit/undo/redo. Keep selection controlled by the embedding host; keep live status overlays outside the design-time renderer.
+28. **Preserve public compatibility across package renames.** When migrating a public type from `Layout*` to `Digit*`, keep constructor names aligned with their declaring classes, add explicit typedef aliases for old type names, and retain compatibility export files for old public import paths when consumers may still use them. Verify the whole package graph with dependent-package tests; a package-local analyzer pass does not prove downstream compilation.
+
+
+29. **One document, multiple projections.** 2D plan, 3D scene and isometric are views over the same canonical spatial document—not separate editors or duplicated object models. View/camera/viewport/selection/render state is transient presentation state and must not enter canonical document serialization by default.
+30. **3D remains optional.** 2D-only consumers must not depend on a 3D renderer, GPU feature or 3D asset. Put scene adaptation, cameras, picking and renderer resource lifecycle behind an optional visualization boundary; keep renderer-specific types out of spatial core and editor-core contracts.
+31. **Coordinate frames and units are explicit.** Use the documented Digit world/local frame and unit policy. Preserve existing Studio metre-to-Core 1:1 compatibility; never silently reinterpret persisted geometry. Floors have explicit elevations, not display-order-derived Z values.
+32. **Shared editing semantics across views.** Any supported 3D transform must use the same stable IDs, validation, command/transaction and history path as 2D. Switching view/camera creates no document mutation or undo entry. Domain renderers do not own generic hit-testing identity or transforms.
+33. **Isometric is a projection, not a second model.** Prefer deterministic orthographic axonometric projection. Do not persist renderer-specific scene objects or manufacture 3D depth from planar-only geometry.
+34. **Graceful 3D fallback and measured performance.** Missing model variants must not make documents unloadable. Load models lazily, dispose GPU resources deterministically and validate mobile memory/frame-time budgets on representative devices before claiming production readiness. See [multi-perspective visualization architecture](docs/architecture/multi-perspective-visualization.md).
+
+
+35. **Plan-to-isometric projection preserves legacy documents.** Treat Studio's current 2D coordinates as top-left-origin plan coordinates and convert only in the projection adapter. Do not rewrite persisted x/y values or silently change the existing metre-based Studio schema. The current MP1 extrusion is visual-only and must never be serialized or treated as authoritative physical height.
+36. **View mode is presentation state.** Switching between 2D and isometric must not create a document revision, persistence write or undo entry. 3D must remain unavailable until its optional renderer and geometry contract are implemented; do not expose a nonfunctional 3D mode as if it were ready.
+
+
+37. **Optional 3D package stays opt-in.** Keep `alhambra_digit_visualization_3d` separate from Core, Editor and the 2D Studio dependency graph. It may own Flutter Scene, GPU resources, renderer coordinates, camera controls and visualization DTOs. Hosts map canonical stable IDs and authoritative geometry into the adapter; never serialize renderer nodes/cameras or invent physical dimensions. Treat semantic selection as distinct from complete pointer picking. Keep 3D read-only until MP3 routes validated transforms through shared editor commands/history.
+
+38. **Ray picking stays renderer-neutral and frame-explicit.** Resolve scene intersections in Digit's documented X-east/Y-north/Z-up frame against authoritative geometry bounds. Normalize ray direction, return nearest forward hit and stable node ID, and keep screen-to-world camera conversion at the renderer/host boundary. Do not treat axis-aligned visualization boxes as authoritative rotated/imported-mesh bounds; add those only with explicit transforms and compatibility tests.
+
+39. **3D screen picking crosses an explicit coordinate adapter.** Use the active camera's screen-to-world ray and actual viewport size, then convert Flutter Scene's Y-up frame into Digit's X-east/Y-north/Z-up frame at the optional visualization boundary. Keep Digit Core and persisted geometry renderer-neutral. A tap may select the nearest hit; do not route camera drags or transient pointer state into document history.

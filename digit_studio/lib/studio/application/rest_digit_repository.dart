@@ -1,0 +1,74 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import '../domain/layout_schema.dart';
+import 'layout_backend_config.dart';
+import 'layout_repository.dart';
+
+/// Real, HTTP-backed [LayoutRepository] for the companion Quarkus service
+/// under `backend/`. The wire format for a single layout is exactly the
+/// JSON document described by `schema/layout-schema.schema.json` —
+/// `LayoutResource` on the Java side stores/returns it verbatim, so this
+/// class only has to serialize/deserialize [LayoutSchema] itself, with no
+/// separate DTO layer to keep in sync.
+class RestLayoutRepository implements LayoutRepository {
+  final LayoutBackendConfig config;
+  final http.Client _client;
+
+  RestLayoutRepository(this.config, {http.Client? client}) : _client = client ?? http.Client();
+
+  @override
+  Future<List<LayoutSchema>> listAll() async {
+    final response = await _client.get(config.baseUrl);
+    if (response.statusCode != 200) {
+      throw LayoutRepositoryException('Failed to list layouts: HTTP ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body) as List<dynamic>;
+    return decoded.map((e) => LayoutSchema.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  @override
+  Future<LayoutSchema?> find(String id) async {
+    final response = await _client.get(config.baseUrl.resolve(id));
+    if (response.statusCode == 404) return null;
+    if (response.statusCode != 200) {
+      throw LayoutRepositoryException('Failed to load layout "$id": HTTP ${response.statusCode}');
+    }
+    return LayoutSchema.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> save(LayoutSchema schema) async {
+    final response = await _client.put(
+      config.baseUrl.resolve(schema.id),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(schema.toJson()),
+    );
+    if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
+      throw LayoutRepositoryException('Failed to save layout "${schema.id}": HTTP ${response.statusCode}');
+    }
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    final response = await _client.delete(config.baseUrl.resolve(id));
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw LayoutRepositoryException('Failed to delete layout "$id": HTTP ${response.statusCode}');
+    }
+  }
+
+  /// Releases the underlying HTTP client. Call this when the repository
+  /// itself is being disposed (see `repository_providers.dart`'s
+  /// `ref.onDispose`).
+  void dispose() => _client.close();
+}
+
+class LayoutRepositoryException implements Exception {
+  final String message;
+
+  const LayoutRepositoryException(this.message);
+
+  @override
+  String toString() => 'LayoutRepositoryException: $message';
+}

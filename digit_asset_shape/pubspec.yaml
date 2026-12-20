@@ -1,0 +1,17 @@
+name: alhambra_layout_asset_shape
+description: Optional custom vector shape validation and canonical asset processing for Digit.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  alhambra_layout_core:
+    path: ../digit_core
+  alhambra_layout_asset_processing:
+    path: ../digit_asset_processing
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

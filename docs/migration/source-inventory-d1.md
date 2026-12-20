@@ -1,6 +1,6 @@
 # Digit source and provenance inventory — D1
 
-**Status:** repository/source audit baseline; no source packages migrated.  
+**Status:** historical Alhambra provenance inventory, now superseded for target-repository presence by the D2 audit. Digit already contains a carried-forward implementation; do not describe the target as empty or awaiting its first code transfer.  
 **Source:** `andalus-ai/alhambra`, `main`, recursive tree `f489d89e4eef9e2074a83a73e3e888587979a6cd`.  
 **Target:** `andalus-ai/digit`, branch `docs/digit-source-inventory-d1`.
 
@@ -8,11 +8,17 @@
 
 Alhambra already contains a substantial layout subsystem under `modules/digit/`. Digit should carry this implementation forward selectively, not recreate it and not bulk-copy it. D1 inventories source boundaries and migration risks; it does not authorize source extraction or deletion.
 
-The source tree contains **14 packages**, **126 Dart files**, **48 test files**, and **41 M0–M40 milestone documents** under `modules/digit/`. These are tracked-path counts, not build or test results.
+The historical Alhambra source snapshot contains **14 packages**, **126 Dart files**, **48 test files**, and **41 M0–M40 milestone documents** under `modules/digit/`. These are source-snapshot counts, not counts for the current Digit repository and not build or test results.
+
+### Current Digit target snapshot (2026-12-18)
+
+The current `andalus-ai/digit` `main` tree is a real implementation, not an empty shell: it contains **15 Dart package manifests**, **119 Dart library files**, and **49 Dart test files** across the package directories (tracked-path counts from tree `5baea7eff4b0d37608ee81e1d7c26c6858e4fc52`). Top-level packages include `digit_core`, `digit_editor_core`, `digit_editor`, `digit_editor_flutter`, `digit_collaboration`, asset packages, `digit_archive`, `digit_import`, and `digit_studio`. `digit_builder` is present as a directory but is not counted as a Dart package because no `pubspec.yaml` was found in the root tree listing.
+
+The target package IDs currently retain the `alhambra_digit_*` namespace in most packages. Preserve this compatibility state while the source provenance and consumers are verified; do not rename packages as part of a dependency repair.
 
 ## 2. Package inventory
 
-All manifests currently use package IDs in the `alhambra_layout_*` namespace, version `0.1.0`, `publish_to: none`, and Dart SDK `^3.12.2`. Preserve these IDs for the first transfer; package renaming is a separate compatibility milestone.
+The historical source manifests use package IDs in the `alhambra_layout_*` namespace. The current Digit target has carried-forward package IDs mostly in the `alhambra_digit_*` namespace, version `0.1.0`, `publish_to: none`, and Dart SDK `^3.12.2` for core packages. Keep source IDs and target IDs distinct in provenance records; do not assume a package rename is complete merely because its directory was renamed.
 
 | Directory | Actual package ID | Dart files | Tests | Responsibility |
 |---|---|---:|---:|---|
@@ -56,7 +62,7 @@ This graph is manifest-derived only. It does not replace import, consumer, route
 
 ### Manifest issues
 
-1. **Shape package-name mismatch:** the `layout_asset_shape` manifest declares `alhambra_layout_asset_shape`, while `layout_asset_shape_editor` and `layout_asset_shape_preview` refer to `alhambra_layout_shape` at that path. Resolve both manifests and source imports, then verify with `dart pub get`.
+1. **Target shape package-name mismatch (D2 repair):** Digit's `digit_asset_shape` manifest declares `alhambra_digit_asset_shape`, while `digit_asset_shape_editor` and `digit_asset_shape_preview` referred to `alhambra_digit_shape` at the local shape path. D2 corrects both path dependency names to `alhambra_digit_asset_shape`; dependency resolution still needs to be run in a Dart/Flutter environment.
 2. **Two Flutter editor packages:** `layout_editor` and `layout_editor_flutter` both depend on core/editor_core and expose canvas/registry APIs. Compare exports, source overlap, tests and consumers before choosing one or defining a facade relationship.
 3. **SDK constraints:** pure-Dart packages declare Dart `^3.12.2`; Flutter package lower bounds differ. Digit must define a tested Dart/Flutter support matrix.
 4. **Path dependencies:** packages are currently unpublished and use relative path dependencies. Transfer the workspace coherently; do not copy packages individually and leave broken paths.
@@ -130,4 +136,4 @@ M40 supplies `LayoutCollaborationGateway` and `LayoutCollaborationSession` for p
 - Full local checkout, `dart pub get`, formatter, analyzer, Dart tests, Flutter tests and runtime integration tests: **not run**.
 - Source migration, package renaming and persisted schema changes: **not performed**.
 
-D1 is complete as an inventory baseline. D2 remains gated by the package anomalies, consumer/persistence trace and test evidence above.
+D1 remains the historical Alhambra provenance baseline. D2 is now an in-place reconciliation of the existing Digit implementation, not a first-time source transfer. Remaining gates include editor-package overlap, consumer/persistence trace, workspace/SDK validation and executable test evidence.

@@ -1,0 +1,43 @@
+{
+  "id": "layout-example-parking",
+  "name": "Small Parking Lot Example",
+  "domainType": "parking",
+  "canvasSize": { "width": 11.5, "depth": 15.0 },
+  "gridSize": 1,
+  "updatedAt": "2026-08-09T00:00:00.000Z",
+  "elements": [
+    {
+      "id": "spot-001",
+      "typeId": "parking_spot",
+      "label": "P1-1",
+      "position": { "x": 3.25, "y": 4.5 },
+      "rotationDeg": 0,
+      "size": { "width": 2.3, "depth": 4.7 },
+      "status": "occupied",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "spot-002",
+      "typeId": "parking_spot",
+      "label": "P1-2",
+      "position": { "x": 5.75, "y": 4.5 },
+      "rotationDeg": 0,
+      "size": { "width": 2.3, "depth": 4.7 },
+      "status": "available",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "spot-003",
+      "typeId": "parking_spot",
+      "label": "P1-3",
+      "position": { "x": 8.25, "y": 4.5 },
+      "rotationDeg": 0,
+      "size": { "width": 2.3, "depth": 4.7 },
+      "status": "available",
+      "locked": false,
+      "properties": {}
+    }
+  ]
+}

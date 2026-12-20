@@ -1,0 +1,80 @@
+{
+  "id": "layout-example-warehouse",
+  "name": "Small Warehouse Example",
+  "domainType": "warehouse",
+  "canvasSize": { "width": 10.0, "depth": 8.2 },
+  "gridSize": 1,
+  "updatedAt": "2026-08-09T00:00:00.000Z",
+  "elements": [
+    {
+      "id": "rack-001",
+      "typeId": "rack",
+      "label": "Rack 1-1",
+      "position": { "x": 3.0, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 2.0, "depth": 1.2 },
+      "status": "available",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "bay-001",
+      "typeId": "bay",
+      "label": "B1",
+      "position": { "x": 2.5, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 0.9, "depth": 0.96 },
+      "parentId": "rack-001",
+      "status": "occupied",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "bay-002",
+      "typeId": "bay",
+      "label": "B2",
+      "position": { "x": 3.5, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 0.9, "depth": 0.96 },
+      "parentId": "rack-001",
+      "status": "available",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "rack-002",
+      "typeId": "rack",
+      "label": "Rack 1-2",
+      "position": { "x": 6.0, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 2.0, "depth": 1.2 },
+      "status": "available",
+      "locked": true,
+      "properties": {}
+    },
+    {
+      "id": "bay-003",
+      "typeId": "bay",
+      "label": "B1",
+      "position": { "x": 5.5, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 0.9, "depth": 0.96 },
+      "parentId": "rack-002",
+      "status": "reserved",
+      "locked": false,
+      "properties": {}
+    },
+    {
+      "id": "bay-004",
+      "typeId": "bay",
+      "label": "B2",
+      "position": { "x": 6.5, "y": 2.6 },
+      "rotationDeg": 0,
+      "size": { "width": 0.9, "depth": 0.96 },
+      "parentId": "rack-002",
+      "status": "available",
+      "locked": false,
+      "properties": {}
+    }
+  ]
+}
