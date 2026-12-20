@@ -289,7 +289,7 @@ undo/redo history. Selection remains a single host-owned stable-ID set and is
 not cleared when a level is hidden or a perspective changes.
 
 The 2D plan filters level-scoped elements with the shared Core visibility
-policy. Isometric uses the same filtered element set, maps each element to its
+policy and outlines each visible level's plan bounds. Isometric uses the same filtered element set, maps each element to its
 level's absolute elevation, and projects each visible level's plan bounds at
 that elevation. Global/unscoped elements remain visible. The optional
 `buildDigitStudioMultiLevel3DView` builder maps the same descriptors to
