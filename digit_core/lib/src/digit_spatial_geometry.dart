@@ -88,10 +88,14 @@ final class DigitQuaternion {
 
   DigitQuaternion validated({double tolerance = 1e-9}) {
     final canonical = normalized();
-    if ((magnitude - 1).abs() > tolerance) {
-      throw ArgumentError.value(this, 'quaternion', 'Quaternion must be normalized.');
+    if ((magnitude - 1).abs() > tolerance || canonical != this) {
+      throw ArgumentError.value(
+        this,
+        'quaternion',
+        'Quaternion must be normalized and use the canonical sign.',
+      );
     }
-    return canonical;
+    return this;
   }
 
   @override
