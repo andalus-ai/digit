@@ -213,10 +213,23 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         : DigitLevelVisibility(
             visibleLevelIds: state.visibleLevelIds,
           ).validatedAgainst(widget.levels);
-    final visibleElements = schema.elements.where((element) =>
-      levelVisibility.isVisible(widget.levelIdForElement?.call(element.id)),
-    ).toList(growable: false);
     final levelsById = {for (final level in widget.levels) level.id: level};
+    final levelIdByElement = <String, String?>{};
+    for (final element in schema.elements) {
+      final levelId = widget.levelIdForElement?.call(element.id);
+      if (levelId != null && !levelsById.containsKey(levelId)) {
+        throw ArgumentError(
+          'Element ${element.id} references unknown level "$levelId".',
+        );
+      }
+      levelIdByElement[element.id] = levelId;
+    }
+    final visibleElements = schema.elements.where((element) =>
+      levelVisibility.isVisible(levelIdByElement[element.id]),
+    ).toList(growable: false);
+    final visibleLevels = widget.levels.where(
+      (level) => levelVisibility.isVisible(level.id),
+    ).toList(growable: false);
 
     final content = _viewMode == DigitViewMode.scene3D &&
             (widget.multiLevelScene3DBuilder != null || widget.scene3DBuilder != null)
@@ -254,7 +267,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                     schema: schema.copyWith(elements: visibleElements),
                     selectedIds: state.selectedIds,
                     elevationForElement: (id) =>
-                        levelsById[widget.levelIdForElement?.call(id)]?.elevation ?? 0,
+                        levelsById[levelIdByElement[id]]?.elevation ?? 0,
+                    levels: visibleLevels,
                     surfaceColor: Theme.of(context).colorScheme.surfaceContainerLowest,
                     outlineColor: Theme.of(context).colorScheme.outline,
                     primaryColor: Theme.of(context).colorScheme.primary,
@@ -431,6 +445,7 @@ class _IsometricLayoutPainter extends CustomPainter {
     required this.schema,
     required this.selectedIds,
     required this.elevationForElement,
+    required this.levels,
     required this.surfaceColor,
     required this.outlineColor,
     required this.primaryColor,
@@ -439,6 +454,7 @@ class _IsometricLayoutPainter extends CustomPainter {
   final LayoutSchema schema;
   final Set<String> selectedIds;
   final double Function(String elementId) elevationForElement;
+  final List<DigitLevelDescriptor> levels;
   final Color surfaceColor;
   final Color outlineColor;
   final Color primaryColor;
@@ -494,10 +510,37 @@ class _IsometricLayoutPainter extends CustomPainter {
     final all = <DigitProjectedPoint>[
       for (final box in boxes) ...box.bottom,
       for (final box in boxes) ...box.top,
-      projection.project(x: 0, y: 0),
-      projection.project(x: schema.canvasSize.width, y: 0),
-      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
-      projection.project(x: 0, y: schema.canvasSize.depth),
+      if (levels.isEmpty) ...[
+        projection.project(x: 0, y: 0),
+        projection.project(x: schema.canvasSize.width, y: 0),
+        projection.project(
+          x: schema.canvasSize.width,
+          y: schema.canvasSize.depth,
+        ),
+        projection.project(x: 0, y: schema.canvasSize.depth),
+      ],
+      for (final level in levels) ...[
+        projection.project(
+          x: level.planBounds.left,
+          y: level.planBounds.top,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.right,
+          y: level.planBounds.top,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.right,
+          y: level.planBounds.bottom,
+          elevation: level.elevation,
+        ),
+        projection.project(
+          x: level.planBounds.left,
+          y: level.planBounds.bottom,
+          elevation: level.elevation,
+        ),
+      ],
     ];
     if (all.isEmpty) return;
     final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
@@ -521,21 +564,54 @@ class _IsometricLayoutPainter extends CustomPainter {
       ..addPolygon(points.skip(1).map(point).toList(growable: false), true)
       ..close();
 
-    final floor = <DigitProjectedPoint>[
-      projection.project(x: 0, y: 0),
-      projection.project(x: schema.canvasSize.width, y: 0),
-      projection.project(x: schema.canvasSize.width, y: schema.canvasSize.depth),
-      projection.project(x: 0, y: schema.canvasSize.depth),
-    ];
+    final floorBounds = levels.isEmpty
+        ? [
+            DigitRect(
+              left: 0,
+              top: 0,
+              width: schema.canvasSize.width,
+              height: schema.canvasSize.depth,
+            ),
+          ]
+        : levels.map((level) => level.planBounds).toList(growable: false);
+    final floorElevations = levels.isEmpty
+        ? const [0.0]
+        : levels.map((level) => level.elevation).toList(growable: false);
     final floorPaint = Paint()
       ..color = outlineColor.withOpacity(0.08)
       ..style = PaintingStyle.fill;
-    canvas.drawPath(polygon(floor), floorPaint);
     final floorBorder = Paint()
       ..color = outlineColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    canvas.drawPath(polygon(floor), floorBorder);
+    for (var index = 0; index < floorBounds.length; index++) {
+      final bounds = floorBounds[index];
+      final elevation = floorElevations[index];
+      final floor = <DigitProjectedPoint>[
+        projection.project(
+          x: bounds.left,
+          y: bounds.top,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.right,
+          y: bounds.top,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.right,
+          y: bounds.bottom,
+          elevation: elevation,
+        ),
+        projection.project(
+          x: bounds.left,
+          y: bounds.bottom,
+          elevation: elevation,
+        ),
+      ];
+      canvas.drawPath(polygon(floor), floorPaint);
+      canvas.drawPath(polygon(floor), floorBorder);
+    }
 
     for (final box in boxes) {
       final selected = selectedIds.contains(box.element.id);
@@ -576,6 +652,7 @@ class _IsometricLayoutPainter extends CustomPainter {
       oldDelegate.schema != schema ||
       oldDelegate.selectedIds != selectedIds ||
       oldDelegate.elevationForElement != elevationForElement ||
+      oldDelegate.levels != levels ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.outlineColor != outlineColor ||
       oldDelegate.primaryColor != primaryColor;
