@@ -39,7 +39,6 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.enableAlignmentSnapping = true,
     this.alignmentSnapThreshold = 8,
     this.createEditorId,
-    this.historyMode = LayoutEditorHistoryMode.selfManaged,
     this.canUndo = false,
     this.canRedo = false,
     this.onUndoRequested,
@@ -475,7 +474,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
           handle: _activeResizeHandle!,
           deltaX: localDx,
           deltaY: localDy,
-          snapSettings: LayoutSnapSettings(\n            gridSize: widget.snapToGrid ? widget.gridSize : null,\n          ),
+          snapSettings: LayoutSnapSettings(
+            gridSize: widget.snapToGrid ? widget.gridSize : null,
+          ),
         );
         final draft = gesture.updateResize(nodeId, resized);
         setState(() => _document = draft);
@@ -485,7 +486,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         dx / startViewport.scale,
         dy / startViewport.scale,
       );
-      final gridDelta = LayoutSnapSettings(\n        gridSize: widget.snapToGrid ? widget.gridSize : null,\n      )
+      final gridDelta = LayoutSnapSettings(
+        gridSize: widget.snapToGrid ? widget.gridSize : null,
+      )
           .snapPoint(rawDelta);
       final alignment = widget.enableAlignmentSnapping
           ? _alignmentSnapper.snapMove(
