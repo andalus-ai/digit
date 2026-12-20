@@ -225,3 +225,22 @@ Restaurant physical-clearance semantics.
 New Core declarations use `Digit*` names (for example `DigitPoint`, `DigitRect`, `DigitDocument`, `DigitTransform`, `DigitAssetManifest` and `DigitPortablePackage`). Existing `Layout*` names remain typedef aliases for source compatibility. Prefer the canonical names in new integrations.
 
 Asset identity and version pins are separate contracts: `DigitAssetReference` identifies a packaged asset by its stable manifest metadata, while `DigitAssetVersionReference` identifies a versioned asset record used by shape/image metadata. Use the matching contract rather than treating these as interchangeable.
+
+
+## Multi-level view contracts
+
+Use `DigitLevelDescriptor` to describe a host-owned level to any renderer.
+It contains a stable ID, label, plan-space bounds and absolute world-space
+finished-floor elevation. Bounds and elevation use the same unit as the host's
+plan coordinates; Core does not infer a unit conversion.
+
+Use `DigitLevelVisibility` to apply one visibility policy across plan,
+isometric and optional 3D views. A null visible-ID set shows all declared
+levels, an empty set hides all level-scoped nodes, and unscoped nodes remain
+visible. The set is immutable after construction and can be validated against
+the declared descriptors.
+
+Both values are transient presentation contracts, not persisted document
+entities. Do not infer levels from parent/child containment or display order,
+and do not serialize camera, viewport or level-visibility state into the
+canonical document.
