@@ -81,7 +81,9 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Mutations are rejected in Operation Viewer mode. Operational status remains outside Core history.
 - Tests cover insertion, grid snapping, selection, single-step history, inspector geometry/rotation/label/lock edits, undo and read-only mode.
 - Parent-link sidecar changes now have an explicit host/session command with stable-ID validation, cycle rejection and paired undo/redo. Live operational status remains outside this history.
-- Remaining: wire the existing palette and inspector presentation widgets to these host commands, add sidecar commands for other design-time metadata only where concrete consumers require them, and add widget-level interaction parity before production route rollout.
+- `DigitStudioPairedInspectorPanel` now edits Core-backed label, geometry, rotation and lock through host commands; duplicate and cascade delete also use the paired host. It deliberately does not edit operational status or opaque sidecar properties.
+- `DigitStudioPairedLayerPanel` renders the paired sidecar hierarchy in stable document order, routes selection to the host, and commits reorder through one Core operation. Reordering and destructive edits are disabled outside Design mode.
+- Remaining: preserve the legacy inspector's full behavior where it is meaningful (especially sidecar-backed properties and status projection), connect generators and keyboard shortcuts, and add widget-level parity before production route rollout.
 
 #### D2d.4d — Arrange, layers and generators
 
@@ -100,9 +102,9 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - addElements accepts domain-generated placements and commits the complete batch once. Domain-specific generator algorithms remain in Studio/domain packs, not Core.
 - Tests cover layer depth/order, group/ungroup history, subtree duplication and parent remapping, runtime-status isolation, cascade deletion, reorder and one-step generator undo.
 - PR #72 and PR #75 are merged; their complete post-merge CI evidence must still be checked before declaring the slice validated.
-- Remaining: palette/layer/inspector widget wiring and persistence/toolbar parity. No production route switch is included.
+- The opt-in paired route now has palette, inspector and layer widget wiring. Save/Open and toolbar undo/redo are already integrated by the paired-screen slice. Generator UI, keyboard shortcuts, operation/view-mode parity and responsive composition remain outstanding. No production route switch is included.
 
-#### D2d.4e — Paired persistence boundary (implementation in progress)
+#### D2d.4e — Paired persistence boundary (merged in PR #88)
 
 - DigitStudioHostController.captureSave() captures a detached complete Studio JSON payload plus document ID, revision and host-generation token. exportJson() remains a synchronous convenience.
 - isDirty compares the active document identity/revision with the last acknowledged save point. Edits, hierarchy changes, undo and redo remain revision-aware.
@@ -114,7 +116,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Coordinator and REST repository tests cover sidecar/unknown-field round trips and operation ordering.
 - `DigitStudioPairedScreen` now binds the host controller and persistence coordinator to an initial toolbar Save/Open flow, dirty indicator, undo/redo and a preset-driven palette. It lists saved layout summaries through the existing provider but loads the full raw paired JSON through the coordinator.
 - Opening a different document prompts before discarding dirty edits. Save acknowledgement remains generation/revision-aware.
-- The route is opt-in and intentionally narrower than legacy Studio: inspector, layer panel, generators, keyboard shortcuts, operation viewer, view-mode controls and optional 3D are not yet integrated. `StudioScreen` remains the production default.
+- The route is opt-in and intentionally narrower than legacy Studio: a Core-backed design inspector and hierarchy layer panel are now integrated, while generators, keyboard shortcuts, Operation Viewer, view-mode controls, optional 3D and responsive composition remain outstanding. `StudioScreen` remains the production default.
 
 ### D2d.4f — Opt-in paired Studio screen (initial slice)
 
@@ -122,7 +124,15 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - The shared `DigitStudioHostEditor` and preset-driven palette commit through the paired host; undo/redo and dirty state are sourced from that same host.
 - Save writes the complete paired JSON. Open uses the typed list only for summaries, then loads the full raw JSON by stable document ID through `PairedLayoutRepository`.
 - Dirty document replacement requires explicit confirmation. The existing `StudioScreen` remains the default route.
-- This is not parity completion: inspector, layers, generators, keyboard shortcuts, operation viewer, view-mode controls, 3D and responsive/mobile composition remain follow-up slices. Widget tests are authored but CI must validate them.
+- This is not parity completion: inspector/layer panels are implemented in D2d.4g, while generators, keyboard shortcuts, Operation Viewer, view-mode controls, 3D and responsive/mobile composition remain follow-up slices. Widget tests and CI must validate the integrated route.
+
+### D2d.4g — Paired inspector and layer panels
+
+- `DigitStudioPairedInspectorPanel` binds selection to Core-backed label, geometry, rotation and lock commands; duplicate and cascade delete commit through the same paired host history.
+- Multi-selection actions operate on the host selection. Locked nodes cannot be duplicated or geometry-edited; design mutations are disabled in Operation Viewer mode.
+- `DigitStudioPairedLayerPanel` renders hierarchy depth and parent labels from the paired sidecar, selects through host transient state, and reorders through one Core permutation transaction.
+- Operational status and opaque Studio sidecar properties are intentionally not edited through Core. Their dedicated projection/editing contract remains future work and must preserve paired sidecar history.
+- Widget tests cover palette-to-inspector selection, label editing and layer-panel visibility. CI format/analyze/test evidence is required before validation.
 
 ### D2d.5 — Responsive composition
 
