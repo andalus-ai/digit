@@ -198,3 +198,132 @@ final class DigitIsometricViewportTransform {
         y: point.y * scale + offsetY,
       );
 }
+
+
+/// Axis-aligned marquee rectangle in fitted isometric viewport coordinates.
+final class DigitIsometricViewportRect {
+  DigitIsometricViewportRect({
+    required double left,
+    required double top,
+    required double right,
+    required double bottom,
+  })  : left = math.min(left, right),
+        top = math.min(top, bottom),
+        right = math.max(left, right),
+        bottom = math.max(top, bottom) {
+    if (![left, top, right, bottom].every((value) => value.isFinite)) {
+      throw ArgumentError('Marquee coordinates must be finite.');
+    }
+  }
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  List<({double x, double y})> get corners => [
+        (x: left, y: top),
+        (x: right, y: top),
+        (x: right, y: bottom),
+        (x: left, y: bottom),
+      ];
+
+  bool contains(double x, double y) =>
+      x >= left && x <= right && y >= top && y <= bottom;
+}
+
+/// Returns IDs whose projected top faces intersect [marquee].
+///
+/// A partial intersection counts as a hit. This is intentional for marquee
+/// selection: a visible portion of an element is sufficient to include it.
+Set<String> selectIsometricElementsInViewportRect(
+  Iterable<DigitIsometricElementGeometry> geometries, {
+  required DigitIsometricViewportTransform transform,
+  required DigitIsometricViewportRect marquee,
+}) {
+  final selected = <String>{};
+  for (final geometry in geometries) {
+    final polygon = geometry.top
+        .map(transform.projectedToViewport)
+        .toList(growable: false);
+    if (_isPolygonIntersectingViewportRect(
+      polygon,
+      marquee,
+      geometry,
+      transform,
+    )) {
+      selected.add(geometry.elementId);
+    }
+  }
+  return selected;
+}
+
+bool _isPolygonIntersectingViewportRect(
+  List<({double x, double y})> polygon,
+  DigitIsometricViewportRect rect,
+  DigitIsometricElementGeometry geometry,
+  DigitIsometricViewportTransform transform,
+) {
+  if (polygon.any((point) => rect.contains(point.x, point.y))) return true;
+
+  for (final corner in rect.corners) {
+    final projected = transform.viewportToProjected(corner.x, corner.y);
+    if (geometry.containsTopFace(projected)) return true;
+  }
+
+  for (var i = 0; i < polygon.length; i++) {
+    final start = polygon[i];
+    final end = polygon[(i + 1) % polygon.length];
+    for (var j = 0; j < 4; j++) {
+      final rectStart = rect.corners[j];
+      final rectEnd = rect.corners[(j + 1) % 4];
+      if (_segmentsIntersect(
+        start.x,
+        start.y,
+        end.x,
+        end.y,
+        rectStart.x,
+        rectStart.y,
+        rectEnd.x,
+        rectEnd.y,
+      )) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+bool _segmentsIntersect(
+  double ax,
+  double ay,
+  double bx,
+  double by,
+  double cx,
+  double cy,
+  double dx,
+  double dy,
+) {
+  double orientation(double px, double py, double qx, double qy, double rx, double ry) =>
+      (qx - px) * (ry - py) - (qy - py) * (rx - px);
+
+  bool onSegment(double px, double py, double qx, double qy, double rx, double ry) =>
+      rx >= math.min(px, qx) - 1e-9 &&
+      rx <= math.max(px, qx) + 1e-9 &&
+      ry >= math.min(py, qy) - 1e-9 &&
+      ry <= math.max(py, qy) + 1e-9;
+
+  final o1 = orientation(ax, ay, bx, by, cx, cy);
+  final o2 = orientation(ax, ay, bx, by, dx, dy);
+  final o3 = orientation(cx, cy, dx, dy, ax, ay);
+  final o4 = orientation(cx, cy, dx, dy, bx, by);
+
+  if (((o1 > 0 && o2 < 0) || (o1 < 0 && o2 > 0)) &&
+      ((o3 > 0 && o4 < 0) || (o3 < 0 && o4 > 0))) {
+    return true;
+  }
+  return (o1.abs() <= 1e-9 && onSegment(ax, ay, bx, by, cx, cy)) ||
+      (o2.abs() <= 1e-9 && onSegment(ax, ay, bx, by, dx, dy)) ||
+      (o3.abs() <= 1e-9 && onSegment(cx, cy, dx, dy, ax, ay)) ||
+      (o4.abs() <= 1e-9 && onSegment(cx, cy, dx, dy, bx, by));
+}
