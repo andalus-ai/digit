@@ -236,17 +236,14 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     );
     final controller = ref.read(studioControllerProvider.notifier);
     final current = ref.read(studioControllerProvider).selectedIds;
-    if (_marqueeToggleMode) {
-      final next = Set<String>.of(current);
-      for (final id in hits) {
-        if (!next.remove(id)) next.add(id);
-      }
-      controller.selectMultiple(next);
-    } else if (_marqueeAdditiveMode) {
-      controller.selectMultiple({...current, ...hits});
-    } else {
-      controller.selectMultiple(hits);
-    }
+    controller.selectMultiple(
+      applyIsometricMarqueeSelection(
+        currentSelection: current,
+        hitIds: hits,
+        additive: _marqueeAdditiveMode,
+        toggle: _marqueeToggleMode,
+      ),
+    );
   }
 
   Future<void> _showElementContextMenu(BuildContext context, Offset globalPosition, LayoutElement element) async {

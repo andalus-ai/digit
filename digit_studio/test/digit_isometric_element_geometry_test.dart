@@ -222,6 +222,63 @@ void main() {
       expect(selected, {'machine-01'});
     });
 
+    test('plain marquee replaces the current selection', () {
+      expect(
+        applyIsometricMarqueeSelection(
+          currentSelection: {'a', 'b'},
+          hitIds: {'c'},
+        ),
+        {'c'},
+      );
+    });
+
+    test('additive marquee preserves current IDs and adds hits', () {
+      expect(
+        applyIsometricMarqueeSelection(
+          currentSelection: {'a', 'b'},
+          hitIds: {'b', 'c'},
+          additive: true,
+        ),
+        {'a', 'b', 'c'},
+      );
+    });
+
+    test('toggle marquee computes symmetric difference', () {
+      expect(
+        applyIsometricMarqueeSelection(
+          currentSelection: {'a', 'b'},
+          hitIds: {'b', 'c'},
+          toggle: true,
+        ),
+        {'a', 'c'},
+      );
+    });
+
+    test('toggle takes precedence when both modifiers are active', () {
+      final current = {'a', 'b'};
+      final hits = {'b', 'c'};
+      final result = applyIsometricMarqueeSelection(
+        currentSelection: current,
+        hitIds: hits,
+        additive: true,
+        toggle: true,
+      );
+
+      expect(result, {'a', 'c'});
+      expect(current, {'a', 'b'});
+      expect(hits, {'b', 'c'});
+    });
+
+    test('empty plain marquee clears selection', () {
+      expect(
+        applyIsometricMarqueeSelection(
+          currentSelection: {'a'},
+          hitIds: const {},
+        ),
+        isEmpty,
+      );
+    });
+
     test('rejects negative preview height', () {
       expect(
         () => DigitIsometricElementGeometry.fromElement(

@@ -1,0 +1,310 @@
+import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../application/digit_studio_host_controller.dart';
+import '../../application/digit_studio_persistence_coordinator.dart';
+import '../../application/repository_providers.dart';
+import '../../domain/domain_preset.dart';
+import '../editor/digit_studio_shared_editor.dart';
+import 'widgets/paired_inspector_panel.dart';
+import 'widgets/paired_layer_panel.dart';
+
+/// Opt-in Studio route backed by the paired Core + Studio document session.
+///
+/// The legacy Studio screen remains the default route until this screen has
+/// equivalent generator, keyboard, operation-viewer, responsive and optional 3D support.
+/// The caller supplies the complete Studio JSON so unknown extension fields
+/// are retained from the moment the document is opened.
+class DigitStudioPairedScreen extends ConsumerStatefulWidget {
+  const DigitStudioPairedScreen({
+    required this.initialDocumentJson,
+    super.key,
+  });
+
+  final Map<String, Object?> initialDocumentJson;
+
+  @override
+  ConsumerState<DigitStudioPairedScreen> createState() =>
+      _DigitStudioPairedScreenState();
+}
+
+class _DigitStudioPairedScreenState
+    extends ConsumerState<DigitStudioPairedScreen> {
+  late final DigitStudioHostController _host;
+  late final DigitStudioPersistenceCoordinator _persistence;
+
+  @override
+  void initState() {
+    super.initState();
+    _host = DigitStudioHostController.openJson(widget.initialDocumentJson);
+    _persistence = DigitStudioPersistenceCoordinator(
+      host: _host,
+      repository: ref.read(pairedLayoutRepositoryProvider),
+    );
+  }
+
+  @override
+  void dispose() {
+    _host.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    try {
+      final savedCurrentSnapshot = await _persistence.save();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            savedCurrentSnapshot
+                ? 'Layout saved'
+                : 'Saved an earlier revision; newer edits remain unsaved',
+          ),
+        ),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Save failed: $error')),
+      );
+    }
+  }
+
+  Future<void> _open() async {
+    final id = await showDialog<String>(
+      context: context,
+      builder: (_) => const _PairedOpenLayoutDialog(),
+    );
+    if (id == null || !mounted) return;
+
+    if (_host.isDirty) {
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Discard unsaved changes?'),
+          content: const Text(
+            'Opening another layout replaces the current paired document.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Discard and open'),
+            ),
+          ],
+        ),
+      );
+      if (discard != true || !mounted) return;
+    }
+
+    try {
+      final loaded = await _persistence.load(id);
+      if (!mounted) return;
+      if (!loaded) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Layout no longer exists')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Open failed: $error')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _host,
+      builder: (context, _) {
+        final state = _host.state;
+        final preset = DomainPresets.byId(state.schema.domainType);
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(child: Text(state.schema.name)),
+                const SizedBox(width: 8),
+                if (_host.isDirty)
+                  const Tooltip(
+                    message: 'Unsaved changes',
+                    child: Icon(Icons.circle, size: 9, color: Colors.orange),
+                  )
+                else
+                  const Tooltip(
+                    message: 'All changes saved',
+                    child: Icon(Icons.check_circle_outline, size: 17),
+                  ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Undo',
+                onPressed: state.canUndo ? _host.undo : null,
+                icon: const Icon(Icons.undo),
+              ),
+              IconButton(
+                tooltip: 'Redo',
+                onPressed: state.canRedo ? _host.redo : null,
+                icon: const Icon(Icons.redo),
+              ),
+              IconButton(
+                tooltip: 'Save paired document',
+                onPressed: _save,
+                icon: const Icon(Icons.save_outlined),
+              ),
+              IconButton(
+                tooltip: 'Open saved layout',
+                onPressed: _open,
+                icon: const Icon(Icons.folder_open_outlined),
+              ),
+              const SizedBox(width: 8),
+            ],
+          ),
+          body: Row(
+            children: [
+              SizedBox(
+                width: 216,
+                child: _PairedElementPalette(
+                  preset: preset,
+                  onAdd: (type) => _host.addElement(
+                    type,
+                    const LayoutPoint(2, 2),
+                  ),
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(
+                child: DigitStudioHostEditor(
+                  host: _host,
+                  preset: preset,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 292,
+                child: DefaultTabController(
+                  length: 2,
+                  child: Column(
+                    children: [
+                      const TabBar(
+                        tabs: [
+                          Tab(text: 'Inspector', icon: Icon(Icons.tune)),
+                          Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            DigitStudioPairedInspectorPanel(host: _host),
+                            DigitStudioPairedLayerPanel(host: _host),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PairedElementPalette extends StatelessWidget {
+  const _PairedElementPalette({
+    required this.preset,
+    required this.onAdd,
+  });
+
+  final DomainPreset preset;
+  final ValueChanged<ElementTypeDef> onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final categories = <String, List<ElementTypeDef>>{};
+    for (final type in preset.elementTypes) {
+      categories.putIfAbsent(type.category, () => []).add(type);
+    }
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Text('ELEMENTS', style: Theme.of(context).textTheme.labelLarge),
+        ),
+        for (final entry in categories.entries)
+          ExpansionTile(
+            initiallyExpanded: true,
+            title: Text(entry.key),
+            children: [
+              for (final type in entry.value)
+                ListTile(
+                  dense: true,
+                  leading: Icon(
+                    type.shape == ElementShape.circle
+                        ? Icons.circle_outlined
+                        : Icons.crop_square,
+                  ),
+                  title: Text(type.label),
+                  onTap: () => onAdd(type),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _PairedOpenLayoutDialog extends ConsumerWidget {
+  const _PairedOpenLayoutDialog();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layouts = ref.watch(savedLayoutsProvider);
+    return AlertDialog(
+      title: const Text('Open saved layout'),
+      content: SizedBox(
+        width: 420,
+        height: 360,
+        child: layouts.when(
+          data: (items) => items.isEmpty
+              ? const Center(child: Text('No saved layouts yet.'))
+              : ListView.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return ListTile(
+                      title: Text(item.name),
+                      subtitle: Text(
+                        '${DomainPresets.byId(item.domainType).label} · '
+                        '${item.elements.length} elements',
+                      ),
+                      onTap: () => Navigator.pop(context, item.id),
+                    );
+                  },
+                ),
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, stackTrace) => Center(
+            child: Text('Failed to load layouts: $error'),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+}
