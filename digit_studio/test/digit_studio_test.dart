@@ -102,6 +102,7 @@ void main() {
       ],
     );
     controller.importJson(jsonEncode(schema.toJson()));
+    final beforeSchema = container.read(studioControllerProvider).schema;
 
     await tester.pumpWidget(
       UncontrolledProviderScope(
@@ -147,7 +148,7 @@ void main() {
     final scale = math.min(
       (canvasSize.width - padding * 2) / contentWidth,
       (canvasSize.height - padding * 2) / contentHeight,
-    );
+    ).toDouble();
     final offset = Offset(
       (canvasSize.width - contentWidth * scale) / 2 - minX * scale,
       (canvasSize.height - contentHeight * scale) / 2 - minY * scale,
@@ -159,7 +160,7 @@ void main() {
 
     final state = container.read(studioControllerProvider);
     expect(state.selectedIds, {'table-iso-01'});
-    expect(state.schema, same(schema));
+    expect(state.schema, same(beforeSchema));
     expect(state.canUndo, isFalse);
   });
 
