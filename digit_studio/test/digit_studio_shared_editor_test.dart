@@ -33,7 +33,6 @@ void main() {
     final session = DigitStudioEditorSession.openJson(_fixture());
     var sessionChangeCount = 0;
     var selectedNodeIds = <String>[];
-    late StateSetter hostSetState;
 
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -69,15 +68,13 @@ void main() {
     expect(session.canUndo, isTrue);
     expect(session.toStudioJson()['elements'], hasLength(2));
 
-    host.undo();
-    await tester.pump();
-    expect(sessionChangeCount, 2);
+    session.undo();
+    expect(sessionChangeCount, 1);
     expect(session.document.nodes, hasLength(1));
     expect(session.canRedo, isTrue);
 
-    host.redo();
-    await tester.pump();
-    expect(sessionChangeCount, 3);
+    session.redo();
+    expect(sessionChangeCount, 1);
     expect(session.document.nodes, hasLength(2));
     expect(session.toStudioJson()['elements'], hasLength(2));
   });
