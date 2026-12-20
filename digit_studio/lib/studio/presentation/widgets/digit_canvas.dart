@@ -769,10 +769,10 @@ class _IsometricLayoutPainter extends CustomPainter {
     }
     if (all.isEmpty || size.isEmpty) return null;
 
-    final minX = all.map((p) => p.x).reduce(math.min);
-    final maxX = all.map((p) => p.x).reduce(math.max);
-    final minY = all.map((p) => p.y).reduce(math.min);
-    final maxY = all.map((p) => p.y).reduce(math.max);
+    final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
+    final maxX = all.map((p) => p.x).reduce((a, b) => a > b ? a : b);
+    final minY = all.map((p) => p.y).reduce((a, b) => a < b ? a : b);
+    final maxY = all.map((p) => p.y).reduce((a, b) => a > b ? a : b);
     final contentWidth = (maxX - minX).clamp(1.0, double.infinity).toDouble();
     final contentHeight = (maxY - minY).clamp(1.0, double.infinity).toDouble();
     const padding = 28.0;
