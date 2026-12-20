@@ -63,6 +63,9 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 27. **History ownership is an explicit editor policy.** `DigitEditorHistoryMode.selfManaged` preserves standalone editor behavior. `DigitEditorHistoryMode.hostControlled` disables private undo/redo state and controls, emits one immutable document update per completed operation, and leaves history/keyboard undo routing to the host. Never record pointer previews as commits.
 
+27. **Preserve public compatibility across package renames.** When migrating a public type from `Layout*` to `Digit*`, keep constructor names aligned with their declaring classes, add explicit typedef aliases for old type names, and retain compatibility export files for old public import paths when consumers may still use them. Verify the whole package graph with dependent-package tests; a package-local analyzer pass does not prove downstream compilation.
+
+29. **Studio shared-editor composition stays in Studio presentation.** Compose `DigitStudioEditorSession`, `DomainPreset` renderers and `LayoutEditorCanvas` in a Studio-owned adapter. Do not add Studio catalogs, status, sidecars or session dependencies to `digit_editor`. The adapter must use host-managed history, commit each completed document operation with the revision captured by the rendered session, and notify the host after commit/undo/redo. Keep selection controlled by the embedding host; keep live status overlays outside the design-time renderer.
 28. **Preserve public compatibility across package renames.** When migrating a public type from `Layout*` to `Digit*`, keep constructor names aligned with their declaring classes, add explicit typedef aliases for old type names, and retain compatibility export files for old public import paths when consumers may still use them. Verify the whole package graph with dependent-package tests; a package-local analyzer pass does not prove downstream compilation.
 
 
