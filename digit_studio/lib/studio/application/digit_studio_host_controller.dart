@@ -67,7 +67,10 @@ final class DigitStudioHostState {
 /// snapping are transient UI state; Studio-only metadata remains in the
 /// paired adapter sidecar.
 final class DigitStudioHostController extends ChangeNotifier {
-  DigitStudioHostController._(this._session);
+  DigitStudioHostController._(this._session) {
+    _savedDocumentId = _session.document.id;
+    _savedRevision = _session.document.revision;
+  }
 
   factory DigitStudioHostController.openJson(
     Map<String, Object?> studioJson,
@@ -80,6 +83,39 @@ final class DigitStudioHostController extends ChangeNotifier {
       DigitStudioHostController._(DigitStudioEditorSession.open(schema));
 
   DigitStudioEditorSession _session;
+  late String _savedDocumentId;
+  late int _savedRevision;
+
+  /// Whether the active paired document differs from the last acknowledged save.
+  ///
+  /// Revision comparison deliberately treats undo/redo as edits even when the
+  /// visible geometry happens to return to an earlier value. Persistence hosts
+  /// can compare serialized content separately if they need content addressing.
+  bool get isDirty =>
+      _session.document.id != _savedDocumentId ||
+      _session.document.revision != _savedRevision;
+
+  /// Exports the complete Studio wire payload, including sidecar and unknown
+  /// fields. Never persist [document] or [state.schema] as a substitute.
+  Map<String, Object?> exportJson() => _session.toStudioJson();
+
+  /// Acknowledges a successful persistence operation only for the exact
+  /// document revision that was written.
+  ///
+  /// Returns false when edits or document replacement occurred while the
+  /// caller was saving. In that case the saved payload may still be valid as a
+  /// historical version, but the current editor must remain dirty.
+  bool markSaved({required String documentId, required int revision}) {
+    if (documentId != _session.document.id ||
+        revision != _session.document.revision) {
+      return false;
+    }
+    final wasDirty = isDirty;
+    _savedDocumentId = documentId;
+    _savedRevision = revision;
+    if (wasDirty) notifyListeners();
+    return true;
+  }
   Set<String> _selectedNodeIds = const {};
   StudioMode _mode = StudioMode.design;
   bool _snapToGrid = true;
@@ -432,6 +468,8 @@ final class DigitStudioHostController extends ChangeNotifier {
   void replaceJson(Map<String, Object?> studioJson) {
     final replacement = DigitStudioEditorSession.openJson(studioJson);
     _session = replacement;
+    _savedDocumentId = replacement.document.id;
+    _savedRevision = replacement.document.revision;
     _selectedNodeIds = const {};
     _nodeIdCounter = 0;
     notifyListeners();
