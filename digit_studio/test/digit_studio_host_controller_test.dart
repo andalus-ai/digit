@@ -485,7 +485,7 @@ void main() {
       expect(host.document.revision, 2);
       expect(host.state.canUndo, isTrue);
       host.undo();
-      expect(host.document.nodes.map((node) => node.id), ['machine-01']);
+      expect(host.document.nodes.map((node) => node.id), ['rack-001']);
 
       host.redo();
       host.reorderNodes([ids[1], 'machine-01', ids[0]]);
@@ -506,6 +506,18 @@ void main() {
       final source = _fixture();
       source['domainType'] = 'warehouse';
       source['canvasSize'] = {'width': 100, 'depth': 60};
+      source['elements'] = [
+        {
+          'id': 'rack-001',
+          'typeId': 'rack',
+          'label': 'Old rack',
+          'position': {'x': 1, 'y': 1},
+          'size': {'width': 4, 'depth': 1},
+          'status': 'occupied',
+          'domainEntityId': 'warehouse-rack-entity',
+          'futureElementField': 'must-not-leak',
+        },
+      ];
       final host = DigitStudioHostController.openJson(source);
       addTearDown(host.dispose);
 
@@ -531,6 +543,9 @@ void main() {
       final rack = elements.firstWhere((item) => item['typeId'] == 'rack') as Map;
       final bay = elements.firstWhere((item) => item['typeId'] == 'bay') as Map;
       expect(bay['parentId'], rack['id']);
+      expect(rack.containsKey('status'), isFalse);
+      expect(rack.containsKey('domainEntityId'), isFalse);
+      expect(rack.containsKey('futureElementField'), isFalse);
       expect(elements.any((item) => item['id'] == 'machine-01'), isFalse);
 
       host.undo();
