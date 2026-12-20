@@ -145,6 +145,13 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       };
 
   void _validateSceneHierarchy() {
+    if (widget.selectionColor < 0 || widget.selectionColor > 0xffffffff) {
+      throw ArgumentError.value(
+        widget.selectionColor,
+        'selectionColor',
+        'Color must be an unsigned 32-bit ARGB value.',
+      );
+    }
     final levelIds = <String>{};
     for (final level in widget.levels) {
       level.validated();
