@@ -82,6 +82,57 @@ void main() {
       );
     });
 
+    test('viewport transform round-trips projected coordinates', () {
+      final points = [
+        const DigitProjectedPoint(-2, 1),
+        const DigitProjectedPoint(8, 1),
+        const DigitProjectedPoint(8, 6),
+        const DigitProjectedPoint(-2, 6),
+      ];
+      final transform = DigitIsometricViewportTransform.fit(
+        points: points,
+        width: 640,
+        height: 480,
+      );
+
+      for (final projected in points) {
+        final viewport = transform.projectedToViewport(projected);
+        final restored = transform.viewportToProjected(
+          viewport.x,
+          viewport.y,
+        );
+        expect(restored.x, closeTo(projected.x, 1e-9));
+        expect(restored.y, closeTo(projected.y, 1e-9));
+        expect(viewport.x, inInclusiveRange(0, 640));
+        expect(viewport.y, inInclusiveRange(0, 480));
+      }
+    });
+
+    test('viewport transform uses centered fit and rejects invalid input', () {
+      final transform = DigitIsometricViewportTransform.fit(
+        points: const [
+          DigitProjectedPoint(0, 0),
+          DigitProjectedPoint(10, 10),
+        ],
+        width: 400,
+        height: 200,
+      );
+      final center = transform.projectedToViewport(
+        const DigitProjectedPoint(5, 5),
+      );
+
+      expect(center.x, closeTo(200, 1e-9));
+      expect(center.y, closeTo(100, 1e-9));
+      expect(
+        () => DigitIsometricViewportTransform.fit(
+          points: const [],
+          width: 400,
+          height: 200,
+        ),
+        throwsArgumentError,
+      );
+    });
+
     test('rejects negative preview height', () {
       expect(
         () => DigitIsometricElementGeometry.fromElement(

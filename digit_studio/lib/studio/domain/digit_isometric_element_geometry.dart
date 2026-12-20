@@ -137,3 +137,64 @@ String? hitTestIsometricElements(
   }
   return null;
 }
+
+
+/// The exact fitted transform shared by isometric painting and pointer input.
+///
+/// Coordinates passed to [viewportToProjected] are local to the isometric
+/// canvas (after the host's pan/zoom transform has been inverted by Flutter).
+final class DigitIsometricViewportTransform {
+  const DigitIsometricViewportTransform._({
+    required this.scale,
+    required this.offsetX,
+    required this.offsetY,
+  });
+
+  factory DigitIsometricViewportTransform.fit({
+    required Iterable<DigitProjectedPoint> points,
+    required double width,
+    required double height,
+    double padding = 28,
+  }) {
+    if (!width.isFinite ||
+        !height.isFinite ||
+        !padding.isFinite ||
+        width <= 0 ||
+        height <= 0 ||
+        padding < 0) {
+      throw ArgumentError('Viewport dimensions must be finite and positive.');
+    }
+    final values = points.toList(growable: false);
+    if (values.isEmpty || values.any((point) => !point.isFinite)) {
+      throw ArgumentError('At least one finite projected point is required.');
+    }
+    final minX = values.map((point) => point.x).reduce((a, b) => a < b ? a : b);
+    final maxX = values.map((point) => point.x).reduce((a, b) => a > b ? a : b);
+    final minY = values.map((point) => point.y).reduce((a, b) => a < b ? a : b);
+    final maxY = values.map((point) => point.y).reduce((a, b) => a > b ? a : b);
+    final contentWidth = (maxX - minX).clamp(1.0, double.infinity).toDouble();
+    final contentHeight = (maxY - minY).clamp(1.0, double.infinity).toDouble();
+    final fitX = (width - padding * 2) / contentWidth;
+    final fitY = (height - padding * 2) / contentHeight;
+    final scale = (fitX < fitY ? fitX : fitY)
+        .clamp(0.01, 100.0)
+        .toDouble();
+    return DigitIsometricViewportTransform._(
+      scale: scale,
+      offsetX: (width - contentWidth * scale) / 2 - minX * scale,
+      offsetY: (height - contentHeight * scale) / 2 - minY * scale,
+    );
+  }
+
+  final double scale;
+  final double offsetX;
+  final double offsetY;
+
+  DigitProjectedPoint viewportToProjected(double x, double y) =>
+      DigitProjectedPoint((x - offsetX) / scale, (y - offsetY) / scale);
+
+  ({double x, double y}) projectedToViewport(DigitProjectedPoint point) => (
+        x: point.x * scale + offsetX,
+        y: point.y * scale + offsetY,
+      );
+}
