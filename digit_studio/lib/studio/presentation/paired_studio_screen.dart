@@ -13,7 +13,7 @@ import 'widgets/paired_layer_panel.dart';
 /// Opt-in Studio route backed by the paired Core + Studio document session.
 ///
 /// The legacy Studio screen remains the default route until this screen has
-/// equivalent inspector, generator, operation-viewer and optional 3D support.
+/// equivalent generator, keyboard, operation-viewer, responsive and optional 3D support.
 /// The caller supplies the complete Studio JSON so unknown extension fields
 /// are retained from the moment the document is opened.
 class DigitStudioPairedScreen extends ConsumerStatefulWidget {
