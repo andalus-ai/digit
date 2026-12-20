@@ -114,3 +114,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 50. **Roll out the paired editor as an explicit opt-in route first.** The paired route must create one `DigitStudioHostController`, render `DigitStudioHostEditor`, and use `PairedLayoutRepository` through `DigitStudioPersistenceCoordinator`. Never mix legacy `StudioController` mutations or typed-only save/load calls into that route. Confirm unsaved changes before replacing a document; keep the legacy `StudioScreen` as the default until command, inspector, generator, responsive, accessibility and persistence parity plus all quality gates pass.
+
+
+51. **Paired inspector and layers must mutate the paired host only.** Inspector edits use `DigitStudioHostController` commands and its single history; layer selection is transient, while reorder is one host document transaction. Do not route paired widgets through `StudioController`, mutate `LayoutSchema` directly, or write operational status/telemetry into Core history. Disable design mutations in Operation Viewer mode and respect node locks.

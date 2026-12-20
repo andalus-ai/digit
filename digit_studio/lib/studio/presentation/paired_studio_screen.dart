@@ -7,11 +7,13 @@ import '../../application/digit_studio_persistence_coordinator.dart';
 import '../../application/repository_providers.dart';
 import '../../domain/domain_preset.dart';
 import '../editor/digit_studio_shared_editor.dart';
+import 'widgets/paired_inspector_panel.dart';
+import 'widgets/paired_layer_panel.dart';
 
 /// Opt-in Studio route backed by the paired Core + Studio document session.
 ///
 /// The legacy Studio screen remains the default route until this screen has
-/// equivalent inspector, generator, operation-viewer and optional 3D support.
+/// equivalent generator, keyboard, operation-viewer, responsive and optional 3D support.
 /// The caller supplies the complete Studio JSON so unknown extension fields
 /// are retained from the moment the document is opened.
 class DigitStudioPairedScreen extends ConsumerStatefulWidget {
@@ -182,6 +184,31 @@ class _DigitStudioPairedScreenState
                 child: DigitStudioHostEditor(
                   host: _host,
                   preset: preset,
+                ),
+              ),
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 292,
+                child: DefaultTabController(
+                  length: 2,
+                  child: Column(
+                    children: [
+                      const TabBar(
+                        tabs: [
+                          Tab(text: 'Inspector', icon: Icon(Icons.tune)),
+                          Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            DigitStudioPairedInspectorPanel(host: _host),
+                            DigitStudioPairedLayerPanel(host: _host),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
