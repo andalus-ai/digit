@@ -14,10 +14,9 @@ final class DigitStudio3DScene {
 
 /// Maps the existing Studio layout into the optional 3D visualization DTOs.
 ///
-/// Studio currently stores plan footprints, not authoritative object heights
-/// or a canonical level model. The mapper therefore uses one explicit ground
-/// level and a deliberately illustrative preview extrusion. It never writes
-/// those values back to Studio or changes its JSON schema.
+/// Studio stores top-left-origin, Y-down plan footprints. Digit 3D uses a
+/// center-based X-east/Y-north/Z-up world. This adapter performs that
+/// conversion without changing the persisted Studio coordinates.
 abstract final class DigitStudio3DSceneMapper {
   static const double previewExtrusion = 0.6;
 
@@ -27,7 +26,7 @@ abstract final class DigitStudio3DSceneMapper {
       id: levelId,
       label: '${schema.name} — Ground',
       centerX: schema.canvasSize.width / 2,
-      centerY: schema.canvasSize.depth / 2,
+      centerY: -schema.canvasSize.depth / 2,
       width: schema.canvasSize.width,
       depth: schema.canvasSize.depth,
       elevation: 0,
@@ -37,14 +36,14 @@ abstract final class DigitStudio3DSceneMapper {
       return DigitSceneBox(
         id: element.id,
         label: element.label.isEmpty ? element.typeId : element.label,
-        centerX: element.position.x,
-        centerY: element.position.y,
+        centerX: element.position.x + element.size.width / 2,
+        centerY: -(element.position.y + element.size.depth / 2),
         elevation: 0,
         width: element.size.width,
         depth: element.size.depth,
         height: previewExtrusion,
         // Studio's plan canvas is Y-down and its positive angle is clockwise.
-        // The Digit 3D world is Y-north/Z-up, so invert at this boundary.
+        // Digit's Y-north frame therefore requires the opposite yaw sign.
         rotationDeg: -element.rotationDeg,
         levelId: levelId,
       );
