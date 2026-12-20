@@ -12,8 +12,15 @@ import 'schema_dialogs.dart';
 
 class StudioToolbar extends ConsumerStatefulWidget implements PreferredSizeWidget {
   final GlobalKey<LayoutCanvasState> canvasKey;
+  final bool supports3D;
+  final List<DigitLevelDescriptor> levels;
 
-  const StudioToolbar({super.key, required this.canvasKey});
+  const StudioToolbar({
+    super.key,
+    required this.canvasKey,
+    this.supports3D = false,
+    this.levels = const [],
+  });
 
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
@@ -67,7 +74,7 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
       ),
       actions: [
         SegmentedButton<DigitViewMode>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: DigitViewMode.plan2D,
               label: Text('2D'),
@@ -82,17 +89,44 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
               value: DigitViewMode.scene3D,
               label: Text('3D'),
               icon: Icon(Icons.view_in_ar),
-              enabled: false,
+              enabled: widget.supports3D,
             ),
           ],
           selected: {_viewMode},
           onSelectionChanged: (selection) {
-            if (selection.isEmpty || selection.first == DigitViewMode.scene3D) return;
+            if (selection.isEmpty ||
+                (selection.first == DigitViewMode.scene3D && !widget.supports3D)) {
+              return;
+            }
             setState(() => _viewMode = selection.first);
             canvasKey.currentState?.setViewMode(selection.first);
           },
         ),
-        const SizedBox(width: 8),
+        if (widget.levels.isNotEmpty) ...[
+          PopupMenuButton<String>(
+            tooltip: 'Visible levels',
+            icon: const Icon(Icons.layers_outlined),
+            onSelected: (levelId) {
+              final current = state.visibleLevelIds == null
+                  ? widget.levels.map((level) => level.id).toSet()
+                  : Set<String>.of(state.visibleLevelIds!);
+              if (!current.remove(levelId)) current.add(levelId);
+              controller.setVisibleLevelIds(
+                current.length == widget.levels.length ? null : current,
+              );
+            },
+            itemBuilder: (context) => [
+              for (final level in widget.levels)
+                CheckedPopupMenuItem<String>(
+                  value: level.id,
+                  checked: state.visibleLevelIds == null ||
+                      state.visibleLevelIds!.contains(level.id),
+                  child: Text(level.label),
+                ),
+            ],
+          ),
+          const SizedBox(width: 8),
+        ],
         SegmentedButton<StudioMode>(
           segments: const [
             ButtonSegment(value: StudioMode.design, label: Text('Workbench'), icon: Icon(Icons.edit_outlined)),
@@ -146,12 +180,18 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
           ),
           const VerticalDivider(width: 24, indent: 12, endIndent: 12),
         ],
-        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: () => canvasKey.currentState?.zoomIn()),
-        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: () => canvasKey.currentState?.zoomOut()),
+        IconButton(tooltip: 'Zoom in', icon: const Icon(Icons.zoom_in), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomIn()),
+        IconButton(tooltip: 'Zoom out', icon: const Icon(Icons.zoom_out), onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.zoomOut()),
         IconButton(
           tooltip: 'Reset view',
           icon: const Icon(Icons.center_focus_strong_outlined),
-          onPressed: () => canvasKey.currentState?.resetView(),
+          onPressed: _viewMode == DigitViewMode.scene3D
+              ? null
+              : () => canvasKey.currentState?.resetView(),
         ),
         IconButton(
           tooltip: 'Export schema (JSON)',

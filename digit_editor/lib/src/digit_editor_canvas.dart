@@ -25,6 +25,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.onSelectionChanged,
     this.historyMode = DigitEditorHistoryMode.selfManaged,
     this.gridSize,
+    this.snapToGrid = true,
     this.showGrid = true,
     this.backgroundColor = const Color(0xFFF7F8FA),
     this.nodeColor = const Color(0xFFE2E8F0),
@@ -61,6 +62,8 @@ class LayoutEditorCanvas extends StatefulWidget {
   /// completed document operations without creating a competing history.
   final DigitEditorHistoryMode historyMode;
   final double? gridSize;
+  /// Applies grid snapping to geometry gestures independently of grid painting.
+  final bool snapToGrid;
   final bool showGrid;
   final Color backgroundColor;
   final Color nodeColor;
@@ -77,7 +80,7 @@ class LayoutEditorCanvas extends StatefulWidget {
   final double alignmentSnapThreshold;
   /// Host-supplied stable ID factory for duplicate nodes and editor groups.
   final String Function(String prefix)? createEditorId;
-  /// Host history availability; used only in [LayoutEditorHistoryMode.hostManaged].
+  /// Host history availability; used only in [DigitEditorHistoryMode.hostControlled].
   final bool canUndo;
   final bool canRedo;
   /// Requests a host-owned undo/redo operation in controlled mode.
@@ -469,7 +472,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
           handle: _activeResizeHandle!,
           deltaX: localDx,
           deltaY: localDy,
-          snapSettings: LayoutSnapSettings(gridSize: widget.gridSize),
+          snapSettings: LayoutSnapSettings(
+            gridSize: widget.snapToGrid ? widget.gridSize : null,
+          ),
         );
         final draft = gesture.updateResize(nodeId, resized);
         setState(() => _document = draft);
@@ -479,7 +484,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         dx / startViewport.scale,
         dy / startViewport.scale,
       );
-      final gridDelta = LayoutSnapSettings(gridSize: widget.gridSize)
+      final gridDelta = LayoutSnapSettings(
+        gridSize: widget.snapToGrid ? widget.gridSize : null,
+      )
           .snapPoint(rawDelta);
       final alignment = widget.enableAlignmentSnapping
           ? _alignmentSnapper.snapMove(

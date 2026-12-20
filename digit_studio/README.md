@@ -52,3 +52,19 @@ Override `layoutBackendConfigProvider` at application startup to use a configure
 ## Validation
 
 Run `flutter pub get`, `flutter analyze` and `flutter test` from this package directory. The repository integration CI is not yet established, so package-local checks must be recorded separately from cross-package integration results.
+
+
+### Host-controlled shared canvas
+
+For a new opt-in Studio route, prefer `DigitStudioHostEditor` with a retained `DigitStudioHostController`:
+
+```dart
+final host = DigitStudioHostController.openJson(persistedStudioJson);
+
+DigitStudioHostEditor(
+  host: host,
+  preset: DomainPresets.restaurant,
+);
+```
+
+The widget listens to host notifications and routes selection, completed canvas edits, undo and redo through the same controller. The host's snap preference is applied independently from whether the grid is painted. Persist `host.snapshot.toStudioJson()` so the Studio sidecar and unknown fields are retained. Dispose the host with the owning route/state. The older `DigitStudioSharedEditor` remains available for lower-level integrations that deliberately manage session notifications and selection themselves. This is an opt-in composition; the production `StudioScreen` is not switched by this change.

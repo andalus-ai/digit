@@ -1,0 +1,23 @@
+name: alhambra_digit_studio_3d
+description: Optional 3D host adapter connecting Digit Studio to the 3D visualization package.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.47.6"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  digit_studio:
+    path: ../digit_studio
+  alhambra_digit_core:
+    path: ../digit_core
+  alhambra_digit_visualization_3d:
+    path: ../digit_visualization_3d
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

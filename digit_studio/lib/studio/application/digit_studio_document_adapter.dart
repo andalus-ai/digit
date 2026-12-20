@@ -76,6 +76,73 @@ final class DigitStudioDocument {
     }
     return DigitStudioDocument._(next, _copyMap(_studioPayload));
   }
+
+  /// Returns a paired snapshot with one Studio hierarchy relationship changed.
+  DigitStudioDocument withParent(String nodeId, String? parentId) =>
+      withParents({nodeId: parentId});
+
+  /// Applies several Studio hierarchy changes atomically to the sidecar.
+  DigitStudioDocument withParents(Map<String, String?> parentIds) {
+    if (parentIds.isEmpty) return this;
+    final knownIds = document.nodes.map((node) => node.id).toSet();
+    if (!knownIds.containsAll(parentIds.keys)) {
+      throw ArgumentError('All hierarchy node IDs must belong to this document.');
+    }
+    for (final entry in parentIds.entries) {
+      final parentId = entry.value;
+      if (parentId != null && !knownIds.contains(parentId)) {
+        throw StateError('Unknown parent layout node: $parentId');
+      }
+      if (entry.key == parentId) {
+        throw ArgumentError('A node cannot be its own parent.');
+      }
+    }
+    final payload = _copyMap(_studioPayload);
+    final rawElements = payload['elements'];
+    if (rawElements is! List) throw StateError('Studio document elements must be a list.');
+    final elements = rawElements.whereType<Map>().map(_stringMap).toList();
+    final byId = <String, Map<String, Object?>>{
+      for (final element in elements)
+        if (element['id'] is String) element['id'] as String: element,
+    };
+    for (final nodeId in parentIds.keys) {
+      if (byId.containsKey(nodeId)) continue;
+      final node = document.nodeById(nodeId);
+      if (node == null) {
+        throw StateError('Studio sidecar is missing node: $nodeId');
+      }
+      final created = <String, Object?>{'id': nodeId};
+      byId[nodeId] = created;
+      elements.add(created);
+    }
+    String? parentOf(String id) => parentIds.containsKey(id)
+        ? parentIds[id]
+        : byId[id]?['parentId'] as String?;
+    for (final nodeId in knownIds) {
+      final visited = <String>{nodeId};
+      var ancestor = parentOf(nodeId);
+      while (ancestor != null && knownIds.contains(ancestor)) {
+        if (!visited.add(ancestor)) {
+          throw ArgumentError('Studio hierarchy cannot contain a parent cycle.');
+        }
+        ancestor = parentOf(ancestor);
+      }
+    }
+    var changed = false;
+    for (final entry in parentIds.entries) {
+      final target = byId[entry.key]!;
+      if (target['parentId'] == entry.value) continue;
+      changed = true;
+      if (entry.value == null) {
+        target.remove('parentId');
+      } else {
+        target['parentId'] = entry.value;
+      }
+    }
+    if (!changed) return this;
+    payload['elements'] = elements;
+    return DigitStudioDocument._(document, payload);
+  }
 }
 
 /// Lossless bridge between Studio's persisted JSON contract and Digit Core.
@@ -128,18 +195,19 @@ abstract final class DigitStudioDocumentAdapter {
   static Map<String, Object?> encode(DigitStudioDocument snapshot) =>
       snapshot.toStudioJson();
 
-  static Map<String, Object?> _findRawElement(
-    Map<String, Object?> payload,
-    String id,
-  ) {
-    final elements = payload['elements'];
-    if (elements is List) {
-      for (final raw in elements) {
-        if (raw is Map && raw['id'] == id) return _stringMap(raw);
-      }
+}
+
+Map<String, Object?> _findRawElement(
+  Map<String, Object?> payload,
+  String id,
+) {
+  final elements = payload['elements'];
+  if (elements is List) {
+    for (final raw in elements) {
+      if (raw is Map && raw['id'] == id) return _stringMap(raw);
     }
-    return const {};
   }
+  return const {};
 }
 
 Map<String, Object?> _jsonObjectMap(Map<String, dynamic> value) =>
