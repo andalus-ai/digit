@@ -144,9 +144,10 @@ void main() {
         host.replaceJson(_fixture(id: 'factory-b'));
         expect(host.isDirty, isFalse);
         expect(host.document.id, 'factory-b');
-      });
       },
-    );    test('selection and editor preferences do not create document history', () {
+    );
+
+    test('selection and editor preferences do not create document history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
       var notifications = 0;
