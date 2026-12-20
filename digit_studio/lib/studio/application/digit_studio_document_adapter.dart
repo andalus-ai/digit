@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
+import '../domain/geometry.dart';
 
 /// A Core document paired with the Studio-owned fields that Core deliberately
 /// does not model (domain preset, canvas/grid metadata, hierarchy and status).
