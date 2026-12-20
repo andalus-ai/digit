@@ -60,6 +60,10 @@ final class DigitQuaternion {
   double get magnitude =>
       math.sqrt(x * x + y * y + z * z + w * w);
 
+  bool get hasCanonicalSign =>
+      w > 0 ||
+      (w == 0 && (x > 0 || (x == 0 && (y > 0 || (y == 0 && z >= 0)))));
+
   DigitQuaternion normalized() {
     if (!isFinite) {
       throw ArgumentError.value(this, 'quaternion', 'Components must be finite.');
@@ -87,8 +91,8 @@ final class DigitQuaternion {
   }
 
   DigitQuaternion validated({double tolerance = 1e-9}) {
-    final canonical = normalized();
-    if ((magnitude - 1).abs() > tolerance || canonical != this) {
+    normalized();
+    if ((magnitude - 1).abs() > tolerance || !hasCanonicalSign) {
       throw ArgumentError.value(
         this,
         'quaternion',
@@ -131,7 +135,7 @@ final class DigitSpatialTransform {
 
   DigitSpatialTransform validated() {
     translation.validated(name: 'translation');
-    final canonicalRotation = rotation.normalized();
+    rotation.normalized();
     scale.validated(name: 'scale');
     if (scale.x <= 0 || scale.y <= 0 || scale.z <= 0) {
       throw ArgumentError.value(
@@ -147,7 +151,7 @@ final class DigitSpatialTransform {
         'Rotation must be a normalized quaternion.',
       );
     }
-    if (canonicalRotation != rotation) {
+    if (!rotation.hasCanonicalSign) {
       throw ArgumentError.value(
         rotation,
         'rotation',
