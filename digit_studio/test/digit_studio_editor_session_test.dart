@@ -98,6 +98,52 @@ void main() {
       expect(session.canUndo, isFalse);
     });
 
+    test('sidecar hierarchy changes share Core revision and undo history', () {
+      final source = _fixture();
+      (source['elements'] as List).add({
+        'id': 'assembly-zone',
+        'typeId': 'factory.zone',
+        'label': 'Assembly zone',
+        'position': {'x': 0, 'y': 0},
+        'size': {'width': 30, 'depth': 20},
+      });
+      final session = DigitStudioEditorSession.openJson(source);
+
+      final changed = session.setParent(
+        'machine-01',
+        'assembly-zone',
+        expectedRevision: 0,
+      );
+      var elements = changed.toStudioJson()['elements'] as List;
+      var machine = elements.firstWhere((item) => item['id'] == 'machine-01') as Map;
+      expect(machine['parentId'], 'assembly-zone');
+      expect(session.document.revision, 1);
+      expect(session.canUndo, isTrue);
+
+      final undone = session.undo();
+      elements = undone.toStudioJson()['elements'] as List;
+      machine = elements.firstWhere((item) => item['id'] == 'machine-01') as Map;
+      expect(machine['parentId'], 'production-zone');
+      expect(session.document.revision, 2);
+      expect(session.canRedo, isTrue);
+
+      final redone = session.redo();
+      elements = redone.toStudioJson()['elements'] as List;
+      machine = elements.firstWhere((item) => item['id'] == 'machine-01') as Map;
+      expect(machine['parentId'], 'assembly-zone');
+      expect(session.document.revision, 3);
+
+      expect(
+        () => session.setParent(
+          'assembly-zone',
+          'machine-01',
+          expectedRevision: 3,
+        ),
+        throwsArgumentError,
+      );
+      expect(session.document.revision, 3);
+    });
+
     test('rejects a different document identity', () {
       final session = DigitStudioEditorSession.openJson(_fixture());
       final other = LayoutDocument(id: 'other-layout', nodes: const []);

@@ -171,6 +171,23 @@ final class DigitStudioHostController extends ChangeNotifier {
     _commitIfChanged(_session.document.removeNodes(ids));
   }
 
+  /// Changes a node's Studio hierarchy parent as one paired history entry.
+  ///
+  /// Hierarchy metadata remains outside Core geometry, but undo/redo restores
+  /// it atomically with every other design-time document change.
+  void setNodeParent(String nodeId, String? parentId) {
+    _requireDesignMode();
+    final previous = _session.snapshot;
+    final expectedRevision = _session.document.revision;
+    final changed = _session.setParent(
+      nodeId,
+      parentId,
+      expectedRevision: expectedRevision,
+    );
+    if (identical(changed, previous)) return;
+    notifyListeners();
+  }
+
   void _commitIfChanged(LayoutDocument next) {
     if (identical(next, _session.document) ||
         next.revision == _session.document.revision) {
