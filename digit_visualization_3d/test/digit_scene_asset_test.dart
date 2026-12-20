@@ -4,24 +4,27 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('DigitSceneAsset', () {
-    test('accepts a version-resolved bundle asset with explicit fallback bounds', () {
-      const asset = DigitSceneAsset(
-        id: 'oven-01',
-        label: 'Kitchen oven',
-        assetPath: 'assets/models/oven.glb',
-        centerX: 4,
-        centerY: 3,
-        elevation: 0,
-        scaleX: 1,
-        scaleY: 1,
-        scaleZ: 1,
-        fallbackWidth: 1.2,
-        fallbackDepth: 0.9,
-        fallbackHeight: 1.8,
-      );
+    test(
+      'accepts a version-resolved bundle asset with explicit fallback bounds',
+      () {
+        const asset = DigitSceneAsset(
+          id: 'oven-01',
+          label: 'Kitchen oven',
+          assetPath: 'assets/models/oven.glb',
+          centerX: 4,
+          centerY: 3,
+          elevation: 0,
+          scaleX: 1,
+          scaleY: 1,
+          scaleZ: 1,
+          fallbackWidth: 1.2,
+          fallbackDepth: 0.9,
+          fallbackHeight: 1.8,
+        );
 
-      expect(asset.validated(), same(asset));
-    });
+        expect(asset.validated(), same(asset));
+      },
+    );
 
     test('rejects blank IDs, labels and asset paths', () {
       const asset = DigitSceneAsset(
