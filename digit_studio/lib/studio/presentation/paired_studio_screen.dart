@@ -10,7 +10,7 @@ import '../editor/digit_studio_shared_editor.dart';
 
 /// Opt-in Studio route backed by the paired Core + Studio document session.
 ///
-/// The legacy [StudioScreen] remains the default route until this screen has
+/// The legacy Studio screen remains the default route until this screen has
 /// equivalent inspector, generator, operation-viewer and optional 3D support.
 /// The caller supplies the complete Studio JSON so unknown extension fields
 /// are retained from the moment the document is opened.
