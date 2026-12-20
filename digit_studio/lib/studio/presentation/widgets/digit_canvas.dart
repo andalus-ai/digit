@@ -36,6 +36,7 @@ class LayoutCanvas extends ConsumerStatefulWidget {
   const LayoutCanvas({
     super.key,
     this.scene3DBuilder,
+    this.multiLevelScene3DBuilder,
     this.levels = const [],
     this.levelIdForElement,
   });
@@ -43,6 +44,7 @@ class LayoutCanvas extends ConsumerStatefulWidget {
   /// Optional host-supplied 3D view. Kept as an injected builder so the
   /// lightweight Studio package never depends on a 3D renderer.
   final Studio3DViewBuilder? scene3DBuilder;
+  final StudioMultiLevel3DViewBuilder? multiLevelScene3DBuilder;
   final List<DigitLevelDescriptor> levels;
   final StudioElementLevelResolver? levelIdForElement;
 
@@ -57,7 +59,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
 
   /// Changes only the presentation projection; it never mutates the layout.
   void setViewMode(DigitViewMode mode) {
-    if (mode == DigitViewMode.scene3D && widget.scene3DBuilder == null) return;
+    if (mode == DigitViewMode.scene3D &&
+        widget.scene3DBuilder == null &&
+        widget.multiLevelScene3DBuilder == null) return;
     if (_viewMode == mode) return;
     setState(() => _viewMode = mode);
   }
@@ -204,16 +208,20 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final isDesign = state.mode == StudioMode.design;
     final controller = ref.read(studioControllerProvider.notifier);
     final guideColor = Theme.of(context).colorScheme.error;
-    final levelVisibility = DigitLevelVisibility(
-      visibleLevelIds: state.visibleLevelIds,
-    ).validatedAgainst(widget.levels);
+    final levelVisibility = widget.levels.isEmpty
+        ? DigitLevelVisibility()
+        : DigitLevelVisibility(
+            visibleLevelIds: state.visibleLevelIds,
+          ).validatedAgainst(widget.levels);
     final visibleElements = schema.elements.where((element) =>
       levelVisibility.isVisible(widget.levelIdForElement?.call(element.id)),
     ).toList(growable: false);
     final levelsById = {for (final level in widget.levels) level.id: level};
 
-    final content = _viewMode == DigitViewMode.scene3D && widget.scene3DBuilder != null
-        ? widget.scene3DBuilder!(
+    final content = _viewMode == DigitViewMode.scene3D &&
+            (widget.multiLevelScene3DBuilder != null || widget.scene3DBuilder != null)
+        ? (widget.multiLevelScene3DBuilder != null
+            ? widget.multiLevelScene3DBuilder!(
             context,
             schema,
             state.selectedIds,
@@ -222,6 +230,12 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
             state.visibleLevelIds,
             widget.levelIdForElement,
           )
+            : widget.scene3DBuilder!(
+                context,
+                schema,
+                state.selectedIds,
+                (id) => controller.selectOnly(id),
+              ))
         : Transform(
       transform: Matrix4.identity()
         ..translate(_panOffset.dx, _panOffset.dy)
