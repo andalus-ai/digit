@@ -7,8 +7,9 @@ import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_asset.dart';
 import 'digit_scene_box.dart';
+import 'digit_scene_node_id_resolver.dart';
 
-/// Interactive, read-only 3D visualization for Digit scene boxes.
+/// Interactive, read-only 3D visualization for Digit scene boxes and assets.
 ///
 /// Digit's Z-up world is adapted to the renderer's Y-up convention here.
 /// Renderer objects and camera state never enter the Digit document.
@@ -36,12 +37,16 @@ class DigitScene3DView extends StatefulWidget {
 
 class _DigitScene3DViewState extends State<DigitScene3DView> {
   final Map<String, _CachedMesh> _meshCache = {};
+  final Map<int, Offset> _pointerDownPositions = {};
   double _azimuth = math.pi / 4;
   double _elevation = math.pi / 6;
   double _distance = 12;
   Offset? _lastFocalPoint;
   double _lastScale = 1;
   late vm.Vector3 _target;
+  Scene? _scene;
+  Size _viewportSize = Size.zero;
+  bool _multiPointerGesture = false;
 
   @override
   void initState() {
@@ -76,6 +81,11 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             height: asset.fallbackHeight * asset.scaleZ,
           ),
       ];
+
+  Set<String> get _liveNodeIds => {
+        ...widget.boxes.map((box) => box.id),
+        ...widget.assets.map((asset) => asset.id),
+      };
 
   vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
       vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
@@ -131,30 +141,33 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   List<Widget> _sceneNodes() {
-    final liveIds = {
-      ...widget.boxes.map((box) => box.id),
-      ...widget.assets.map((asset) => asset.id),
-    };
+    final liveIds = _liveNodeIds;
     _meshCache.removeWhere((id, _) => !liveIds.contains(id));
     return [
       for (final box in widget.boxes)
-        SceneMesh(
-          key: ValueKey(box.id),
-          name: box.id,
-          geometry: _meshFor(box).geometry,
-          material: _meshFor(box).material,
-          position: _toRendererPosition(box),
-          components: [
-            SemanticsComponent(
-              label: box.label,
-              button: true,
-              onTap: () => widget.onNodeSelected?.call(box.id),
-            ),
-          ],
-        ),
+        _boxNode(box),
       for (final asset in widget.assets)
         _assetNode(asset),
+      _SceneScopeCapture(onScene: (scene) => _scene = scene),
     ];
+  }
+
+  Widget _boxNode(DigitSceneBox box) {
+    final mesh = _meshFor(box);
+    return SceneMesh(
+      key: ValueKey(box.id),
+      name: box.id,
+      geometry: mesh.geometry,
+      material: mesh.material,
+      position: _toRendererPosition(box),
+      components: [
+        SemanticsComponent(
+          label: box.label,
+          button: true,
+          onTap: () => widget.onNodeSelected?.call(box.id),
+        ),
+      ],
+    );
   }
 
   Widget _assetNode(DigitSceneAsset asset) {
@@ -205,6 +218,39 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     return PerspectiveCamera(position: position, target: _target);
   }
 
+  void _handlePointerDown(PointerDownEvent event) {
+    if (_pointerDownPositions.isNotEmpty) _multiPointerGesture = true;
+    _pointerDownPositions[event.pointer] = event.localPosition;
+  }
+
+  void _handlePointerUp(PointerUpEvent event) {
+    final down = _pointerDownPositions.remove(event.pointer);
+    if (!_multiPointerGesture &&
+        down != null &&
+        (event.localPosition - down).distance <= 8) {
+      _pickNode(event.localPosition);
+    }
+    if (_pointerDownPositions.isEmpty) _multiPointerGesture = false;
+  }
+
+  void _handlePointerCancel(PointerCancelEvent event) {
+    _pointerDownPositions.remove(event.pointer);
+    if (_pointerDownPositions.isEmpty) _multiPointerGesture = false;
+  }
+
+  void _pickNode(Offset position) {
+    final scene = _scene;
+    final size = _viewportSize;
+    if (scene == null || size.isEmpty) return;
+
+    final ray = _camera().screenPointToRay(position, size);
+    final hit = scene.raycast(ray);
+    if (hit == null) return;
+
+    final id = DigitSceneNodeIdResolver.resolve(hit.node, _liveNodeIds);
+    if (id != null) widget.onNodeSelected?.call(id);
+  }
+
   void _handleScaleUpdate(ScaleUpdateDetails details) {
     final previous = _lastFocalPoint;
     _lastFocalPoint = details.focalPoint;
@@ -244,34 +290,54 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
     return ColoredBox(
       color: widget.backgroundColor,
-      child: Listener(
-        onPointerSignal: (event) {
-          if (event is PointerScrollEvent) {
-            setState(() {
-              _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
-                  .clamp(1.0, 100000.0).toDouble();
-            });
-          }
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          _viewportSize = constraints.biggest;
+          return Listener(
+            onPointerDown: _handlePointerDown,
+            onPointerUp: _handlePointerUp,
+            onPointerCancel: _handlePointerCancel,
+            onPointerSignal: (event) {
+              if (event is PointerScrollEvent) {
+                setState(() {
+                  _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
+                      .clamp(1.0, 100000.0).toDouble();
+                });
+              }
+            },
+            child: GestureDetector(
+              onScaleStart: (_) {
+                _lastFocalPoint = null;
+                _lastScale = 1;
+              },
+              onScaleUpdate: _handleScaleUpdate,
+              onScaleEnd: (_) {
+                _lastFocalPoint = null;
+                _lastScale = 1;
+              },
+              child: SceneView.declarative(
+                renderMode: SceneRenderMode.onDemand,
+                settleFrames: 2,
+                cameraBuilder: (_) => _camera(),
+                children: _sceneNodes(),
+              ),
+            ),
+          );
         },
-        child: GestureDetector(
-          onScaleStart: (_) {
-            _lastFocalPoint = null;
-            _lastScale = 1;
-          },
-          onScaleUpdate: _handleScaleUpdate,
-          onScaleEnd: (_) {
-            _lastFocalPoint = null;
-            _lastScale = 1;
-          },
-          child: SceneView.declarative(
-            renderMode: SceneRenderMode.onDemand,
-            settleFrames: 2,
-            cameraBuilder: (_) => _camera(),
-            children: _sceneNodes(),
-          ),
-        ),
       ),
     );
+  }
+}
+
+class _SceneScopeCapture extends StatelessWidget {
+  const _SceneScopeCapture({required this.onScene});
+
+  final ValueChanged<Scene> onScene;
+
+  @override
+  Widget build(BuildContext context) {
+    onScene(SceneScope.of(context));
+    return const SizedBox.shrink();
   }
 }
 
