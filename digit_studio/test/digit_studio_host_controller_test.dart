@@ -152,6 +152,64 @@ void main() {
       expect(notifications, 0);
     });
 
+    test('palette insertion and inspector edits use one host history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      const type = ElementTypeDef(
+        id: 'factory.sensor',
+        label: 'Sensor',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(1, 1),
+      );
+
+      final id = host.addElement(type, const LayoutPoint(3.2, 4.1));
+      expect(id, 'factory.sensor-0001');
+      expect(host.state.document.revision, 1);
+      expect(host.state.selectedNodeIds, {id});
+      expect(host.state.schema.element(id)!.position.x, 3.0);
+      expect(host.state.schema.element(id)!.position.y, 4.0);
+      expect(host.state.canUndo, isTrue);
+
+      host.renameNode(id, 'Temperature sensor');
+      host.setNodeGeometry(
+        id,
+        const LayoutRect(left: 6, top: 7, width: 2, height: 1),
+      );
+      host.setNodeRotation(id, 45);
+      host.setNodeLocked(id, true);
+
+      expect(host.state.document.revision, 5);
+      final node = host.state.document.nodeById(id)!;
+      expect(node.name, 'Temperature sensor');
+      expect(node.geometry, const LayoutRect(left: 6, top: 7, width: 2, height: 1));
+      expect(node.transform.rotationDegrees, 45);
+      expect(node.isLocked, isTrue);
+
+      host.undo();
+      expect(host.state.document.nodeById(id)!.isLocked, isFalse);
+    });
+
+    test('rejects palette and inspector mutations in operation mode', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      host.setMode(StudioMode.operate);
+      const type = ElementTypeDef(
+        id: 'factory.sensor',
+        label: 'Sensor',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(1, 1),
+      );
+
+      expect(
+        () => host.addElement(type, const LayoutPoint(1, 1)),
+        throwsStateError,
+      );
+      expect(host.state.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+    });
+
     test('prunes selection when a committed document removes a node', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
