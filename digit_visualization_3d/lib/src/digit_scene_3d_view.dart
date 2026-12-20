@@ -24,6 +24,8 @@ class DigitScene3DView extends StatefulWidget {
     this.levels = const [],
     this.visibleLevelIds,
     this.showLevelFloors = true,
+    this.selectedNodeIds = const {},
+    this.selectionColor = 0xffffc857,
     this.backgroundColor = const Color(0xff171c24),
     this.onNodeSelected,
     this.initialAzimuth = math.pi / 4,
@@ -38,6 +40,10 @@ class DigitScene3DView extends StatefulWidget {
   final Set<String>? visibleLevelIds;
   /// Whether visible levels include their visualization-only floor slabs.
   final bool showLevelFloors;
+  /// Stable IDs selected by the host editor session; selection is not owned here.
+  final Set<String> selectedNodeIds;
+  /// ARGB tint used to highlight selected primitive boxes.
+  final int selectionColor;
   final Color backgroundColor;
   final ValueChanged<String>? onNodeSelected;
   final double initialAzimuth;
@@ -287,7 +293,21 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   Widget _boxNode(DigitSceneBox box) {
-    final mesh = _meshFor(box);
+    final renderBox = widget.selectedNodeIds.contains(box.id)
+        ? DigitSceneBox(
+            id: box.id,
+            label: box.label,
+            centerX: box.centerX,
+            centerY: box.centerY,
+            elevation: box.elevation,
+            width: box.width,
+            depth: box.depth,
+            height: box.height,
+            color: widget.selectionColor,
+            levelId: box.levelId,
+          )
+        : box;
+    final mesh = _meshFor(renderBox);
     return SceneMesh(
       key: ValueKey(box.id),
       name: box.id,
