@@ -224,16 +224,16 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
