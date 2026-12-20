@@ -267,3 +267,12 @@ non-square footprint and non-zero rotation.
 Camera fitting uses the same yaw-adjusted axis-aligned half-extents as target
 calculation, preventing rotated layouts from being framed using unrotated
 footprints.
+
+
+### MP3 foundation — shared level view contract
+
+Core now defines `DigitLevelDescriptor` and `DigitLevelVisibility` as renderer-neutral presentation contracts. A descriptor carries a stable level ID, a plan-space footprint and an absolute finished-floor elevation in the same unit as the plan. Visibility semantics are shared: null means all declared levels, an empty set hides all level-scoped nodes, and nodes without a level ID remain global.
+
+These types are transient view inputs, not canonical persisted level entities. Studio's current flat layout and its `parentId` containment relationship remain unchanged. Hosts must map authoritative level data into descriptors and must not infer floor membership from containment, display order or labels. The same descriptor and visibility policy can now be consumed by plan, isometric and optional 3D adapters without introducing renderer dependencies into Core.
+
+The next slice should wire this shared policy into Studio's 2D/isometric and 3D composition, preserve the host-owned selection set across view changes, and add cross-perspective tests. Persisted level relationships and volumetric editing remain gated on an explicit schema/versioning and migration design.

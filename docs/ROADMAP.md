@@ -65,7 +65,7 @@ See [Multi-Perspective Visualization architecture](architecture/multi-perspectiv
 - [ ] **MP0 — Coordinate, camera and compatibility contracts:** partially implemented. `DigitCoordinateFrame` now formalizes the default X-east/Y-north/Z-up convention and explicit unit enum; remaining work is world/local transform composition, explicit per-document frame migration and compatibility fixtures.
 - [ ] **MP1 — 2D/isometric view shell:** partially implemented. Core exposes `DigitViewMode` and deterministic isometric projection; Studio has a 2D/isometric switcher and a read-only isometric preview over existing elements. Remaining work is camera fit/reset state, isometric hit testing/selection and cross-view widget coverage. The 3D option remains disabled until MP2.
 - [ ] **MP2 — Optional 3D visualization adapter:** renderer, GLB fallback, stable-ID picking, explicit multi-level 3D DTOs and optional Studio host composition are implemented in slices. Remaining: full integration/widget coverage, parent-child transform hierarchy, deterministic GPU resource lifecycle, device profiling and Studio multi-floor source mapping.
-- [ ] **MP3 — Volumetric authoring:** explicit depth/height/volume semantics and canonical 3D transform transactions integrated with shared history.
+- [ ] **MP3 — Volumetric authoring:** shared transient level descriptor/visibility contract is now in Core; next wire it across Studio plan/isometric/optional 3D. Persisted level relationships, explicit depth/height/volume semantics and canonical 3D transform transactions remain gated on schema/versioning and shared-history design.
 - [ ] **MP4 — Production readiness:** mobile/desktop profiling, LOD, instancing, streaming, memory budgets and domain asset variants.
 
 MP milestones must preserve one document and one editor transaction/history path. 2D-only consumers must remain buildable without the optional 3D capability.
@@ -94,3 +94,10 @@ across 2D/isometric/3D, deterministic GPU lifecycle/disposal tests, and
 representative-device frame-time/memory profiling remain open. The 3D adapter
 stays optional and read-only; MP3 owns volumetric editing and must use the
 shared editor command/history path.
+
+
+### MP3 foundation — renderer-neutral level view contract
+
+Core now provides a shared level descriptor (stable ID, plan bounds, absolute
+world-space elevation) and immutable visibility policy. This is presentation
+state only and does not change the canonical Digit document or Studio sidecar.
