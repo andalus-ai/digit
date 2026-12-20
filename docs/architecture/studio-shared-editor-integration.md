@@ -61,14 +61,15 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Typed schema is a read-only compatibility projection.
 - Re-run and repair Studio/Core package workflows before marking this slice validated.
 
-#### D2d.4b — Geometry and selection (PR #56 implementation)
+#### D2d.4b — Geometry and selection (PR #56 implementation; validation repair in progress)
 
 - `DigitStudioHostEditor` binds the shared canvas to the host controller.
 - Selection updates host UI state and does not create document history.
 - Host snap preference controls gesture snapping without forcing the visual grid off.
 - Completed canvas edits commit once through the host with the revision captured by the current build.
 - Undo/redo are delegated to the host; no second canvas history is created.
-- Widget tests cover selection, duplicate/commit, undo and redo. CI and interaction parity remain required.
+- Widget tests cover selection, duplicate/commit, undo and redo. Pointer tests must derive coordinates from the actual canvas gesture surface, not the enclosing editor widget (which also contains a toolbar and layers panel).
+- The Studio adapter imports the canonical Core document types directly and passes only parameters supported by the shared `LayoutEditorCanvas` API. CI and interaction parity remain required.
 - Production `StudioScreen` remains unchanged.
 
 #### D2d.4c — Palette and inspector (next)
