@@ -1,6 +1,25 @@
-# Alhambra Layout Editor
+# Digit Editor
 
 Optional Flutter presentation package for the shared layout document and framework-neutral interaction contracts.
+
+## History ownership
+
+`LayoutEditorCanvas` supports two explicit policies through
+`DigitEditorHistoryMode`:
+
+- `selfManaged` (default) keeps the canvas-local `LayoutDocumentHistory`
+  and the Undo/Redo toolbar for standalone editor applications.
+- `hostControlled` does not create a private history or render local
+  Undo/Redo controls. Each completed document operation is emitted once through
+  `onDocumentChanged`; transient pointer previews are not emitted as commits.
+  Undo/Redo shortcuts are left unhandled so the host can route them to its own
+  session/history.
+
+Use host-controlled mode when embedding the canvas in Studio or another
+application that already owns document history, persistence and concurrency.
+The host supplies the latest immutable document snapshot after commits or
+undo/redo. Selection and viewport remain editor-session UI state; they are not
+duplicated in the host document history.
 
 ## Current canvas
 
@@ -58,10 +77,10 @@ Undo/redo is local snapshot history only. The host receives every resulting docu
 
 The canvas supports two explicit history modes through `historyMode`:
 
-- `LayoutEditorHistoryMode.selfManaged` (default) preserves the standalone canvas behavior and local undo/redo stack.
-- `LayoutEditorHistoryMode.hostManaged` disables the canvas-owned history stack. Completed edits are emitted once through `onDocumentChanged`; the host supplies `canUndo`, `canRedo`, `onUndoRequested` and `onRedoRequested` from its authoritative session/history.
+- `LayoutEditorHistoryMode.selfManaged` (default) preserves standalone behavior and the canvas-owned undo/redo stack.
+- `LayoutEditorHistoryMode.hostManaged` disables the canvas history stack. The host supplies `canUndo`, `canRedo`, `onUndoRequested` and `onRedoRequested` from its authoritative session/history.
 
-In host-managed mode, pointer previews remain local/transient and only the completed gesture is emitted. The host should validate the operation's base revision, commit the immutable document and paired host metadata atomically, then echo the accepted document back to the canvas. Selection and viewport remain editor UI state and are not copied into the host document session. The default self-managed mode remains source-compatible for existing consumers.
+In host-managed mode, pointer previews remain local/transient and each completed document operation is emitted once through `onDocumentChanged`. The host validates the operation against the revision represented by the rendered session, commits its document and paired metadata atomically, then rebuilds the canvas with the accepted snapshot. Selection and viewport remain editor UI state; they are not copied into the host document session. The default self-managed mode remains source-compatible for existing consumers.
 
 ## Extension boundary
 
@@ -74,7 +93,9 @@ Arrange and resize operations change editor-node geometry only. They do not muta
 The package exports LayoutAssetPreview and LayoutAssetPreviewResolver for
 asset-library panels, palettes and inspector surfaces. Hosts inject an
 authorization-aware resolver that resolves an exact immutable
-LayoutAssetReference version and rendition ID to an ImageProvider. The widget
+`LayoutAssetVersionRef` and rendition ID to an ImageProvider. This versioned
+presentation reference is distinct from the generic asset metadata
+`DigitAssetReference`. The widget
 handles loading, missing/error and image states, supports custom builders and
 re-resolves when the asset version or variant changes.
 

@@ -1,7 +1,7 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 
 import 'editor_selection.dart';
-import 'layout_snap.dart';
+import 'digit_snap.dart';
 
 /// A transient, cancelable gesture that commits as one document-history step.
 final class LayoutGesture {

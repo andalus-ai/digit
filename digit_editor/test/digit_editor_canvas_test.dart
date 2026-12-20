@@ -370,7 +370,6 @@ void main() {
 
     expect(commitCount, 1);
     expect(current.nodes, hasLength(2));
-    expect(find.byTooltip('Undo'), findsOneWidget);
     expect(tester.widget<IconButton>(
       find.ancestor(
         of: find.byTooltip('Undo'),
@@ -382,7 +381,6 @@ void main() {
     await tester.pump();
     expect(commitCount, 1);
     expect(current.nodes, hasLength(1));
-    expect(find.byTooltip('Redo'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Redo'));
     await tester.pump();

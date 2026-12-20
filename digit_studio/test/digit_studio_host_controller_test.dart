@@ -1,0 +1,165 @@
+import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:digit_studio/digit_studio.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, Object?> _fixture({
+  String id = 'factory-a',
+  String label = 'Machine 01',
+}) => {
+  'id': id,
+  'name': 'Factory A',
+  'domainType': 'factory',
+  'canvasSize': {'width': 100, 'depth': 60},
+  'gridSize': 0.5,
+  'updatedAt': '2026-12-18T10:00:00.000Z',
+  'futureRootField': {'vendor': 'extension-x'},
+  'elements': [
+    {
+      'id': 'machine-01',
+      'typeId': 'factory.machine',
+      'label': label,
+      'position': {'x': 5, 'y': 8},
+      'size': {'width': 4, 'depth': 3},
+      'parentId': 'production-zone',
+      'status': 'available',
+      'futureElementField': 'keep-me',
+    },
+  ],
+};
+
+void main() {
+  group('DigitStudioHostController', () {
+    test('uses one paired session as the document and history source', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+
+      final next = host.document.transformNodes({
+        'machine-01': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(
+            left: 15,
+            top: 18,
+            width: 4,
+            height: 3,
+          ),
+        ),
+      });
+      host.commit(next, expectedRevision: 0);
+
+      expect(host.state.document.revision, 1);
+      expect(host.state.canUndo, isTrue);
+      expect(host.state.schema.element('machine-01')!.position.x, 15);
+      expect(
+        (host.state.snapshot.toStudioJson()['futureRootField'] as Map)['vendor'],
+        'extension-x',
+      );
+    });
+
+    test('selection and editor preferences do not create document history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      var notifications = 0;
+      host.addListener(() => notifications++);
+
+      host.setSelection(['machine-01', 'missing-node']);
+      host.setSnapToGrid(false);
+      host.setMode(StudioMode.operate);
+
+      expect(host.state.selectedNodeIds, {'machine-01'});
+      expect(host.state.snapToGrid, isFalse);
+      expect(host.state.mode, StudioMode.operate);
+      expect(host.state.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+      expect(notifications, 3);
+    });
+
+    test('undo and redo are routed through the paired session only', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      final moved = host.document.transformNodes({
+        'machine-01': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(
+            left: 25,
+            top: 28,
+            width: 4,
+            height: 3,
+          ),
+        ),
+      });
+      host.commit(moved, expectedRevision: 0);
+
+      host.undo();
+      expect(host.state.schema.element('machine-01')!.position.x, 5);
+      expect(host.state.canRedo, isTrue);
+
+      host.redo();
+      expect(host.state.schema.element('machine-01')!.position.x, 25);
+      expect(host.state.canUndo, isTrue);
+    });
+
+    test('document replacement is atomic and resets selection and history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      final moved = host.document.transformNodes({
+        'machine-01': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(
+            left: 12,
+            top: 13,
+            width: 4,
+            height: 3,
+          ),
+        ),
+      });
+      host.commit(moved, expectedRevision: 0);
+      host.setSelection(['machine-01']);
+
+      expect(
+        () => host.replaceJson({'id': 'invalid'}),
+        throwsA(anything),
+      );
+      expect(host.state.document.id, 'factory-a');
+      expect(host.state.selectedNodeIds, {'machine-01'});
+      expect(host.state.canUndo, isTrue);
+
+      host.replaceJson(_fixture(id: 'factory-b', label: 'Machine B'));
+      expect(host.state.document.id, 'factory-b');
+      expect(host.state.selectedNodeIds, isEmpty);
+      expect(host.state.canUndo, isFalse);
+      expect(host.state.schema.element('machine-01')!.label, 'Machine B');
+    });
+
+    test('stale commits do not notify or mutate the active document', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      var notifications = 0;
+      host.addListener(() => notifications++);
+      final stale = host.document.transformNodes({
+        'machine-01': LayoutNodeTransformPatch(
+          geometry: const LayoutRect(
+            left: 30,
+            top: 38,
+            width: 4,
+            height: 3,
+          ),
+        ),
+      });
+
+      expect(
+        () => host.commit(stale, expectedRevision: 9),
+        throwsStateError,
+      );
+      expect(host.state.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+      expect(notifications, 0);
+    });
+
+    test('prunes selection when a committed document removes a node', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      host.setSelection(['machine-01']);
+      final removed = host.document.removeNodes({'machine-01'});
+
+      host.commit(removed, expectedRevision: 0);
+      expect(host.state.selectedNodeIds, isEmpty);
+    });
+  });
+}

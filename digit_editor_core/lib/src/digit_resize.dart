@@ -1,6 +1,6 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 
-import 'layout_snap.dart';
+import 'digit_snap.dart';
 
 /// The corner dragged during a single-node resize gesture.
 enum LayoutResizeHandle { topLeft, topRight, bottomLeft, bottomRight }
