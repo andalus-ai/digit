@@ -42,7 +42,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 ### D2d.2 — Paired editor session (merged)
 
 - Pair Core document and Studio sidecar.
-- Keep one Core history and reject stale revisions.
+- Keep one paired Core-plus-sidecar history and reject stale revisions.
 - Do not own selection, viewport, persistence or runtime state.
 
 ### D2d.3 — Host-controlled canvas history (merged)
@@ -74,11 +74,13 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 #### D2d.4c — Palette and inspector host commands (in progress)
 
 - `DigitStudioHostController.addElement` resolves a Studio `ElementTypeDef` default into a stable Core node and commits once through the paired session.
+- `DigitStudioHostController.setNodeParent` validates a Studio hierarchy change and commits it as one paired sidecar history entry. Core geometry edits and hierarchy edits share one undo/redo stack and monotonic revision.
 - Host commands now cover geometry, absolute rotation, label, design-time lock and multi-node removal using Core document operations.
 - Palette placement honors the host snap preference and schema grid size; insertion selects the new stable node ID.
 - Mutations are rejected in Operation Viewer mode. Operational status remains outside Core history.
 - Tests cover insertion, grid snapping, selection, single-step history, inspector geometry/rotation/label/lock edits, undo and read-only mode.
-- Remaining: wire the existing palette and inspector presentation widgets to these host commands, preserve Studio-only status/properties/hierarchy edits through explicit sidecar commands, and add widget-level interaction parity before production route rollout.
+- Parent-link sidecar changes now have an explicit host/session command with stable-ID validation, cycle rejection and paired undo/redo. Live operational status remains outside this history.
+- Remaining: wire the existing palette and inspector presentation widgets to these host commands, add sidecar commands for other design-time metadata only where concrete consumers require them, and add widget-level interaction parity before production route rollout.
 
 #### D2d.4d — Arrange, layers and generators
 

@@ -54,6 +54,39 @@ void main() {
       );
     });
 
+    test('hierarchy sidecar edits notify and share undo redo history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      var notifications = 0;
+      host.addListener(() => notifications++);
+
+      host.setNodeParent('machine-01', null);
+      expect(host.state.document.revision, 1);
+      expect(host.state.canUndo, isTrue);
+      expect(notifications, 1);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            .containsKey('parentId'),
+        isFalse,
+      );
+
+      host.undo();
+      expect(host.state.document.revision, 2);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            ['parentId'],
+        'production-zone',
+      );
+      host.redo();
+      expect(host.state.document.revision, 3);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            .containsKey('parentId'),
+        isFalse,
+      );
+      expect(notifications, 3);
+    });
+
     test('selection and editor preferences do not create document history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
