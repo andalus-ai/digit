@@ -95,6 +95,10 @@ final class DigitStudioDocument {
       }
     }
 
+    if (_findRawElement(_studioPayload, nodeId)['parentId'] == parentId) {
+      return this;
+    }
+
     final payload = _copyMap(_studioPayload);
     final rawElements = payload['elements'];
     if (rawElements is! List) {
