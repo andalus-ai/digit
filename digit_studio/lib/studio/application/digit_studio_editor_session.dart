@@ -1,6 +1,7 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
+import '../domain/geometry.dart';
 import 'digit_studio_document_adapter.dart';
 import 'digit_studio_editor_bridge.dart';
 
