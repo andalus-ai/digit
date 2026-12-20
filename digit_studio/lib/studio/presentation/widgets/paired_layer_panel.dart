@@ -25,12 +25,12 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
           itemCount: entries.length,
           onReorder: host.state.mode == StudioMode.design
               ? (oldIndex, newIndex) {
-            if (newIndex > oldIndex) newIndex--;
-            final order = entries.map((entry) => entry.id).toList();
-            final moved = order.removeAt(oldIndex);
-            order.insert(newIndex, moved);
-            host.reorderNodes(order);
-          }
+                  if (newIndex > oldIndex) newIndex--;
+                  final order = entries.map((entry) => entry.id).toList();
+                  final moved = order.removeAt(oldIndex);
+                  order.insert(newIndex, moved);
+                  host.reorderNodes(order);
+                }
               : null,
           itemBuilder: (context, index) {
             final entry = entries[index];
@@ -48,7 +48,7 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
                 child: const Icon(Icons.drag_handle, size: 18),
               ),
               title: Text(
-                entry.label.isEmpty ? node?.kind ?? entry.id : entry.label,
+                entry.label.isEmpty ? (node?.kind ?? entry.id) : entry.label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
