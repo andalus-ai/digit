@@ -117,3 +117,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 51. **Paired inspector and layers must mutate the paired host only.** Inspector edits use `DigitStudioHostController` commands and its single history; layer selection is transient, while reorder is one host document transaction. Do not route paired widgets through `StudioController`, mutate `LayoutSchema` directly, or write operational status/telemetry into Core history. Disable design mutations in Operation Viewer mode and respect node locks.
+
+
+52. **Paired domain generators replace through one paired transaction.** Resolve generators from the existing `GeneratorRegistry` and keep their algorithms in Studio/domain. Applying a generated schema must preserve the active document ID/domain, update generated Core nodes plus hierarchy and canvas/grid sidecar metadata in one undoable paired history entry, and must not copy prior business bindings or live operational status. Never mutate the read-only `LayoutSchema` projection or reset history to apply a generator. Generator actions are disabled outside Design mode.
