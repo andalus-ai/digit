@@ -37,7 +37,7 @@ void main() {
     expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
 
     final labelField = find.byKey(
-      const ValueKey('paired-node-label-table-0001'),
+      const ValueKey('paired-node-label-table_2-0001'),
     );
     expect(labelField, findsOneWidget);
     await tester.enterText(labelField, 'Dining table');
