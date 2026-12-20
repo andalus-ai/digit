@@ -300,3 +300,24 @@ The original four-argument `Studio3DViewBuilder` remains available for
 single-level integrations. Hosts with multiple levels must opt into
 `multiLevelScene3DBuilder`; the base Studio package remains independent of
 the optional 3D package. No Studio JSON/schema changes are made.
+
+
+### MP3.2a — Isometric selection parity
+
+Studio's isometric preview now resolves pointer taps against the projected faces
+of the same visible layout elements it paints. The hit test uses the same
+orthographic projection, fit-to-content scale, viewport offset, per-element
+rotation and absolute level elevation as the painter. It checks the top face
+and the two rendered side faces, then resolves overlapping hits in reverse
+paint order so the visually topmost element wins.
+
+A successful hit reports the existing stable element ID to the
+`StudioController`; a tap on empty projected space clears selection. The
+isometric renderer does not create a second selection store and does not write
+geometry, revision or undo history. Floor outlines remain non-selectable.
+
+This slice intentionally does not yet add projected marquee selection,
+isometric drag/resize, or 3D selection parity. Those require shared editor
+gesture/command routing rather than adding a competing interaction system to
+the painter. The optional 3D renderer's CI baseline must also be green before
+its cross-perspective parity is considered complete.
