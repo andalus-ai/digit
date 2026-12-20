@@ -98,3 +98,8 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 44. **Studio multi-level presentation uses host-owned mappings.** Pass explicit `DigitLevelDescriptor` values and a stable-ID-to-level resolver into `StudioScreen`. The resolver is authoritative for membership; never infer levels from `parentId`, list order or labels. Level visibility is transient controller state, never document JSON or undo history. Keep the legacy four-argument 3D builder source-compatible; use `multiLevelScene3DBuilder` and `buildDigitStudioMultiLevel3DView` when levels are supplied so visibility and absolute elevations are shared across perspectives.
+
+
+## Gesture and renderer integration validation
+- Widget drag tests must move far enough beyond Flutter's touch slop to reliably exercise scale/drag recognizers; assert the resulting geometry and exactly one host revision.
+- Keep Flutter Material and `flutter_scene` material namespaces unambiguous in the optional 3D renderer. Convert Flutter pointer coordinates to the scene API's `Vector2` and `Size2D` types at the renderer boundary.

@@ -49,42 +49,46 @@ void main() {
       expect(box.validated().rotationDeg, 37);
     });
 
-    test('rejects non-finite coordinates, rotation and non-positive dimensions', () {
-      const nonFinite = DigitSceneBox(
-        id: 'node-1',
-        label: 'Node',
-        centerX: double.nan,
-        centerY: 0,
-        elevation: 0,
-        width: 1,
-        depth: 1,
-        height: 1,
-      );
-      const nonFiniteRotation = DigitSceneBox(
-        id: 'node-3',
-        label: 'Node',
-        centerX: 0,
-        centerY: 0,
-        elevation: 0,
-        width: 1,
-        depth: 1,
-        height: 1,
-        rotationDeg: double.infinity,
-      );
-      const zeroHeight = DigitSceneBox(
-        id: 'node-2',
-        label: 'Node',
-        centerX: 0,
-        centerY: 0,
-        elevation: 0,
-        width: 1,
-        depth: 1,
-        height: 0,
-      );
+    test(
+      'rejects non-finite coordinates, rotation and non-positive dimensions',
+      () {
+        const nonFinite = DigitSceneBox(
+          id: 'node-1',
+          label: 'Node',
+          centerX: double.nan,
+          centerY: 0,
+          elevation: 0,
+          width: 1,
+          depth: 1,
+          height: 1,
+        );
+        const nonFiniteRotation = DigitSceneBox(
+          id: 'node-3',
+          label: 'Node',
+          centerX: 0,
+          centerY: 0,
+          elevation: 0,
+          width: 1,
+          depth: 1,
+          height: 1,
+          rotationDeg: double.infinity,
+        );
+        const zeroHeight = DigitSceneBox(
+          id: 'node-2',
+          label: 'Node',
+          centerX: 0,
+          centerY: 0,
+          elevation: 0,
+          width: 1,
+          depth: 1,
+          height: 0,
+        );
 
-      expect(nonFinite.validated, throwsArgumentError);
-      expect(nonFiniteRotation.validated, throwsArgumentError);
-      expect(zeroHeight.validated, throwsArgumentError);
-    });
+        expect(nonFinite.validated, throwsArgumentError);
+        expect(nonFiniteRotation.validated, throwsArgumentError);
+        expect(zeroHeight.validated, throwsArgumentError);
+
+      },
+    );
   });
 }
