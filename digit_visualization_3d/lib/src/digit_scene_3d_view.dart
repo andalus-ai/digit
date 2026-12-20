@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_scene/scene.dart';
+import 'package:flutter_scene/scene.dart' hide Material;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_asset.dart';
@@ -421,7 +421,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     final size = _viewportSize;
     if (scene == null || size.isEmpty) return;
 
-    final ray = _camera().screenPointToRay(position, size);
+    final ray = _camera().screenPointToRay(
+      vm.Vector2(position.dx, position.dy),
+      Size2D(size.width, size.height),
+    );
     final hit = scene.raycast(ray);
     if (hit == null) return;
 
@@ -540,7 +543,7 @@ final class _CachedMesh {
   final double height;
   final int color;
   final Geometry geometry;
-  final Material material;
+  final PhysicallyBasedMaterial material;
 
   bool matches(DigitSceneBox box) =>
       width == box.width &&
