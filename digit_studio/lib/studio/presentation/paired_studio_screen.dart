@@ -187,7 +187,7 @@ class _DigitStudioPairedScreenState
       command();
     } on StateError catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.message)),
+        SnackBar(content: Text(error.message.toString())),
       );
     } on ArgumentError catch (error) {
       ScaffoldMessenger.of(context).showSnackBar(
