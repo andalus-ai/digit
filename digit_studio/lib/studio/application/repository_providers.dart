@@ -40,3 +40,15 @@ final savedLayoutsProvider = FutureProvider<List<LayoutSchema>>((ref) {
   final repository = ref.watch(layoutRepositoryProvider);
   return repository.listAll();
 });
+
+
+/// Lossless persistence capability used by the paired Studio editor.
+/// Built-in in-memory and REST repositories implement this alongside the
+/// legacy typed [LayoutRepository] API.
+final pairedLayoutRepositoryProvider = Provider<PairedLayoutRepository>((ref) {
+  final repository = ref.watch(layoutRepositoryProvider);
+  if (repository is PairedLayoutRepository) return repository;
+  throw StateError(
+    'The configured LayoutRepository does not support paired JSON persistence.',
+  );
+});
