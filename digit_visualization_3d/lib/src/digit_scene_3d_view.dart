@@ -311,6 +311,7 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             depth: box.depth,
             height: box.height,
             color: widget.selectionColor,
+            rotationDeg: box.rotationDeg,
             levelId: box.levelId,
           )
         : box;
@@ -321,6 +322,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       geometry: mesh.geometry,
       material: mesh.material,
       position: _toRendererPosition(box),
+      rotation: vm.Quaternion.axisAngle(
+        vm.Vector3(0, 1, 0),
+        box.rotationDeg * math.pi / 180,
+      ),
       components: [
         SemanticsComponent(
           label: box.label,
