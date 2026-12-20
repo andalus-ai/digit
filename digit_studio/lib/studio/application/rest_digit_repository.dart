@@ -9,9 +9,9 @@ import 'layout_repository.dart';
 /// Real, HTTP-backed [LayoutRepository] for the companion Quarkus service
 /// under `backend/`. The wire format for a single layout is exactly the
 /// JSON document described by `schema/layout-schema.schema.json` —
-/// `LayoutResource` on the Java side stores/returns it verbatim, so this
-/// class only has to serialize/deserialize [LayoutSchema] itself, with no
-/// separate DTO layer to keep in sync.
+/// `LayoutResource` on the Java side stores/returns it verbatim. The typed
+/// methods retain the legacy [LayoutSchema] API; paired methods preserve the
+/// complete JSON document without narrowing extension fields.
 class RestLayoutRepository
     implements LayoutRepository, PairedLayoutRepository {
   final LayoutBackendConfig config;
@@ -67,7 +67,9 @@ class RestLayoutRepository
       body: jsonEncode(document),
     );
     if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
-      throw LayoutRepositoryException('Failed to save layout "$id": HTTP ${response.statusCode}');
+      throw LayoutRepositoryException(
+        'Failed to save layout "$id": HTTP ${response.statusCode}',
+      );
     }
   }
 
