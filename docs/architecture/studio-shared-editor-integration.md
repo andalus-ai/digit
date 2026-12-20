@@ -160,3 +160,14 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - No second selection, gesture, snapping or undo engine.
 - No deletion of `LayoutSchema`, `LayoutElement` or legacy JSON support before consumers migrate.
 - No implicit conversion of Studio metres to another physical unit.
+
+
+### D2d.4h — Paired domain generator integration
+
+- The paired screen resolves one generator from `GeneratorRegistry.forDomain(activeDomain)`. Generator definitions, parameter bounds and generation algorithms remain in Studio/domain; Core and the shared editor remain domain-neutral.
+- `DigitStudioGeneratorDialog` builds its form from `GeneratorParam` metadata and previews generated count and canvas dimensions without mutating the active document.
+- `DigitStudioHostController.applyGeneratedSchema` validates document identity, domain and positive canvas/grid dimensions, then maps generated elements into Core nodes.
+- `DigitStudioEditorSession.commitGenerated` commits Core nodes, all generated parent relationships and canvas/grid sidecar metadata as one paired history snapshot. Undo/redo therefore restores the previous generated document and sidecar together.
+- Applying a generator replaces the element set according to the existing `LayoutGenerator.generate` contract. Previous runtime status and domain-entity bindings are intentionally not copied; generated element properties, labels, geometry, rotation and hierarchy are retained.
+- The paired route exposes generation only in Design mode. The production legacy route is not switched by this milestone.
+- Tests are authored for one-step warehouse hierarchy generation/undo/redo and the restaurant parameter-dialog workflow; CI evidence is required before declaring this slice validated.

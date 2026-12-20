@@ -1,6 +1,7 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
+import '../domain/geometry.dart';
 import 'digit_studio_document_adapter.dart';
 import 'digit_studio_editor_bridge.dart';
 
@@ -92,6 +93,30 @@ final class DigitStudioEditorSession {
     final paired = _snapshot.withDocument(next).withParents(parentIds);
     return _commitSnapshot(paired);
   }
+  /// Commits a generated Core document, hierarchy and canvas metadata as
+  /// one paired undo/redo entry.
+  DigitStudioDocument commitGenerated({
+    required LayoutDocument next,
+    required Map<String, String?> parentIds,
+    required Size2D canvasSize,
+    required double gridSize,
+    required int expectedRevision,
+  }) {
+    _checkExpectedRevision(expectedRevision);
+    if (next.id != document.id) {
+      throw ArgumentError('A Studio session cannot change document identity.');
+    }
+    if (next.revision <= document.revision) {
+      throw ArgumentError('A committed document revision must increase.');
+    }
+    final paired = _snapshot.withDocument(next).withGeneratedCanvas(
+          canvasSize: canvasSize,
+          gridSize: gridSize,
+          parentIds: parentIds,
+        );
+    return _commitSnapshot(paired);
+  }
+
   DigitStudioDocument _commitSnapshot(DigitStudioDocument next) {
     if (next.document.id != document.id) {
       throw ArgumentError('A Studio session cannot change document identity.');
