@@ -367,13 +367,16 @@ final class DigitStudioHostController extends ChangeNotifier {
   ///
   /// Hierarchy metadata remains outside Core geometry, but undo/redo restores
   /// it atomically with every other design-time document change.
-  void setNodeParent(String nodeId, String? parentId) {
+  void setNodeParent(String nodeId, String? parentId) =>
+      setNodeParents({nodeId: parentId});
+
+  /// Changes several parent links as one validated hierarchy transaction.
+  void setNodeParents(Map<String, String?> parentIds) {
     _requireDesignMode();
     final previous = _session.snapshot;
-    final expectedRevision = _session.document.revision;
     final changed = _session.setParents(
-      {nodeId: parentId},
-      expectedRevision: expectedRevision,
+      parentIds,
+      expectedRevision: _session.document.revision,
     );
     if (identical(changed, previous)) return;
     notifyListeners();
