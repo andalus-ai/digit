@@ -37,7 +37,6 @@ class DigitStudioSharedEditor extends StatelessWidget {
   final Map<String, Color> colorOverrides;
   final bool showLabels;
   final bool showGrid;
-  final bool snapToGrid;
   final double? gridSize;
   final String Function(String prefix)? createEditorId;
 
@@ -162,6 +161,7 @@ class _DigitStudioCanvas extends StatelessWidget {
   final Map<String, Color> colorOverrides;
   final bool showLabels;
   final bool showGrid;
+  final bool snapToGrid;
   final double? gridSize;
   final String Function(String prefix)? createEditorId;
 
