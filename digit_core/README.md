@@ -244,3 +244,26 @@ Both values are transient presentation contracts, not persisted document
 entities. Do not infer levels from parent/child containment or display order,
 and do not serialize camera, viewport or level-visibility state into the
 canonical document.
+
+
+## Spatial value primitives (MP3 foundation)
+
+The Core API now exposes renderer-neutral 3D value types:
+
+- `DigitVector3` validates finite X/Y/Z components in the Digit east/north/up
+  coordinate convention.
+- `DigitQuaternion` provides normalization and a deterministic sign
+  representation for equivalent rotations. Validated transform inputs must
+  already be normalized and canonical.
+- `DigitSpatialTransform` represents local translation, quaternion rotation
+  and positive non-uniform scale. Zero and negative scale are rejected in
+  this first contract.
+- `DigitSpatialGeometry` stores one plan footprint (width/depth), optional
+  authored height and one local transform. A missing height means unknown or
+  not authored; it does not mean zero physical clearance.
+
+These are value primitives only. They are not attached to `DigitNode`, are
+not encoded by canonical schema v1 and do not yet provide hierarchy, matrix
+composition, preserve-world reparenting or volumetric editing. Those operations
+must arrive with the versioned spatial document and migration contract. The
+existing planar document and `DigitTransform` remain unchanged.

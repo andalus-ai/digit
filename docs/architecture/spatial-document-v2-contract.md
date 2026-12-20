@@ -123,3 +123,17 @@ A 2D-only application must not resolve or import the optional 3D renderer.
 ## Implementation boundary
 
 Do not implement this by adding `parentId` to the current `DigitNode` and a second translation field beside `DigitRect`. First land the contract and fixtures, then implement the new spatial model, codec migration and paired editor commands as one cohesive MP3 implementation milestone.
+
+
+## Implementation status — MP3a spatial value primitives
+
+The first code slice adds platform-neutral `DigitVector3`, `DigitQuaternion`,
+`DigitSpatialTransform` and `DigitSpatialGeometry` values to Core. They
+validate finite vectors, normalized/canonical quaternion inputs, positive
+non-uniform scale, positive plan footprint dimensions and optional authored
+height. Placement has one TRS source; height remains unknown when absent.
+
+This slice deliberately does not attach these values to `DigitNode`, change
+canonical schema v1, migrate Studio `parentId`, or claim matrix composition,
+hierarchy, reparenting or volumetric editing. Those remain the next cohesive
+document/codec/history implementation. The planar Core API is unchanged.
