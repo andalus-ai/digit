@@ -160,13 +160,25 @@ abstract final class DigitStudioDocumentAdapter {
   DigitStudioDocument withGeneratedCanvas({
     required Size2D canvasSize,
     required double gridSize,
+    required Map<String, String?> parentIds,
   }) {
-    final payload = _copyMap(_studioPayload);
+    // Validate hierarchy against the generated document first, then create a
+    // clean sidecar. Deterministic generator IDs may overlap old IDs; retaining
+    // those old element maps would accidentally copy runtime status/bindings.
+    final validated = withParents(parentIds);
+    final payload = _copyMap(validated._studioPayload);
     payload['canvasSize'] = {
       'width': canvasSize.width,
       'depth': canvasSize.depth,
     };
     payload['gridSize'] = gridSize;
+    payload['elements'] = document.nodes.map((node) {
+      final parentId = parentIds[node.id];
+      return <String, Object?>{
+        'id': node.id,
+        if (parentId != null) 'parentId': parentId,
+      };
+    }).toList(growable: false);
     return DigitStudioDocument._(document, payload);
   }
 
