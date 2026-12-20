@@ -1,0 +1,19 @@
+name: alhambra_digit_visualization_3d
+description: Optional 3D scene visualization adapter for Digit spatial documents.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.47.6"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_scene: ^0.25.1
+  vector_math: ^2.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
