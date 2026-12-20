@@ -27,8 +27,10 @@ final class DigitSceneBox {
   final double depth;
   final double height;
   final int color;
+
   /// Rotation about Digit's world +Z axis, in degrees.
   final double rotationDeg;
+
   /// Optional stable level ID; null means the object is not level-scoped.
   final String? levelId;
 
