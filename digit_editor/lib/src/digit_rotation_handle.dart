@@ -15,7 +15,7 @@ class DigitRotationSnapSettings {
   final double incrementDegrees;
   final double thresholdDegrees;
 
-  LayoutRotationSnapSettings validated() {
+  DigitRotationSnapSettings validated() {
     if (!incrementDegrees.isFinite ||
         incrementDegrees <= 0 ||
         incrementDegrees > 360) {
@@ -64,8 +64,8 @@ double layoutRotationFromPointer({
   required Offset startPointer,
   required Offset currentPointer,
   required double startDegrees,
-  LayoutRotationSnapSettings snapSettings =
-      const LayoutRotationSnapSettings(),
+  DigitRotationSnapSettings snapSettings =
+      const DigitRotationSnapSettings(),
 }) {
   if (!startDegrees.isFinite) {
     throw ArgumentError.value(startDegrees, 'startDegrees');
@@ -94,7 +94,7 @@ class DigitRotationHandle extends StatefulWidget {
     required this.valueDegrees,
     required this.onPreviewChanged,
     required this.onCommitted,
-    this.snapSettings = const LayoutRotationSnapSettings(),
+    this.snapSettings = const DigitRotationSnapSettings(),
     this.enabled = true,
     this.handleSize = 28,
     this.keyboardStepDegrees = 1,
@@ -105,7 +105,7 @@ class DigitRotationHandle extends StatefulWidget {
   final double valueDegrees;
   final ValueChanged<double> onPreviewChanged;
   final ValueChanged<double> onCommitted;
-  final LayoutRotationSnapSettings snapSettings;
+  final DigitRotationSnapSettings snapSettings;
   final bool enabled;
   final double handleSize;
   final double keyboardStepDegrees;

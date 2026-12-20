@@ -40,21 +40,19 @@ void main() {
           width: 400,
           height: 300,
           child: StatefulBuilder(
-            builder: (context, setState) {
-              hostSetState = setState;
-              return DigitStudioSharedEditor(
-                session: session,
-                preset: DomainPresets.restaurant,
-                selectedNodeIds: selectedNodeIds,
-                onSelectionChanged: (ids) {
-                  hostSetState(() => selectedNodeIds = ids);
-                },
-                onSessionChanged: (_) {
-                  sessionChangeCount++;
-                  hostSetState(() {});
-                },
-              );
-            },
+            builder: (context, setState) => DigitStudioSharedEditor(
+              session: session,
+              preset: DomainPresets.restaurant,
+              selectedNodeIds: selectedNodeIds,
+              onSelectionChanged: (ids) {
+                setState(() => selectedNodeIds = ids);
+              },
+              onSessionChanged: (_) {
+                sessionChangeCount++;
+                setState(() {});
+              },
+              createEditorId: (prefix) => '${prefix}_test_${sessionChangeCount}',
+            ),
           ),
         ),
       ),

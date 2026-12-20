@@ -10,14 +10,11 @@ import 'layout_resolved_image_snapshot.dart';
 import 'layout_rotation_change.dart';
 import 'layout_rotation_handle.dart';
 
-/// Controls who owns undo/redo history for a shared editor canvas.
-enum LayoutEditorHistoryMode {
-  /// The canvas owns history and renders its own undo/redo controls.
-  selfManaged,
+/// Selects who owns document undo/redo for a shared editor canvas.
+enum DigitEditorHistoryMode { selfManaged, hostControlled }
 
-  /// The host owns history; the canvas only emits completed document changes.
-  hostManaged,
-}
+/// Backward-compatible name for the editor history policy.
+typedef LayoutEditorHistoryMode = DigitEditorHistoryMode;
 
 /// A domain-neutral, touch-friendly 2D layout canvas.
 class LayoutEditorCanvas extends StatefulWidget {
@@ -26,6 +23,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     required this.onDocumentChanged,
     this.selectedNodeIds = const [],
     this.onSelectionChanged,
+    this.historyMode = DigitEditorHistoryMode.selfManaged,
     this.gridSize,
     this.showGrid = true,
     this.backgroundColor = const Color(0xFFF7F8FA),
@@ -60,6 +58,9 @@ class LayoutEditorCanvas extends StatefulWidget {
   final ValueChanged<LayoutDocument> onDocumentChanged;
   final List<String> selectedNodeIds;
   final ValueChanged<List<String>>? onSelectionChanged;
+  /// Self-managed keeps the legacy local undo stack; host-controlled emits
+  /// completed document operations without creating a competing history.
+  final DigitEditorHistoryMode historyMode;
   final double? gridSize;
   final bool showGrid;
   final Color backgroundColor;
@@ -108,13 +109,6 @@ class LayoutEditorCanvas extends StatefulWidget {
 class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   late LayoutDocument _document;
   LayoutDocumentHistory? _history;
-
-  bool get _canUndo => widget.historyMode == LayoutEditorHistoryMode.hostManaged
-      ? widget.canUndo
-      : _history?.canUndo ?? false;
-  bool get _canRedo => widget.historyMode == LayoutEditorHistoryMode.hostManaged
-      ? widget.canRedo
-      : _history?.canRedo ?? false;
   late EditorSelection _selection;
   late LayoutViewport _viewport;
   LayoutGesture? _gesture;
@@ -151,7 +145,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         oldWidget.document != widget.document ||
         oldWidget.document.revision != widget.document.revision ||
         oldWidget.document.id != widget.document.id;
-    if (oldWidget.historyMode != widget.historyMode ||
+    final historyModeChanged = oldWidget.historyMode != widget.historyMode;
+    if (historyModeChanged ||
         (documentChanged && !identical(widget.document, _document))) {
       _resetFromWidget();
     } else if (oldWidget.initialScale != widget.initialScale ||
@@ -173,7 +168,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   void _resetFromWidget() {
     _document = widget.document;
-    _history = widget.historyMode == LayoutEditorHistoryMode.selfManaged
+    _history = widget.historyMode == DigitEditorHistoryMode.selfManaged
         ? LayoutDocumentHistory(_document)
         : null;
     _selection = EditorSelection(widget.selectedNodeIds);
@@ -538,16 +533,19 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     if (gesture != null && !gesture.isFinished) {
       final gestureResult = gesture.finish();
       final committed = _groupResizeInProgress ? _document : gestureResult;
-      final historyRevision = widget.historyMode == LayoutEditorHistoryMode.selfManaged
-          ? _history!.current.revision
-          : gesture.base.revision;
-      if (committed.revision > historyRevision) {
-        if (widget.historyMode == LayoutEditorHistoryMode.selfManaged) {
-          _history!.commit(committed);
-          _document = _history!.current;
+      final baseRevision = gesture.base.revision;
+      if (committed.revision > baseRevision) {
+        final history = _history;
+        if (history != null) {
+          if (committed.revision > history.current.revision) {
+            history.commit(committed);
+            _document = history.current;
+          }
         } else {
           _document = committed;
         }
+        // A gesture preview is never emitted. The host receives one completed
+        // immutable document update when the pointer transaction ends.
         widget.onDocumentChanged(_document);
       }
     }
@@ -567,10 +565,11 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   void _commitDocumentOperation(LayoutDocument next) {
     if (next.revision <= _document.revision) return;
+    final history = _history;
     setState(() {
-      if (widget.historyMode == LayoutEditorHistoryMode.selfManaged) {
-        _history!.commit(next);
-        _document = _history!.current;
+      if (history != null) {
+        history.commit(next);
+        _document = history.current;
       } else {
         _document = next;
       }
@@ -591,12 +590,14 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     final command = HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;
     if (command) {
-      if (event.logicalKey == LogicalKeyboardKey.keyZ) {
-        _undo();
-        return KeyEventResult.handled;
-      }
-      if (event.logicalKey == LogicalKeyboardKey.keyY) {
-        _redo();
+      if (event.logicalKey == LogicalKeyboardKey.keyZ ||
+          event.logicalKey == LogicalKeyboardKey.keyY) {
+        if (_history == null) return KeyEventResult.ignored;
+        if (event.logicalKey == LogicalKeyboardKey.keyZ) {
+          _undo();
+        } else {
+          _redo();
+        }
         return KeyEventResult.handled;
       }
       if (event.logicalKey == LogicalKeyboardKey.keyD) {
@@ -653,13 +654,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _undo() {
-    if (!_canUndo) return;
-    if (widget.historyMode == LayoutEditorHistoryMode.hostManaged) {
-      widget.onUndoRequested?.call();
-      return;
-    }
+    final history = _history;
+    if (history == null || !history.canUndo) return;
     setState(() {
-      _document = _history!.undo();
+      _document = history.undo();
       _selection = EditorSelection(_selection.nodeIds.where(
         (id) => _document.nodeById(id) != null,
       ));
@@ -669,13 +667,10 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   void _redo() {
-    if (!_canRedo) return;
-    if (widget.historyMode == LayoutEditorHistoryMode.hostManaged) {
-      widget.onRedoRequested?.call();
-      return;
-    }
+    final history = _history;
+    if (history == null || !history.canRedo) return;
     setState(() {
-      _document = _history!.redo();
+      _document = history.redo();
       _selection = EditorSelection(_selection.nodeIds.where(
         (id) => _document.nodeById(id) != null,
       ));
@@ -759,21 +754,24 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
         .where((node) => _selection.contains(node.id) && node.groupId != null)
         .map((node) => node.groupId!)
         .toSet();
+    final history = _history;
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          IconButton(
-            tooltip: 'Undo',
-            onPressed: _canUndo ? _undo : null,
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            tooltip: 'Redo',
-            onPressed: _canRedo ? _redo : null,
-            icon: const Icon(Icons.redo),
-          ),
-          const VerticalDivider(width: 1),
+          if (history != null) ...[
+            IconButton(
+              tooltip: 'Undo',
+              onPressed: history.canUndo ? _undo : null,
+              icon: const Icon(Icons.undo),
+            ),
+            IconButton(
+              tooltip: 'Redo',
+              onPressed: history.canRedo ? _redo : null,
+              icon: const Icon(Icons.redo),
+            ),
+            const VerticalDivider(width: 1),
+          ],
           IconButton(
             tooltip: 'Rename object',
             onPressed: _selection.nodeIds.length == 1 ? _renameSelected : null,

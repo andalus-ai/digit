@@ -24,6 +24,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
     this.showLabels = true,
     this.showGrid = true,
     this.gridSize,
+    this.createEditorId,
     super.key,
   });
 
@@ -36,6 +37,9 @@ class DigitStudioSharedEditor extends StatelessWidget {
   final bool showLabels;
   final bool showGrid;
   final double? gridSize;
+
+  /// Optional host ID factory for deterministic, collision-safe editor IDs.
+  final String Function(String prefix)? createEditorId;
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +58,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       onSelectionChanged: onSelectionChanged,
       gridSize: gridSize ?? preset.defaultGridSize,
       showGrid: showGrid,
+      createEditorId: createEditorId,
       historyMode: LayoutEditorHistoryMode.hostManaged,
       canUndo: session.canUndo,
       canRedo: session.canRedo,
