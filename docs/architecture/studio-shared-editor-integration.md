@@ -79,7 +79,17 @@ Required invariants:
 - Keep selection, viewport, gesture routing and renderer registry inside the shared editor; keep persistence, sidecar metadata and runtime state in the host.
 - Verify self-managed behavior remains unchanged and host-controlled operations produce exactly one callback per completed edit.
 
-### D2d.4 — Map existing Studio commands
+### D2d.4 — Map existing Studio commands (next implementation milestone)
+
+The current production path is still `StudioController` + `LayoutCanvas`: the controller mutates `LayoutSchema` and owns a separate legacy undo/redo stack. The paired session and host-controlled canvas are implemented, but they are not yet composed. Do not simply replace the canvas widget: doing so would leave palette, inspector, generators, save/load and toolbar undo/redo mutating the legacy controller while the shared canvas mutates Core.
+
+Deliver D2d.4 as small, testable slices. Each slice must keep the session snapshot and Studio sidecar atomic and must not permit both history stacks to record the same edit:
+
+1. **D2d.4a — session-backed Studio document state:** make one host controller expose the paired session as the source of truth; define explicit schema/sidecar projection and a controlled replacement path. Preserve raw unknown JSON fields.
+2. **D2d.4b — geometry and selection:** mount the shared canvas in an opt-in Studio route; connect selection and completed move/resize/rotate callbacks to the session; verify exactly one history entry per gesture.
+3. **D2d.4c — palette and inspector:** route insertion and geometry edits through Core document operations; route domain-only fields/status through Studio sidecar/runtime state.
+4. **D2d.4d — arrange, layers and generators:** route generic ordering/arrange operations and domain generator output through the same command boundary with host-generated stable IDs.
+5. **D2d.4e — save/load and toolbar:** persist the complete paired Studio JSON snapshot, restore it losslessly, and route undo/redo to the session. Retain a compatibility path for schema-only repositories until migration is proven.
 
 #### D2d.4a — Session-backed host state (implemented in PR #35; validation pending)
 
