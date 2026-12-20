@@ -34,20 +34,30 @@ final class DigitSceneBox {
       throw ArgumentError.value(id, 'id', 'Scene node ID cannot be blank.');
     }
     if (label.trim().isEmpty) {
-      throw ArgumentError.value(label, 'label', 'Scene node label cannot be blank.');
+      throw ArgumentError.value(
+        label,
+        'label',
+        'Scene node label cannot be blank.',
+      );
     }
     if (levelId != null && levelId!.trim().isEmpty) {
       throw ArgumentError.value(levelId, 'levelId', 'Level ID cannot be blank.');
     }
     final values = [centerX, centerY, elevation, width, depth, height];
     if (values.any((value) => !value.isFinite)) {
-      throw ArgumentError('Scene box coordinates and dimensions must be finite.');
+      throw ArgumentError(
+        'Scene box coordinates and dimensions must be finite.',
+      );
     }
     if (width <= 0 || depth <= 0 || height <= 0) {
       throw ArgumentError('Scene box dimensions must be greater than zero.');
     }
     if (color < 0 || color > 0xffffffff) {
-      throw ArgumentError.value(color, 'color', 'Color must be an unsigned 32-bit ARGB value.');
+      throw ArgumentError.value(
+        color,
+        'color',
+        'Color must be an unsigned 32-bit ARGB value.',
+      );
     }
     return this;
   }

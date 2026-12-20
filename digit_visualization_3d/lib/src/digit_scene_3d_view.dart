@@ -167,27 +167,57 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
 
   vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return vm.Vector3.zero();
-    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce((a, b) => a < b ? a : b);
-    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce((a, b) => a > b ? a : b);
-    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce((a, b) => a < b ? a : b);
-    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce((a, b) => a > b ? a : b);
-    final minZ = boxes.map((box) => box.elevation).reduce((a, b) => a < b ? a : b);
-    final maxZ = boxes.map((box) => box.elevation + box.height).reduce((a, b) => a > b ? a : b);
-    return vm.Vector3((minX + maxX) / 2, (minZ + maxZ) / 2, -(minY + maxY) / 2);
+    final minX = boxes
+        .map((box) => box.centerX - box.width / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxX = boxes
+        .map((box) => box.centerX + box.width / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minY = boxes
+        .map((box) => box.centerY - box.depth / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxY = boxes
+        .map((box) => box.centerY + box.depth / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minZ = boxes
+        .map((box) => box.elevation)
+        .reduce((a, b) => a < b ? a : b);
+    final maxZ = boxes
+        .map((box) => box.elevation + box.height)
+        .reduce((a, b) => a > b ? a : b);
+    return vm.Vector3(
+      (minX + maxX) / 2,
+      (minZ + maxZ) / 2,
+      -(minY + maxY) / 2,
+    );
   }
 
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
-    final minX = boxes.map((box) => box.centerX - box.width / 2).reduce((a, b) => a < b ? a : b);
-    final maxX = boxes.map((box) => box.centerX + box.width / 2).reduce((a, b) => a > b ? a : b);
-    final minY = boxes.map((box) => box.centerY - box.depth / 2).reduce((a, b) => a < b ? a : b);
-    final maxY = boxes.map((box) => box.centerY + box.depth / 2).reduce((a, b) => a > b ? a : b);
-    final minZ = boxes.map((box) => box.elevation).reduce((a, b) => a < b ? a : b);
-    final maxZ = boxes.map((box) => box.elevation + box.height).reduce((a, b) => a > b ? a : b);
+    final minX = boxes
+        .map((box) => box.centerX - box.width / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxX = boxes
+        .map((box) => box.centerX + box.width / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minY = boxes
+        .map((box) => box.centerY - box.depth / 2)
+        .reduce((a, b) => a < b ? a : b);
+    final maxY = boxes
+        .map((box) => box.centerY + box.depth / 2)
+        .reduce((a, b) => a > b ? a : b);
+    final minZ = boxes
+        .map((box) => box.elevation)
+        .reduce((a, b) => a < b ? a : b);
+    final maxZ = boxes
+        .map((box) => box.elevation + box.height)
+        .reduce((a, b) => a > b ? a : b);
     final spanX = maxX - minX;
     final spanY = maxY - minY;
     final spanZ = maxZ - minZ;
-    final diagonal = math.sqrt(spanX * spanX + spanY * spanY + spanZ * spanZ);
+    final diagonal = math.sqrt(
+      spanX * spanX + spanY * spanY + spanZ * spanZ,
+    );
     return (diagonal * 1.8).clamp(4.0, 100000.0).toDouble();
   }
 
@@ -208,7 +238,9 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       depth: box.depth,
       height: box.height,
       color: box.color,
-      geometry: CuboidGeometry(vm.Vector3(box.width, box.height, box.depth)),
+      geometry: CuboidGeometry(
+        vm.Vector3(box.width, box.height, box.depth),
+      ),
       material: material,
     );
     _meshCache[box.id] = next;
@@ -360,10 +392,14 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     _lastScale = details.scale;
     setState(() {
       if (details.pointerCount > 1) {
-        _distance = (_distance / scaleDelta.clamp(0.5, 2.0)).clamp(1.0, 100000.0).toDouble();
+        _distance = (_distance / scaleDelta.clamp(0.5, 2.0))
+            .clamp(1.0, 100000.0)
+            .toDouble();
       } else {
         _azimuth -= delta.dx * 0.008;
-        _elevation = (_elevation + delta.dy * 0.008).clamp(0.08, math.pi / 2 - 0.08).toDouble();
+        _elevation = (_elevation + delta.dy * 0.008)
+            .clamp(0.08, math.pi / 2 - 0.08)
+            .toDouble();
       }
     });
   }
