@@ -43,7 +43,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
             label: const Text('Duplicate selection'),
           ),
           OutlinedButton.icon(
-            onPressed: () => host.removeNodesCascade(state.selectedNodeIds),
+            onPressed: state.mode == StudioMode.design
+                ? () => host.removeNodesCascade(state.selectedNodeIds)
+                : null,
             icon: const Icon(Icons.delete_outline),
             label: const Text('Delete selection'),
           ),
@@ -75,7 +77,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
             isDense: true,
             border: OutlineInputBorder(),
           ),
-          onFieldSubmitted: (value) => host.renameNode(node.id, value),
+          onFieldSubmitted: (value) {
+            if (value.trim().isNotEmpty) host.renameNode(node.id, value);
+          },
         ),
         const SizedBox(height: 12),
         Row(
@@ -188,7 +192,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
               label: const Text('Duplicate'),
             ),
             OutlinedButton.icon(
-              onPressed: () => host.removeNodesCascade([node.id]),
+              onPressed: state.mode == StudioMode.design
+                  ? () => host.removeNodesCascade([node.id])
+                  : null,
               icon: const Icon(Icons.delete_outline, size: 16),
               label: const Text('Delete'),
             ),
