@@ -106,7 +106,14 @@ final class DigitStudioDocument {
         if (element['id'] is String) element['id'] as String: element,
     };
     for (final nodeId in parentIds.keys) {
-      if (!byId.containsKey(nodeId)) throw StateError('Studio sidecar is missing node: $nodeId');
+      if (byId.containsKey(nodeId)) continue;
+      final node = document.nodeById(nodeId);
+      if (node == null) {
+        throw StateError('Studio sidecar is missing node: $nodeId');
+      }
+      final created = <String, Object?>{'id': nodeId};
+      byId[nodeId] = created;
+      elements.add(created);
     }
     String? parentOf(String id) => parentIds.containsKey(id)
         ? parentIds[id]
