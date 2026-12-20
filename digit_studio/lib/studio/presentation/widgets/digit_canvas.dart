@@ -8,6 +8,7 @@ import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../../application/studio_controller.dart';
 import '../../application/studio_state.dart';
+import '../../application/studio_view_builders.dart';
 import '../../domain/domain_preset.dart';
 import '../../domain/geometry.dart';
 import '../../domain/layout_element.dart';
@@ -32,7 +33,11 @@ const double kPixelsPerMeter = 20;
 /// without pan/zoom becoming part of `StudioState` — they're ephemeral
 /// view concerns, not digital-twin data.
 class LayoutCanvas extends ConsumerStatefulWidget {
-  const LayoutCanvas({super.key});
+  const LayoutCanvas({super.key, this.scene3DBuilder});
+
+  /// Optional host-supplied 3D view. Kept as an injected builder so the
+  /// lightweight Studio package never depends on a 3D renderer.
+  final Studio3DViewBuilder? scene3DBuilder;
 
   @override
   ConsumerState<LayoutCanvas> createState() => LayoutCanvasState();
@@ -45,7 +50,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
 
   /// Changes only the presentation projection; it never mutates the layout.
   void setViewMode(DigitViewMode mode) {
-    if (mode == DigitViewMode.scene3D) return;
+    if (mode == DigitViewMode.scene3D && widget.scene3DBuilder == null) return;
     if (_viewMode == mode) return;
     setState(() => _viewMode = mode);
   }
@@ -191,7 +196,14 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     final controller = ref.read(studioControllerProvider.notifier);
     final guideColor = Theme.of(context).colorScheme.error;
 
-    final content = Transform(
+    final content = _viewMode == DigitViewMode.scene3D && widget.scene3DBuilder != null
+        ? widget.scene3DBuilder!(
+            context,
+            schema,
+            state.selectedIds,
+            (id) => controller.selectOnly(id),
+          )
+        : Transform(
       transform: Matrix4.identity()
         ..translate(_panOffset.dx, _panOffset.dy)
         ..scale(_zoom),
