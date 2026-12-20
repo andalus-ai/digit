@@ -417,15 +417,15 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   void _pickNode(Offset position) {
-    final scene = _scene;
+    final activeScene = _scene;
     final size = _viewportSize;
-    if (scene == null || size.isEmpty) return;
+    if (activeScene == null || size.isEmpty) return;
 
     final ray = _camera().screenPointToRay(
-      position.toVector2(),
+      vm.Vector2(position.dx, position.dy),
       scene.Size2D(size.width, size.height),
     );
-    final hit = scene.raycast(ray);
+    final hit = activeScene.raycast(ray);
     if (hit == null) return;
 
     final id = DigitSceneNodeIdResolver.resolve(hit.node, _liveNodeIds);
