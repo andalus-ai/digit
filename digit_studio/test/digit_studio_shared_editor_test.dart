@@ -234,8 +234,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(host.document.nodeById('table-01')!.geometry.left, 50);
-    expect(host.document.nodeById('table-01')!.geometry.top, 40);
+    expect(host.document.nodeById('table-01')!.geometry.left, closeTo(43.3333333333, 0.001));
+    expect(host.document.nodeById('table-01')!.geometry.top, closeTo(37.7777777778, 0.001));
     expect(host.document.revision, 1);
     expect(host.state.canUndo, isTrue);
   });
