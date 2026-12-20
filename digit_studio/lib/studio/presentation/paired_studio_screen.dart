@@ -6,7 +6,9 @@ import '../../application/digit_studio_host_controller.dart';
 import '../../application/digit_studio_persistence_coordinator.dart';
 import '../../application/repository_providers.dart';
 import '../../domain/domain_preset.dart';
+import '../../domain/digit_schema.dart';
 import '../../domain/generators/generator_registry.dart';
+import '../../application/studio_state.dart';
 import 'widgets/digit_studio_generator_dialog.dart';
 import '../editor/digit_studio_shared_editor.dart';
 import 'widgets/paired_inspector_panel.dart';
@@ -126,6 +128,7 @@ class _DigitStudioPairedScreenState
       builder: (context, _) {
         final state = _host.state;
         final preset = DomainPresets.byId(state.schema.domainType);
+        final generator = GeneratorRegistry.forDomain(state.schema.domainType);
         return Scaffold(
           appBar: AppBar(
             title: Row(
@@ -156,7 +159,7 @@ class _DigitStudioPairedScreenState
                 onPressed: state.canRedo ? _host.redo : null,
                 icon: const Icon(Icons.redo),
               ),
-              if (GeneratorRegistry.forDomain(state.schema.domainType) case final generator?)
+              if (generator != null)
                 IconButton(
                   tooltip: 'Generate layout',
                   onPressed: state.mode == StudioMode.design
