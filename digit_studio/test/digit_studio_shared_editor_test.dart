@@ -22,7 +22,10 @@ Map<String, Object?> _fixture() => {
 };
 
 Future<void> _tapCanvasAt(WidgetTester tester, Offset position) =>
-    tester.tapAt(tester.getTopLeft(find.byType(CustomPaint)) + position);
+    tester.tapAt(
+      tester.getTopLeft(find.byKey(const ValueKey('shared-editor-host'))) +
+          position,
+    );
 
 void main() {
   testWidgets('commits one shared-editor operation to the paired Studio session', (
