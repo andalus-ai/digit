@@ -87,13 +87,13 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
               value: DigitViewMode.scene3D,
               label: Text('3D'),
               icon: Icon(Icons.view_in_ar),
-              enabled: supports3D,
+              enabled: widget.supports3D,
             ),
           ],
           selected: {_viewMode},
           onSelectionChanged: (selection) {
             if (selection.isEmpty ||
-                (selection.first == DigitViewMode.scene3D && !supports3D)) {
+                (selection.first == DigitViewMode.scene3D && !widget.supports3D)) {
               return;
             }
             setState(() => _viewMode = selection.first);
