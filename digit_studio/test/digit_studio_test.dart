@@ -457,6 +457,83 @@ void main() {
     );
   });
 
+
+  testWidgets('cancelling an isometric marquee discards the preview', (
+    tester,
+  ) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final controller = container.read(studioControllerProvider.notifier);
+    final schema = LayoutSchema(
+      id: 'isometric-marquee-cancel',
+      name: 'Isometric marquee cancellation',
+      domainType: 'warehouse',
+      canvasSize: const Size2D(12, 8),
+      gridSize: 1,
+      updatedAt: DateTime.utc(2026, 12, 21),
+      elements: const [
+        LayoutElement(
+          id: 'selected-rack',
+          typeId: 'rack',
+          label: 'Selected rack',
+          position: Point2D(4, 3),
+          size: Size2D(2, 1.5),
+        ),
+      ],
+    );
+    controller.importJson(jsonEncode(schema.toJson()));
+    controller.selectOnly('selected-rack');
+
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const MaterialApp(home: StudioScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Isometric'));
+    await tester.pumpAndSettle();
+
+    final painterFinder = find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.toString().contains('_IsometricLayoutPainter'),
+    );
+    expect(painterFinder, findsOneWidget);
+    final canvasRect = tester.getRect(painterFinder);
+    final start = canvasRect.topLeft + const Offset(16, 16);
+    final end = canvasRect.topLeft + const Offset(96, 88);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    final gesture = await tester.startGesture(start);
+    await gesture.moveTo(end, timeStamp: const Duration(milliseconds: 250));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey('digit-canvas-marquee-overlay')), findsOneWidget);
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'selected-rack'},
+    );
+
+    // Pointer cancellation must discard the transient rectangle rather than
+    // committing a partial selection as if the gesture ended normally.
+    await gesture.cancel();
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('digit-canvas-marquee-overlay')), findsNothing);
+    expect(
+      container.read(studioControllerProvider).selectedIds,
+      {'selected-rack'},
+    );
+    expect(
+      container.read(studioControllerProvider).schema.elements.single.position,
+      schema.elements.single.position,
+    );
+    expect(container.read(studioControllerProvider).canUndo, isFalse);
+  });
+
+
   group('LayoutBackendConfig', () {
     test('normalizes the base URL path for relative resource resolution', () {
       final config = LayoutBackendConfig(
