@@ -5,7 +5,7 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
 
 ## Current capability
 
-- Renders stable-ID scene boxes as retained 3D cuboid nodes.
+- Renders stable-ID scene boxes as retained 3D cuboid nodes, including plan yaw about Digit world +Z.
 - Adapts Digit's right-handed X-east/Y-north/Z-up coordinates to the renderer's
   Y-up convention at this package boundary.
 - Provides orbit, pinch/dolly and mouse-wheel zoom camera interaction.
