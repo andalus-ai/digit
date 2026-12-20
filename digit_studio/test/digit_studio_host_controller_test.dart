@@ -92,9 +92,8 @@ void main() {
       addTearDown(host.dispose);
 
       expect(host.isDirty, isFalse);
-      final initialId = host.document.id;
-      final initialRevision = host.document.revision;
-      final initialPayload = host.exportJson();
+      final initialSave = host.captureSave();
+      final initialPayload = initialSave.toJson();
       expect(initialPayload['futureRootField'], {'vendor': 'extension-x'});
       final initialElement = (initialPayload['elements'] as List).single as Map;
       expect(initialElement['status'], 'available');
@@ -110,37 +109,43 @@ void main() {
 
       // A save that completes after a newer edit must not clear dirty state.
       expect(
-        host.markSaved(documentId: initialId, revision: initialRevision),
+        host.markSaved(initialSave),
         isFalse,
       );
       expect(host.isDirty, isTrue);
 
-      final savedRevision = host.document.revision;
-      final savedPayload = host.exportJson();
+      final savedSnapshot = host.captureSave();
+      final savedPayload = savedSnapshot.toJson();
       final savedElement = (savedPayload['elements'] as List).single as Map;
       expect(savedElement['label'], 'Machine 02');
       expect(savedElement['status'], 'available');
       expect(savedElement['parentId'], 'production-zone');
       expect(
-        host.markSaved(documentId: host.document.id, revision: savedRevision),
+        host.markSaved(savedSnapshot),
         isTrue,
       );
       expect(host.isDirty, isFalse);
 
       host.setNodeParent('machine-01', null);
       expect(host.isDirty, isTrue);
-      final hierarchyPayload = host.exportJson();
+      final hierarchySnapshot = host.captureSave();
+      final hierarchyPayload = hierarchySnapshot.toJson();
       final hierarchyElement = (hierarchyPayload['elements'] as List).single as Map;
       expect(hierarchyElement.containsKey('parentId'), isFalse);
       expect(
-        host.markSaved(
-          documentId: host.document.id,
-          revision: host.document.revision,
-        ),
+        host.markSaved(hierarchySnapshot),
         isTrue,
       );
       expect(host.isDirty, isFalse);
 
+      final staleBeforeSameIdentityReload = host.captureSave();
+      host.replaceJson(_fixture(id: 'factory-a', label: 'Reloaded machine'));
+      expect(host.isDirty, isFalse);
+      expect(host.document.id, 'factory-a');
+      expect(host.markSaved(staleBeforeSameIdentityReload), isFalse);
+
+      host.renameNode('machine-01', 'Factory B machine');
+      expect(host.isDirty, isTrue);
       host.replaceJson(_fixture(id: 'factory-b'));
       expect(host.isDirty, isFalse);
       expect(host.document.id, 'factory-b');
