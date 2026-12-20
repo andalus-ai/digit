@@ -54,6 +54,14 @@ final class DigitStudioEditorSession {
     return _commitSnapshot(_snapshot.withDocument(next));
   }
 
+  /// Changes one Studio-owned parent relationship in paired history.
+  DigitStudioDocument setParent(
+    String nodeId,
+    String? parentId, {
+    required int expectedRevision,
+  }) =>
+      setParents({nodeId: parentId}, expectedRevision: expectedRevision);
+
   /// Changes several Studio-owned parent relationships in one paired entry.
   DigitStudioDocument setParents(
     Map<String, String?> parentIds, {
