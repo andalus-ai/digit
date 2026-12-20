@@ -44,9 +44,7 @@ final class DigitSceneLevel {
     }
     final values = [centerX, centerY, width, depth, elevation, floorThickness];
     if (values.any((value) => !value.isFinite)) {
-      throw ArgumentError(
-        'Level coordinates and dimensions must be finite.',
-      );
+      throw ArgumentError('Level coordinates and dimensions must be finite.');
     }
     if (width <= 0 || depth <= 0 || floorThickness <= 0) {
       throw ArgumentError(
