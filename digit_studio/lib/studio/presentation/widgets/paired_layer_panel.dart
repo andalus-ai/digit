@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../application/digit_studio_host_controller.dart';
+import '../../application/studio_state.dart';
 
 /// Hierarchy-aware layer list backed by the paired host's canonical ordering.
 class DigitStudioPairedLayerPanel extends StatelessWidget {
@@ -22,13 +23,15 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
           key: const ValueKey('paired-layer-list'),
           padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: entries.length,
-          onReorder: (oldIndex, newIndex) {
+          onReorder: host.state.mode == StudioMode.design
+              ? (oldIndex, newIndex) {
             if (newIndex > oldIndex) newIndex--;
             final order = entries.map((entry) => entry.id).toList();
             final moved = order.removeAt(oldIndex);
             order.insert(newIndex, moved);
             host.reorderNodes(order);
-          },
+          }
+              : null,
           itemBuilder: (context, index) {
             final entry = entries[index];
             final node = host.document.nodeById(entry.id);
