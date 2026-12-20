@@ -32,14 +32,19 @@ class DigitScene3DView extends StatefulWidget {
 
   final List<DigitSceneBox> boxes;
   final List<DigitSceneAsset> assets;
+
   /// Explicit level descriptors with absolute world-space elevations.
   final List<DigitSceneLevel> levels;
+
   /// Null shows every level; an empty set hides every level-scoped object.
   final Set<String>? visibleLevelIds;
+
   /// Whether visible levels include their visualization-only floor slabs.
   final bool showLevelFloors;
+
   /// Stable IDs selected by the host editor session; selection is not owned here.
   final Set<String> selectedNodeIds;
+
   /// ARGB tint used to highlight selected primitive boxes.
   final int selectionColor;
   final Color backgroundColor;
@@ -298,12 +303,9 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     _meshCache.removeWhere((id, _) => !liveIds.contains(id));
     return [
       if (widget.showLevelFloors)
-        for (final level in _visibleLevels)
-          _levelFloorNode(level),
-      for (final box in _visibleBoxes)
-        _boxNode(box),
-      for (final asset in _visibleAssets)
-        _assetNode(asset),
+        for (final level in _visibleLevels) _levelFloorNode(level),
+      for (final box in _visibleBoxes) _boxNode(box),
+      for (final asset in _visibleAssets) _assetNode(asset),
       _SceneScopeCapture(onScene: (scene) => _scene = scene),
     ];
   }
