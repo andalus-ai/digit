@@ -32,6 +32,8 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Preview Dart formatting for multi-level adapter sources
+        run: dart format --output=show lib/src/digit_studio_3d_scene_mapper.dart test/digit_studio_3d_scene_mapper_test.dart
       - name: Format check
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
