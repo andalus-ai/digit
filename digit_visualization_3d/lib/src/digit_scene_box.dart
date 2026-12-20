@@ -27,8 +27,10 @@ final class DigitSceneBox {
   final double depth;
   final double height;
   final int color;
+
   /// Rotation about Digit's world +Z axis, in degrees.
   final double rotationDeg;
+
   /// Optional stable level ID; null means the object is not level-scoped.
   final String? levelId;
 
@@ -50,7 +52,15 @@ final class DigitSceneBox {
         'Level ID cannot be blank.',
       );
     }
-    final values = [centerX, centerY, elevation, width, depth, height, rotationDeg];
+    final values = [
+      centerX,
+      centerY,
+      elevation,
+      width,
+      depth,
+      height,
+      rotationDeg,
+    ];
     if (values.any((value) => !value.isFinite)) {
       throw ArgumentError(
         'Scene box coordinates and dimensions must be finite.',
