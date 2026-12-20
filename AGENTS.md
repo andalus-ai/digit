@@ -119,3 +119,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 52. **Paired domain generators replace through one paired transaction.** Resolve generators from the existing `GeneratorRegistry` and keep their algorithms in Studio/domain. Applying a generated schema must preserve the active document ID/domain, update generated Core nodes plus hierarchy and canvas/grid sidecar metadata in one undoable paired history entry, and must not copy prior business bindings or live operational status. Never mutate the read-only `LayoutSchema` projection or reset history to apply a generator. Generator actions are disabled outside Design mode.
+
+
+53. **Paired editor keyboard commands route through the host.** In host-controlled canvas mode, disable canvas-local document shortcuts and route commands through `DigitStudioHostController` so hierarchy sidecars, selection and paired history remain coherent. Support platform command modifier (Control or Meta): Save, Open, Undo, Redo, Duplicate, Group/Ungroup; support Delete/Backspace for cascade deletion. Do not intercept native text-editing shortcuts while an `EditableText` owns focus. Keep keyboard routing out of Core and generic editor packages; preserve standalone canvas shortcuts for self-managed consumers.
