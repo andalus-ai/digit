@@ -107,3 +107,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 ## Gesture and renderer integration validation
 - Widget drag tests must move far enough beyond Flutter's touch slop to reliably exercise scale/drag recognizers; assert the resulting geometry and exactly one host revision.
 - Keep Flutter Material and `flutter_scene` material namespaces unambiguous in the optional 3D renderer. Convert Flutter pointer coordinates to the scene API's `Vector2` and `Size2D` types at the renderer boundary.
+
+
+49. **3D value primitives do not imply a volumetric document.** Keep `DigitVector3`, `DigitQuaternion`, `DigitSpatialTransform` and `DigitSpatialGeometry` as renderer-neutral values until the versioned spatial document, codec migration and paired Studio history are implemented. Never attach them beside planar `DigitRect` as competing placement sources. Missing height means unknown/not authored; it is not zero clearance. Reject non-finite values, non-unit/non-canonical quaternions and non-positive scale. Do not claim hierarchy, world-transform composition or volumetric editing from these primitives alone.
