@@ -109,7 +109,10 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - markSaved(capture) acknowledges only that exact captured host generation, document ID and revision. It rejects both edits during an in-flight save and same-ID/same-revision document replacement races.
 - replaceJson loads a complete paired payload atomically and establishes a clean baseline only after decoding succeeds.
 - Persistence adapters remain host-owned: this API does not select a database, storage provider, tenant scope, authorization policy or trusted timestamp.
-- Next: connect the existing Studio repository/save/load route and toolbar/keyboard commands to this boundary, with integration tests for asynchronous save races and legacy payload compatibility.
+- The repository contract now has an optional PairedLayoutRepository capability. Built-in in-memory and REST implementations read/write complete JSON without routing through LayoutSchema; the existing typed LayoutRepository API remains compatible for the legacy route.
+- DigitStudioPersistenceCoordinator serializes save/load operations, captures the host snapshot when each queued save starts, and acknowledges only the exact saved generation/revision. This prevents overlapping saves from completing out of order and overwriting newer data.
+- Coordinator and REST repository tests cover sidecar/unknown-field round trips and operation ordering.
+- Remaining: bind the opt-in shared-editor host to the screen's Save/Open dialogs and keyboard/toolbar actions. The production screen still uses StudioController and the legacy typed repository path.
 
 ### D2d.5 — Responsive composition
 
