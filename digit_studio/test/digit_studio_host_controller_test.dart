@@ -1,5 +1,6 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:digit_studio/digit_studio.dart';
+import 'package:digit_studio/studio/domain/generators/warehouse_rack_generator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, Object?> _fixture({
@@ -499,6 +500,46 @@ void main() {
         ids[0],
         ids[1],
       ]);
+    });
+
+    test('generated domain layout replaces nodes and sidecar in one undo step', () {
+      final source = _fixture();
+      source['domainType'] = 'warehouse';
+      source['canvasSize'] = {'width': 100, 'depth': 60};
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      final generated = const WarehouseRackGenerator().generate(
+        host.state.schema,
+        {
+          'rows': 1,
+          'racksPerRow': 2,
+          'baysPerRack': 3,
+          'aisleWidth': 2,
+          'rackDepth': 1,
+        },
+      );
+      host.applyGeneratedSchema(generated);
+
+      expect(host.document.revision, 1);
+      expect(host.document.nodes, hasLength(8));
+      expect(host.state.canUndo, isTrue);
+      final json = host.snapshot.toStudioJson();
+      expect(json['canvasSize'], {'width': generated.canvasSize.width, 'depth': generated.canvasSize.depth});
+      expect(json['futureRootField'], {'vendor': 'extension-x'});
+      final elements = json['elements'] as List;
+      final rack = elements.firstWhere((item) => item['typeId'] == 'rack') as Map;
+      final bay = elements.firstWhere((item) => item['typeId'] == 'bay') as Map;
+      expect(bay['parentId'], rack['id']);
+      expect(elements.any((item) => item['id'] == 'machine-01'), isFalse);
+
+      host.undo();
+      expect(host.document.revision, 2);
+      expect(host.document.nodes.map((node) => node.id), ['machine-01']);
+      expect(host.snapshot.toStudioJson()['canvasSize'], {'width': 100, 'depth': 60});
+      host.redo();
+      expect(host.document.nodes, hasLength(8));
+      expect(host.document.revision, 3);
     });
 
     test('prunes selection when a committed document removes a node', () {
