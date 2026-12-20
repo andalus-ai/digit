@@ -228,9 +228,9 @@ void main() {
     expect(canvas.showGrid, isTrue);
     expect(canvas.gridSize, 10);
 
-    final gesture = await tester.startGesture(
+    await tester.dragFrom(
       tester.getTopLeft(_canvasSurface()) + const Offset(50, 40),
-      const Offset(60, 50),
+      const Offset(17, 7),
     );
     // The first movement crosses touch slop and establishes the scale gesture.
     await gesture.moveBy(const Offset(20, 10));

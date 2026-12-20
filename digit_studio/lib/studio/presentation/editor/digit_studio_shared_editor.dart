@@ -48,6 +48,9 @@ class DigitStudioSharedEditor extends StatelessWidget {
       preset: preset,
       selectedNodeIds: selectedNodeIds,
       onSelectionChanged: onSelectionChanged,
+      gridSize: gridSize ?? preset.defaultGridSize,
+      showGrid: showGrid,
+      createEditorId: createEditorId,
       canUndo: session.canUndo,
       canRedo: session.canRedo,
       onDocumentChanged: (next) {
@@ -63,10 +66,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       },
       colorOverrides: colorOverrides,
       showLabels: showLabels,
-      showGrid: showGrid,
       snapToGrid: true,
-      gridSize: gridSize ?? preset.defaultGridSize,
-      createEditorId: createEditorId,
     );
   }
 }
