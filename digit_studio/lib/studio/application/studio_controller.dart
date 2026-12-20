@@ -348,6 +348,13 @@ class StudioController extends Notifier<StudioState> {
 
   void toggleSnap() => state = state.copyWith(snapToGrid: !state.snapToGrid);
 
+  /// Updates transient level visibility without creating a document revision
+  /// or undo entry. Null restores the all-levels default.
+  void setVisibleLevelIds(Set<String>? ids) => state = state.copyWith(
+        visibleLevelIds: ids == null ? null : Set.unmodifiable(ids),
+        clearVisibleLevelIds: ids == null,
+      );
+
   void setMode(StudioMode mode) => state = state.copyWith(mode: mode);
 
   // ---- Generation -----------------------------------------------------------

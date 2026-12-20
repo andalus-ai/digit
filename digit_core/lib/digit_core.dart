@@ -22,3 +22,4 @@ export 'src/digit_shape_definition.dart';
 export 'src/digit_image_presentation.dart';
 export 'src/digit_transform.dart';
 export 'src/digit_view_projection.dart';
+export 'src/digit_level_view.dart';

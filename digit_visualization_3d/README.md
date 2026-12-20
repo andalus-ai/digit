@@ -5,7 +5,7 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
 
 ## Current capability
 
-- Renders stable-ID scene boxes as retained 3D cuboid nodes.
+- Renders stable-ID scene boxes as retained 3D cuboid nodes, including plan yaw about Digit world +Z.
 - Adapts Digit's right-handed X-east/Y-north/Z-up coordinates to the renderer's
   Y-up convention at this package boundary.
 - Provides orbit, pinch/dolly and mouse-wheel zoom camera interaction.
@@ -13,6 +13,8 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
   meshes, resolving hits to the owning stable Digit node ID.
 - Sends pointer and semantic selection through the same `onNodeSelected`
   callback; the host remains the owner of selection state.
+- Accepts host-owned `selectedNodeIds` to highlight selected primitive boxes
+  without creating renderer-owned selection state.
 - Exposes semantic node labels and selection callbacks for assistive technology.
 - Converts screen taps to camera rays and resolves the nearest scene-box hit to a stable Digit node ID.
 - Provides renderer-independent nearest-hit ray picking for axis-aligned scene
@@ -187,9 +189,11 @@ membership, permissions and selected-level UI.
 
 ## Explicit limitations
 
-This remains a read-only visualization adapter. It does not write transforms
-back to Digit or provide volumetric editing. The host must still compose the
-3D view with the Studio editor session and shared selection model. GPU lifecycle
-stress tests, deterministic disposal coverage and representative-device
-performance profiling remain open. Volumetric editing belongs to MP3 and must
-use the shared editor command/history path.
+This remains read-only visualization. It does not write transforms back to
+Digit, provide volumetric editing, or replace the editor's selection/session
+model. Pointer selection only reports stable IDs; the host applies its own
+selection, permissions, focus and history rules. GPU lifecycle stress tests,
+representative-device profiling, hover/pointer capture, rotated primitive
+bounds and authoritative Studio multi-floor/parent-transform mapping remain
+open. Volumetric editing remains MP3 and must use the shared editor
+command/history path.

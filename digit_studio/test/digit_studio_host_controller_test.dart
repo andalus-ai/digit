@@ -54,6 +54,39 @@ void main() {
       );
     });
 
+    test('hierarchy sidecar edits notify and share undo redo history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      var notifications = 0;
+      host.addListener(() => notifications++);
+
+      host.setNodeParent('machine-01', null);
+      expect(host.state.document.revision, 1);
+      expect(host.state.canUndo, isTrue);
+      expect(notifications, 1);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            .containsKey('parentId'),
+        isFalse,
+      );
+
+      host.undo();
+      expect(host.state.document.revision, 2);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            ['parentId'],
+        'production-zone',
+      );
+      host.redo();
+      expect(host.state.document.revision, 3);
+      expect(
+        ((host.snapshot.toStudioJson()['elements'] as List).single as Map)
+            .containsKey('parentId'),
+        isFalse,
+      );
+      expect(notifications, 3);
+    });
+
     test('selection and editor preferences do not create document history', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
@@ -150,6 +183,262 @@ void main() {
       expect(host.state.document.revision, 0);
       expect(host.state.canUndo, isFalse);
       expect(notifications, 0);
+    });
+
+    test('palette insertion and inspector edits use one host history', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      const type = ElementTypeDef(
+        id: 'factory.sensor',
+        label: 'Sensor',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(1, 1),
+      );
+
+      final id = host.addElement(type, const LayoutPoint(3.2, 4.1));
+      expect(id, 'factory.sensor-0001');
+      expect(host.state.document.revision, 1);
+      expect(host.state.selectedNodeIds, {id});
+      expect(host.state.schema.element(id)!.position.x, 3.0);
+      expect(host.state.schema.element(id)!.position.y, 4.0);
+      expect(host.state.canUndo, isTrue);
+
+      host.renameNode(id, 'Temperature sensor');
+      host.setNodeGeometry(
+        id,
+        const LayoutRect(left: 6, top: 7, width: 2, height: 1),
+      );
+      host.setNodeRotation(id, 45);
+      host.setNodeLocked(id, true);
+
+      expect(host.state.document.revision, 5);
+      final node = host.state.document.nodeById(id)!;
+      expect(node.name, 'Temperature sensor');
+      expect(node.geometry, const LayoutRect(left: 6, top: 7, width: 2, height: 1));
+      expect(node.transform.rotationDegrees, 45);
+      expect(node.isLocked, isTrue);
+
+      host.undo();
+      expect(host.state.document.nodeById(id)!.isLocked, isFalse);
+    });
+
+    test('rejects palette and inspector mutations in operation mode', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      host.setMode(StudioMode.operate);
+      const type = ElementTypeDef(
+        id: 'factory.sensor',
+        label: 'Sensor',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(1, 1),
+      );
+
+      expect(
+        () => host.addElement(type, const LayoutPoint(1, 1)),
+        throwsStateError,
+      );
+      expect(host.state.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+    });
+
+    test('layers expose stable parent and depth projection', () {
+      final source = _fixture();
+      final elements = source['elements'] as List;
+      elements[0]['parentId'] = 'assembly-zone';
+      elements.add({
+        'id': 'assembly-zone',
+        'typeId': 'factory.zone',
+        'label': 'Assembly zone',
+        'position': {'x': 0, 'y': 0},
+        'size': {'width': 30, 'depth': 20},
+      });
+      elements.add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+        'parentId': 'machine-01',
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      final layers = host.layerEntries;
+      expect(layers.map((entry) => entry.id), [
+        'machine-01',
+        'assembly-zone',
+        'sensor-01',
+      ]);
+      expect(layers.first.depth, 1);
+      expect(layers.last.depth, 2);
+      expect(layers.first.parentId, 'assembly-zone');
+    });
+
+    test('multi-node parent changes validate cycles and commit atomically', () {
+      final source = _fixture();
+      (source['elements'] as List).add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      expect(
+        () => host.setNodeParents({
+          'machine-01': 'sensor-01',
+          'sensor-01': 'machine-01',
+        }),
+        throwsArgumentError,
+      );
+      expect(host.document.revision, 0);
+      expect(host.state.canUndo, isFalse);
+
+      host.setNodeParents({
+        'machine-01': 'sensor-01',
+        'sensor-01': null,
+      });
+      expect(host.document.revision, 1);
+      final elements = host.snapshot.toStudioJson()['elements'] as List;
+      final machine = elements.firstWhere((item) => item['id'] == 'machine-01') as Map;
+      final sensor = elements.firstWhere((item) => item['id'] == 'sensor-01') as Map;
+      expect(machine['parentId'], 'sensor-01');
+      expect(sensor.containsKey('parentId'), isFalse);
+      host.undo();
+      expect(host.document.revision, 2);
+    });
+
+    test('groups and ungroups nodes through Core as one history operation', () {
+      final source = _fixture();
+      (source['elements'] as List).add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      final groupId = host.groupNodes(['machine-01', 'sensor-01']);
+      expect(host.document.nodeById('machine-01')!.groupId, groupId);
+      expect(host.document.nodeById('sensor-01')!.groupId, groupId);
+      expect(host.document.revision, 1);
+
+      host.ungroupNodes(['machine-01']);
+      expect(host.document.nodeById('machine-01')!.groupId, isNull);
+      expect(host.document.nodeById('sensor-01')!.groupId, isNull);
+      expect(host.document.revision, 2);
+      host.undo();
+      expect(host.document.nodeById('machine-01')!.groupId, groupId);
+    });
+
+    test('duplicates selected hierarchy with remapped parents and no live status', () {
+      final source = _fixture();
+      final elements = source['elements'] as List;
+      elements[0]['parentId'] = 'assembly-zone';
+      elements.add({
+        'id': 'assembly-zone',
+        'typeId': 'factory.zone',
+        'label': 'Assembly zone',
+        'position': {'x': 0, 'y': 0},
+        'size': {'width': 30, 'depth': 20},
+      });
+      elements.add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+        'parentId': 'machine-01',
+        'status': 'online',
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      final copies = host.duplicateNodes(['machine-01', 'sensor-01']);
+      expect(copies, hasLength(2));
+      final jsonElements = host.snapshot.toStudioJson()['elements'] as List;
+      final copiedMachine = jsonElements.firstWhere((item) => item['id'] == copies[0]) as Map;
+      final copiedSensor = jsonElements.firstWhere((item) => item['id'] == copies[1]) as Map;
+      expect(copiedMachine['parentId'], 'assembly-zone');
+      expect(copiedSensor['parentId'], copies[0]);
+      expect(copiedSensor.containsKey('status'), isFalse);
+      expect(host.document.nodeById(copies[0])!.domainEntityId, isNull);
+      expect(host.state.selectedNodeIds, copies.toSet());
+
+      host.undo();
+      expect(host.document.nodeById(copies[0]), isNull);
+      host.redo();
+      expect(host.document.nodeById(copies[0]), isNotNull);
+    });
+
+    test('cascade deletion removes hierarchy descendants in one transaction', () {
+      final source = _fixture();
+      final elements = source['elements'] as List;
+      elements.add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 6, 'y': 8},
+        'size': {'width': 1, 'depth': 1},
+        'parentId': 'machine-01',
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+
+      host.removeNodesCascade(['machine-01']);
+      expect(host.document.nodes.map((node) => node.id), isEmpty);
+      expect(host.document.revision, 1);
+      host.undo();
+      expect(host.document.nodes.map((node) => node.id), ['machine-01', 'sensor-01']);
+    });
+
+    test('reorder and generator batches each create one undo step', () {
+      final host = DigitStudioHostController.openJson(_fixture());
+      addTearDown(host.dispose);
+      const sensor = ElementTypeDef(
+        id: 'factory.sensor',
+        label: 'Sensor',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(1, 1),
+      );
+      const camera = ElementTypeDef(
+        id: 'factory.camera',
+        label: 'Camera',
+        category: 'Equipment',
+        shape: ElementShape.circle,
+        defaultSize: Size2D(2, 2),
+      );
+
+      final ids = host.addElements(const [
+        DigitStudioElementPlacement(type: sensor, position: LayoutPoint(2, 2)),
+        DigitStudioElementPlacement(type: camera, position: LayoutPoint(4, 4)),
+      ]);
+      expect(ids, hasLength(2));
+      expect(host.document.revision, 2);
+      expect(host.state.canUndo, isTrue);
+      host.undo();
+      expect(host.document.nodes.map((node) => node.id), ['machine-01']);
+
+      host.redo();
+      host.reorderNodes([ids[1], 'machine-01', ids[0]]);
+      expect(host.document.nodes.map((node) => node.id), [
+        ids[1],
+        'machine-01',
+        ids[0],
+      ]);
+      host.undo();
+      expect(host.document.nodes.map((node) => node.id), [
+        'machine-01',
+        ids[0],
+        ids[1],
+      ]);
     });
 
     test('prunes selection when a committed document removes a node', () {

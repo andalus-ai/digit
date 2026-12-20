@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_scene/scene.dart';
+import 'package:flutter_scene/scene.dart' hide Material;
+import 'package:flutter_scene/scene.dart' as scene_material show Material;
+import 'package:flutter_scene/scene.dart' as scene show Size2D;
 import 'package:vector_math/vector_math.dart' as vm;
 
 import 'digit_scene_asset.dart';
@@ -22,6 +24,8 @@ class DigitScene3DView extends StatefulWidget {
     this.levels = const [],
     this.visibleLevelIds,
     this.showLevelFloors = true,
+    this.selectedNodeIds = const {},
+    this.selectionColor = 0xffffc857,
     this.backgroundColor = const Color(0xff171c24),
     this.onNodeSelected,
     this.initialAzimuth = math.pi / 4,
@@ -30,12 +34,21 @@ class DigitScene3DView extends StatefulWidget {
 
   final List<DigitSceneBox> boxes;
   final List<DigitSceneAsset> assets;
+
   /// Explicit level descriptors with absolute world-space elevations.
   final List<DigitSceneLevel> levels;
+
   /// Null shows every level; an empty set hides every level-scoped object.
   final Set<String>? visibleLevelIds;
+
   /// Whether visible levels include their visualization-only floor slabs.
   final bool showLevelFloors;
+
+  /// Stable IDs selected by the host editor session; selection is not owned here.
+  final Set<String> selectedNodeIds;
+
+  /// ARGB tint used to highlight selected primitive boxes.
+  final int selectionColor;
   final Color backgroundColor;
   final ValueChanged<String>? onNodeSelected;
   final double initialAzimuth;
@@ -112,15 +125,20 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       widget.visibleLevelIds == null ||
       widget.visibleLevelIds!.contains(levelId);
 
-  List<DigitSceneBox> get _visibleBoxes =>
-      widget.boxes.where((box) => _isLevelVisible(box.levelId)).toList(growable: false);
+  List<DigitSceneBox> get _visibleBoxes => widget.boxes
+      .where((box) => _isLevelVisible(box.levelId))
+      .toList(growable: false);
 
-  List<DigitSceneAsset> get _visibleAssets =>
-      widget.assets.where((asset) => _isLevelVisible(asset.levelId)).toList(growable: false);
+  List<DigitSceneAsset> get _visibleAssets => widget.assets
+      .where((asset) => _isLevelVisible(asset.levelId))
+      .toList(growable: false);
 
   List<DigitSceneLevel> get _visibleLevels => widget.levels
-      .where((level) =>
-          widget.visibleLevelIds == null || widget.visibleLevelIds!.contains(level.id))
+      .where(
+        (level) =>
+            widget.visibleLevelIds == null ||
+            widget.visibleLevelIds!.contains(level.id),
+      )
       .toList(growable: false);
 
   Set<String> get _liveNodeIds => {
@@ -137,27 +155,48 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       };
 
   void _validateSceneHierarchy() {
+    if (widget.selectionColor < 0 || widget.selectionColor > 0xffffffff) {
+      throw ArgumentError.value(
+        widget.selectionColor,
+        'selectionColor',
+        'Color must be an unsigned 32-bit ARGB value.',
+      );
+    }
     final levelIds = <String>{};
     for (final level in widget.levels) {
       level.validated();
       if (!levelIds.add(level.id)) {
-        throw ArgumentError.value(level.id, 'levels', 'Level IDs must be unique.');
+        throw ArgumentError.value(
+          level.id,
+          'levels',
+          'Level IDs must be unique.',
+        );
       }
     }
     if (widget.visibleLevelIds != null &&
         !levelIds.containsAll(widget.visibleLevelIds!)) {
-      throw ArgumentError('Visible level IDs must reference declared scene levels.');
+      throw ArgumentError(
+        'Visible level IDs must reference declared scene levels.',
+      );
     }
     for (final box in widget.boxes) {
       box.validated();
       if (box.levelId != null && !levelIds.contains(box.levelId)) {
-        throw ArgumentError.value(box.levelId, 'box.levelId', 'Unknown scene level ID.');
+        throw ArgumentError.value(
+          box.levelId,
+          'box.levelId',
+          'Unknown scene level ID.',
+        );
       }
     }
     for (final asset in widget.assets) {
       asset.validated();
       if (asset.levelId != null && !levelIds.contains(asset.levelId)) {
-        throw ArgumentError.value(asset.levelId, 'asset.levelId', 'Unknown scene level ID.');
+        throw ArgumentError.value(
+          asset.levelId,
+          'asset.levelId',
+          'Unknown scene level ID.',
+        );
       }
     }
   }
@@ -165,19 +204,33 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   vm.Vector3 _toRendererPosition(DigitSceneBox box) =>
       vm.Vector3(box.centerX, box.elevation + box.height / 2, -box.centerY);
 
+  double _halfExtentX(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.cos(radians).abs() * box.width +
+            math.sin(radians).abs() * box.depth) /
+        2;
+  }
+
+  double _halfExtentY(DigitSceneBox box) {
+    final radians = box.rotationDeg * math.pi / 180;
+    return (math.sin(radians).abs() * box.width +
+            math.cos(radians).abs() * box.depth) /
+        2;
+  }
+
   vm.Vector3 _calculateTarget(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return vm.Vector3.zero();
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
@@ -195,16 +248,16 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   double _calculateDistance(List<DigitSceneBox> boxes) {
     if (boxes.isEmpty) return 12;
     final minX = boxes
-        .map((box) => box.centerX - box.width / 2)
+        .map((box) => box.centerX - _halfExtentX(box))
         .reduce((a, b) => a < b ? a : b);
     final maxX = boxes
-        .map((box) => box.centerX + box.width / 2)
+        .map((box) => box.centerX + _halfExtentX(box))
         .reduce((a, b) => a > b ? a : b);
     final minY = boxes
-        .map((box) => box.centerY - box.depth / 2)
+        .map((box) => box.centerY - _halfExtentY(box))
         .reduce((a, b) => a < b ? a : b);
     final maxY = boxes
-        .map((box) => box.centerY + box.depth / 2)
+        .map((box) => box.centerY + _halfExtentY(box))
         .reduce((a, b) => a > b ? a : b);
     final minZ = boxes
         .map((box) => box.elevation)
@@ -252,12 +305,9 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     _meshCache.removeWhere((id, _) => !liveIds.contains(id));
     return [
       if (widget.showLevelFloors)
-        for (final level in _visibleLevels)
-          _levelFloorNode(level),
-      for (final box in _visibleBoxes)
-        _boxNode(box),
-      for (final asset in _visibleAssets)
-        _assetNode(asset),
+        for (final level in _visibleLevels) _levelFloorNode(level),
+      for (final box in _visibleBoxes) _boxNode(box),
+      for (final asset in _visibleAssets) _assetNode(asset),
       _SceneScopeCapture(onScene: (scene) => _scene = scene),
     ];
   }
@@ -285,13 +335,32 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   Widget _boxNode(DigitSceneBox box) {
-    final mesh = _meshFor(box);
+    final renderBox = widget.selectedNodeIds.contains(box.id)
+        ? DigitSceneBox(
+            id: box.id,
+            label: box.label,
+            centerX: box.centerX,
+            centerY: box.centerY,
+            elevation: box.elevation,
+            width: box.width,
+            depth: box.depth,
+            height: box.height,
+            color: widget.selectionColor,
+            rotationDeg: box.rotationDeg,
+            levelId: box.levelId,
+          )
+        : box;
+    final mesh = _meshFor(renderBox);
     return SceneMesh(
       key: ValueKey(box.id),
       name: box.id,
       geometry: mesh.geometry,
       material: mesh.material,
       position: _toRendererPosition(box),
+      rotation: vm.Quaternion.axisAngle(
+        vm.Vector3(0, 1, 0),
+        box.rotationDeg * math.pi / 180,
+      ),
       components: [
         SemanticsComponent(
           label: box.label,
@@ -371,12 +440,15 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   }
 
   void _pickNode(Offset position) {
-    final scene = _scene;
+    final activeScene = _scene;
     final size = _viewportSize;
-    if (scene == null || size.isEmpty) return;
+    if (activeScene == null || size.isEmpty) return;
 
-    final ray = _camera().screenPointToRay(position, size);
-    final hit = scene.raycast(ray);
+    final ray = _camera().screenPointToRay(
+      vm.Vector2(position.dx, position.dy),
+      scene.Size2D(size.width, size.height),
+    );
+    final hit = activeScene.raycast(ray);
     if (hit == null) return;
 
     final id = DigitSceneNodeIdResolver.resolve(hit.node, _liveNodeIds);
@@ -407,15 +479,23 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   @override
   Widget build(BuildContext context) {
     _validateSceneHierarchy();
-    final validBoxes = widget.boxes.map((box) => box.validated()).toList(growable: false);
-    final validAssets = widget.assets.map((asset) => asset.validated()).toList(growable: false);
+    final validBoxes = widget.boxes
+        .map((box) => box.validated())
+        .toList(growable: false);
+    final validAssets = widget.assets
+        .map((asset) => asset.validated())
+        .toList(growable: false);
     final ids = <String>{};
     for (final id in [
       ...validBoxes.map((box) => box.id),
       ...validAssets.map((asset) => asset.id),
     ]) {
       if (!ids.add(id)) {
-        throw ArgumentError.value(id, 'id', 'Scene node IDs must be unique across boxes and assets.');
+        throw ArgumentError.value(
+          id,
+          'id',
+          'Scene node IDs must be unique across boxes and assets.',
+        );
       }
     }
     if (_visibleBoxes.isEmpty && _visibleAssets.isEmpty &&
@@ -438,8 +518,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             onPointerSignal: (event) {
               if (event is PointerScrollEvent) {
                 setState(() {
-                  _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
-                      .clamp(1.0, 100000.0).toDouble();
+                  _distance =
+                      (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
+                          .clamp(1.0, 100000.0)
+                          .toDouble();
                 });
               }
             },
@@ -494,7 +576,7 @@ final class _CachedMesh {
   final double height;
   final int color;
   final Geometry geometry;
-  final Material material;
+  final scene_material.Material material;
 
   bool matches(DigitSceneBox box) =>
       width == box.width &&
