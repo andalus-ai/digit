@@ -120,3 +120,12 @@ Hosts opting into multi-level 3D should use
 `StudioScreen.multiLevelScene3DBuilder` with
 `buildDigitStudioMultiLevel3DView`. Floor membership remains host-owned;
 Studio does not reinterpret containment or change its persisted schema.
+
+
+### D2d.4h — Paired domain generator integration
+
+- The paired route resolves the active domain generator through the existing `GeneratorRegistry`; no duplicate generator catalog or algorithm is introduced.
+- A shared parameter dialog renders each generator's declared numeric inputs and previews element count and generated canvas dimensions.
+- Applying a result replaces the authored element set through one paired session commit. Core nodes, generated parent links and canvas/grid sidecar metadata move together through undo/redo.
+- The generated document must retain active document identity and domain. Runtime status and business-entity bindings from the previous layout are not copied.
+- Coverage is authored for warehouse parent-child generation and the restaurant screen workflow. Formatter/analyzer/widget-test CI remains required before validation.
