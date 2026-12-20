@@ -22,4 +22,5 @@ export 'domain/digit_schema.dart';
 export 'presentation/rendering/digit_studio_renderer_registry.dart';
 export 'presentation/editor/digit_studio_shared_editor.dart';
 export 'presentation/studio_screen.dart';
+export 'presentation/paired_studio_screen.dart';
 export 'domain/digit_isometric_element_geometry.dart';
