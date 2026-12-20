@@ -154,7 +154,7 @@ class _DigitStudioPairedScreenState
               ),
               IconButton(
                 tooltip: 'Save paired document',
-                onPressed: _host.isDirty ? _save : null,
+                onPressed: _save,
                 icon: const Icon(Icons.save_outlined),
               ),
               IconButton(
