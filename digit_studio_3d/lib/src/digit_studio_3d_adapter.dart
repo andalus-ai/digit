@@ -45,26 +45,4 @@ Widget buildDigitStudioMultiLevel3DView(
   );
 }
 
-/// Level-aware builder to pass as [StudioScreen.multiLevelScene3DBuilder].
-Widget buildDigitStudioMultiLevel3DView(
-  BuildContext context,
-  LayoutSchema schema,
-  Set<String> selectedIds,
-  ValueChanged<String> onNodeSelected,
-  List<DigitLevelDescriptor> levels,
-  Set<String>? visibleLevelIds,
-  StudioElementLevelResolver? levelIdForElement,
-) {
-  final scene = DigitStudio3DSceneMapper.fromLayout(
-    schema,
-    levels: levels,
-    levelIdForElement: levelIdForElement,
-  );
-  return DigitScene3DView(
-    boxes: scene.boxes,
-    levels: scene.levels,
-    visibleLevelIds: visibleLevelIds,
-    selectedNodeIds: selectedIds,
-    onNodeSelected: onNodeSelected,
-  );
-}
+
