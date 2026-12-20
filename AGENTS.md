@@ -89,3 +89,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 40. **Bind shared Studio canvases through the host controller.** New Studio shared-editor routes must use `DigitStudioHostEditor` with `DigitStudioHostController`, not pass the underlying `DigitStudioEditorSession` directly. The host owns document commits, stale-revision checks, selection, undo/redo and replacement; the widget listens to host notifications. Keep `DigitStudioSharedEditor` only as a lower-level compatibility adapter for hosts that intentionally manage notifications and selection themselves. Do not allow a mounted route to maintain a second writable `LayoutSchema` or history stack.
+
+
+41. **Grid visibility and grid snapping are independent editor controls.** `LayoutEditorCanvas.showGrid` controls only grid painting; `snapToGrid` controls geometry snapping. A host preference that disables snapping must not implicitly hide a visible grid. Keep standalone snapping enabled by default for backward compatibility.
