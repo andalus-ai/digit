@@ -395,9 +395,8 @@ final class DigitStudioHostController extends ChangeNotifier {
     _requireDesignMode();
     final previous = _session.snapshot;
     final expectedRevision = _session.document.revision;
-    final changed = _session.setParent(
-      nodeId,
-      parentId,
+    final changed = _session.setParents(
+      {nodeId: parentId},
       expectedRevision: expectedRevision,
     );
     if (identical(changed, previous)) return;
