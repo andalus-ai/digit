@@ -492,24 +492,6 @@ class _IsometricLayoutPainter extends CustomPainter {
       );
       return (element: element, geometry: geometry);
     }).toList(growable: false);
-      final baseElevation = elevationForElement(element.id);
-      final bottom = planCorners
-          .map((corner) => projection.project(
-                x: corner.$1,
-                y: corner.$2,
-                elevation: baseElevation,
-              ))
-          .toList(growable: false);
-      final top = planCorners
-          .map((corner) => projection.project(
-                x: corner.$1,
-                y: corner.$2,
-                elevation: baseElevation + previewHeight,
-              ))
-          .toList(growable: false);
-      return (element: element, bottom: bottom, top: top);
-    }).toList(growable: false);
-
     final all = <DigitProjectedPoint>[
       for (final box in boxes) ...box.geometry.bottom,
       for (final box in boxes) ...box.geometry.top,
