@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../domain/digit_schema.dart';
-import '../domain/generators/digit_generator.dart';
+import '../../domain/digit_schema.dart';
+import '../../domain/generators/digit_generator.dart';
 
 /// Parameter-driven generator form shared by every Studio domain generator.
 class DigitStudioGeneratorDialog extends StatefulWidget {
