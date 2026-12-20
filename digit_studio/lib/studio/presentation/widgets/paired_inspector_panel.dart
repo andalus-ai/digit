@@ -2,6 +2,7 @@ import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../application/digit_studio_host_controller.dart';
+import '../../application/studio_state.dart';
 import '../../../widgets/numeric_field.dart';
 
 /// Design-time inspector for the paired Studio host.
