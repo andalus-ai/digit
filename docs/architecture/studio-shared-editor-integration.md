@@ -23,7 +23,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - `DigitStudioEditorSession` owns one `DigitDocumentHistory`, validates document identity and expected revision, and keeps the paired sidecar aligned through commit/undo/redo.
 - `DigitStudioHostController` privately owns the session. It exposes controlled commit/undo/redo/replacement operations and transient selection/mode/snap state. Its typed `LayoutSchema` is a read-only compatibility projection, never a second writable document.
 - `DigitStudioSharedEditor` is the lower-level session adapter for hosts that explicitly manage their own notifications and selection.
-- `DigitStudioHostEditor` listens to `DigitStudioHostController` and routes canvas commits, selection and undo/redo through that one host boundary. It captures the rendered revision so stale gesture commits are rejected.
+- `DigitStudioHostEditor` listens to `DigitStudioHostController` and routes canvas commits, selection and undo/redo through that one host boundary. It captures the rendered revision so stale gesture commits are rejected. It also binds the host snap preference independently from grid visibility.
 
 ## Migration sequence
 
@@ -65,6 +65,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 
 - `DigitStudioHostEditor` binds the shared canvas to the host controller.
 - Selection updates host UI state and does not create document history.
+- Host snap preference controls gesture snapping without forcing the visual grid off.
 - Completed canvas edits commit once through the host with the revision captured by the current build.
 - Undo/redo are delegated to the host; no second canvas history is created.
 - Widget tests cover selection, duplicate/commit, undo and redo. CI and interaction parity remain required.
