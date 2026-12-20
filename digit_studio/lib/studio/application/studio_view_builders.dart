@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
 
@@ -12,4 +13,10 @@ typedef Studio3DViewBuilder = Widget Function(
   LayoutSchema schema,
   Set<String> selectedIds,
   ValueChanged<String> onNodeSelected,
+  List<DigitLevelDescriptor> levels,
+  Set<String>? visibleLevelIds,
+  String? Function(String elementId)? levelIdForElement,
 );
+
+/// Host-owned mapping from a Studio element's stable ID to a level ID.
+typedef StudioElementLevelResolver = String? Function(String elementId);
