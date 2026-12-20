@@ -59,7 +59,7 @@ class DigitStudioSharedEditor extends StatelessWidget {
       gridSize: gridSize ?? preset.defaultGridSize,
       showGrid: showGrid,
       createEditorId: createEditorId,
-      historyMode: LayoutEditorHistoryMode.hostManaged,
+      historyMode: LayoutEditorHistoryMode.hostControlled,
       canUndo: session.canUndo,
       canRedo: session.canRedo,
       onDocumentChanged: (next) {
