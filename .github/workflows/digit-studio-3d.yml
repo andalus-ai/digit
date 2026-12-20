@@ -32,10 +32,6 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
-      - name: Preview Dart formatting diff
-        run: |
-          dart format .
-          git diff -- .
       - name: Format check
         run: dart format --output=none --set-exit-if-changed .
       - name: Analyze
