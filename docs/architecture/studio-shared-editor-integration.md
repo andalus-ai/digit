@@ -2,7 +2,7 @@
 
 ## Status
 
-Studio retains its production `LayoutCanvas` + `StudioController` route while an opt-in shared-editor path is validated. The paired document adapter, session, host controller and shared canvas composition exist. Do not switch the production screen until command parity, responsive composition, persistence compatibility and quality gates pass.
+Studio retains its production `LayoutCanvas` + `StudioController` route while an opt-in shared-editor path is validated. The paired document adapter, session, host controller and shared canvas composition exist. PR #72 (paired sidecar history) and PR #75 (arrange/layers/generators) are merged. The production route remains on the legacy screen until command parity, responsive composition, persistence integration and quality gates pass.
 
 ## Ownership
 
@@ -89,7 +89,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Generator batches use host-generated collision-safe IDs and one transaction/history entry.
 - Keep domain generators outside shared Core/editor packages.
 
-#### D2d.4d — Arrange, layers and generators (implementation in progress)
+#### D2d.4d — Arrange, layers and generators (PR #72 and PR #75 merged)
 
 - The layer panel receives a stable-order, flat hierarchy projection from the paired Studio sidecar. Missing legacy parents remain preserved but appear as roots in the projection.
 - Parent changes support atomic multi-node updates and cycle validation in one paired history entry.
@@ -99,12 +99,17 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - Reordering delegates to Core's exact-permutation operation, keeping layer order deterministic.
 - addElements accepts domain-generated placements and commits the complete batch once. Domain-specific generator algorithms remain in Studio/domain packs, not Core.
 - Tests cover layer depth/order, group/ungroup history, subtree duplication and parent remapping, runtime-status isolation, cascade deletion, reorder and one-step generator undo.
-- Remaining: CI validation, palette/layer/inspector widget wiring, and persistence/toolbar parity. No production route switch is included.
-#### D2d.4e — Persistence and toolbar
+- PR #72 and PR #75 are merged; their complete post-merge CI evidence must still be checked before declaring the slice validated.
+- Remaining: palette/layer/inspector widget wiring and persistence/toolbar parity. No production route switch is included.
 
-- Save and restore the complete paired JSON payload, not only the Core projection.
-- Route toolbar and keyboard undo/redo to the host.
-- Retain schema-only repository compatibility until versioned migration is proven.
+#### D2d.4e — Paired persistence boundary (implementation in progress)
+
+- DigitStudioHostController.captureSave() captures a detached complete Studio JSON payload plus document ID, revision and host-generation token. exportJson() remains a synchronous convenience.
+- isDirty compares the active document identity/revision with the last acknowledged save point. Edits, hierarchy changes, undo and redo remain revision-aware.
+- markSaved(capture) acknowledges only that exact captured host generation, document ID and revision. It rejects both edits during an in-flight save and same-ID/same-revision document replacement races.
+- replaceJson loads a complete paired payload atomically and establishes a clean baseline only after decoding succeeds.
+- Persistence adapters remain host-owned: this API does not select a database, storage provider, tenant scope, authorization policy or trusted timestamp.
+- Next: connect the existing Studio repository/save/load route and toolbar/keyboard commands to this boundary, with integration tests for asynchronous save races and legacy payload compatibility.
 
 ### D2d.5 — Responsive composition
 

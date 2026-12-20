@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/foundation.dart';
 
@@ -61,13 +63,35 @@ final class DigitStudioHostState {
   }
 }
 
+/// Immutable persistence capture for one exact host document generation.
+final class DigitStudioSaveSnapshot {
+  DigitStudioSaveSnapshot._({
+    required this.documentId,
+    required this.revision,
+    required this.generation,
+    required Map<String, Object?> json,
+  }) : _json = json;
+
+  final String documentId;
+  final int revision;
+  final int generation;
+  final Map<String, Object?> _json;
+
+  /// Returns a detached JSON value suitable for a host-owned storage adapter.
+  Map<String, Object?> toJson() =>
+      (jsonDecode(jsonEncode(_json)) as Map).cast<String, Object?>();
+}
+
 /// Session-backed host boundary for the opt-in shared-editor route.
 ///
 /// The controller owns the only active document history. Selection, mode and
 /// snapping are transient UI state; Studio-only metadata remains in the
 /// paired adapter sidecar.
 final class DigitStudioHostController extends ChangeNotifier {
-  DigitStudioHostController._(this._session);
+  DigitStudioHostController._(this._session) {
+    _savedDocumentId = _session.document.id;
+    _savedRevision = _session.document.revision;
+  }
 
   factory DigitStudioHostController.openJson(
     Map<String, Object?> studioJson,
@@ -80,6 +104,51 @@ final class DigitStudioHostController extends ChangeNotifier {
       DigitStudioHostController._(DigitStudioEditorSession.open(schema));
 
   DigitStudioEditorSession _session;
+  late String _savedDocumentId;
+  late int _savedRevision;
+  int _documentGeneration = 0;
+
+  /// Whether the active paired document differs from the last acknowledged save.
+  ///
+  /// Revision comparison deliberately treats undo/redo as edits even when the
+  /// visible geometry happens to return to an earlier value. Persistence hosts
+  /// can compare serialized content separately if they need content addressing.
+  bool get isDirty =>
+      _session.document.id != _savedDocumentId ||
+      _session.document.revision != _savedRevision;
+
+  /// Captures the complete Studio payload for an asynchronous save.
+  ///
+  /// The capture includes a host generation as well as document identity and
+  /// revision, so a late save cannot acknowledge a document that was replaced
+  /// with another snapshot having the same ID and revision.
+  DigitStudioSaveSnapshot captureSave() => DigitStudioSaveSnapshot._(
+        documentId: _session.document.id,
+        revision: _session.document.revision,
+        generation: _documentGeneration,
+        json: _session.toStudioJson(),
+      );
+
+  /// Convenience export for synchronous consumers. Async persistence should
+  /// use [captureSave] and pass that same token to [markSaved].
+  Map<String, Object?> exportJson() => captureSave().toJson();
+
+  /// Acknowledges a successful save only for the exact captured host snapshot.
+  ///
+  /// Returns false if the document changed, was replaced, or advanced while
+  /// the caller was saving. The current document then remains dirty.
+  bool markSaved(DigitStudioSaveSnapshot saved) {
+    if (saved.generation != _documentGeneration ||
+        saved.documentId != _session.document.id ||
+        saved.revision != _session.document.revision) {
+      return false;
+    }
+    final wasDirty = isDirty;
+    _savedDocumentId = saved.documentId;
+    _savedRevision = saved.revision;
+    if (wasDirty) notifyListeners();
+    return true;
+  }
   Set<String> _selectedNodeIds = const {};
   StudioMode _mode = StudioMode.design;
   bool _snapToGrid = true;
@@ -432,6 +501,9 @@ final class DigitStudioHostController extends ChangeNotifier {
   void replaceJson(Map<String, Object?> studioJson) {
     final replacement = DigitStudioEditorSession.openJson(studioJson);
     _session = replacement;
+    _documentGeneration++;
+    _savedDocumentId = replacement.document.id;
+    _savedRevision = replacement.document.revision;
     _selectedNodeIds = const {};
     _nodeIdCounter = 0;
     notifyListeners();
