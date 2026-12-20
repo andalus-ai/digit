@@ -34,6 +34,7 @@ final class DigitSceneAsset {
   final double fallbackDepth;
   final double fallbackHeight;
   final int fallbackColor;
+
   /// Optional stable level ID; null means the asset is not level-scoped.
   final String? levelId;
 
@@ -42,13 +43,25 @@ final class DigitSceneAsset {
       throw ArgumentError.value(id, 'id', 'Scene asset ID cannot be blank.');
     }
     if (label.trim().isEmpty) {
-      throw ArgumentError.value(label, 'label', 'Scene asset label cannot be blank.');
+      throw ArgumentError.value(
+        label,
+        'label',
+        'Scene asset label cannot be blank.',
+      );
     }
     if (levelId != null && levelId!.trim().isEmpty) {
-      throw ArgumentError.value(levelId, 'levelId', 'Level ID cannot be blank.');
+      throw ArgumentError.value(
+        levelId,
+        'levelId',
+        'Level ID cannot be blank.',
+      );
     }
-    final hasUriScheme = RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*:').hasMatch(assetPath);
-    if (assetPath.trim().isEmpty || hasUriScheme || !assetPath.toLowerCase().endsWith('.glb')) {
+    final hasUriScheme = RegExp(
+      r'^[a-zA-Z][a-zA-Z0-9+.-]*:',
+    ).hasMatch(assetPath);
+    if (assetPath.trim().isEmpty ||
+        hasUriScheme ||
+        !assetPath.toLowerCase().endsWith('.glb')) {
       throw ArgumentError.value(
         assetPath,
         'assetPath',
@@ -67,11 +80,19 @@ final class DigitSceneAsset {
       fallbackHeight,
     ];
     if (values.any((value) => !value.isFinite)) {
-      throw ArgumentError('Asset transforms and fallback dimensions must be finite.');
+      throw ArgumentError(
+        'Asset transforms and fallback dimensions must be finite.',
+      );
     }
-    if (scaleX <= 0 || scaleY <= 0 || scaleZ <= 0 ||
-        fallbackWidth <= 0 || fallbackDepth <= 0 || fallbackHeight <= 0) {
-      throw ArgumentError('Asset scales and fallback dimensions must be positive.');
+    if (scaleX <= 0 ||
+        scaleY <= 0 ||
+        scaleZ <= 0 ||
+        fallbackWidth <= 0 ||
+        fallbackDepth <= 0 ||
+        fallbackHeight <= 0) {
+      throw ArgumentError(
+        'Asset scales and fallback dimensions must be positive.',
+      );
     }
     if (fallbackColor < 0 || fallbackColor > 0xffffffff) {
       throw ArgumentError.value(
