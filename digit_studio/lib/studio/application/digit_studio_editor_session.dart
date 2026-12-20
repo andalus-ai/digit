@@ -109,10 +109,7 @@ final class DigitStudioEditorSession {
     if (next.revision <= document.revision) {
       throw ArgumentError('A committed document revision must increase.');
     }
-    final paired = _snapshot
-        .withDocument(next)
-        .withParents(parentIds)
-        .withGeneratedCanvas(
+    final paired = _snapshot.withDocument(next).withGeneratedCanvas(
           canvasSize: canvasSize,
           gridSize: gridSize,
           parentIds: parentIds,
