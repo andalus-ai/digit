@@ -72,7 +72,7 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
       ),
       actions: [
         SegmentedButton<DigitViewMode>(
-          segments: const [
+          segments: [
             ButtonSegment(
               value: DigitViewMode.plan2D,
               label: Text('2D'),
