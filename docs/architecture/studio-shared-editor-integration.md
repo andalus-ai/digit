@@ -171,3 +171,12 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - Applying a generator replaces the element set according to the existing `LayoutGenerator.generate` contract. Previous runtime status and domain-entity bindings are intentionally not copied; generated element properties, labels, geometry, rotation and hierarchy are retained.
 - The paired route exposes generation only in Design mode. The production legacy route is not switched by this milestone.
 - Tests are authored for one-step warehouse hierarchy generation/undo/redo and the restaurant parameter-dialog workflow; CI evidence is required before declaring this slice validated.
+
+
+### D2d.4i — Host-owned keyboard command routing
+
+- The paired route owns shortcut interpretation because Save/Open are screen operations and document commands must preserve Studio sidecar semantics.
+- The route uses Control or Meta as the platform command modifier: `Cmd/Ctrl+S` Save, `Cmd/Ctrl+O` Open, `Cmd/Ctrl+Z` Undo, `Cmd/Ctrl+Shift+Z` or `Cmd/Ctrl+Y` Redo, `Cmd/Ctrl+D` Duplicate, `Cmd/Ctrl+G` Group, `Cmd/Ctrl+Shift+G` Ungroup, and Delete/Backspace Cascade Delete.
+- The paired route disables the shared canvas's local key commands and delegates to `DigitStudioHostController`; therefore generated IDs, parent remapping, cascade hierarchy removal, selection pruning and paired history stay in one command path.
+- Native text-editing shortcuts are not intercepted while an `EditableText` owns focus. Keyboard command routing is a Studio presentation concern, not a Core or generic editor dependency.
+- The generic canvas keeps local keyboard shortcuts enabled by default for standalone/self-managed integrations. The paired host explicitly opts out.
