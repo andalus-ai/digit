@@ -97,7 +97,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Undo'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('All changes saved'), findsOneWidget);
+    expect(find.byTooltip('Unsaved changes'), findsOneWidget);
   });
 
   testWidgets('paired screen opens saved layouts through paired JSON loader', (
