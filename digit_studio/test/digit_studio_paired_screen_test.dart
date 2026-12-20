@@ -59,6 +59,47 @@ void main() {
     expect(find.byTooltip('All changes saved'), findsOneWidget);
   });
 
+  testWidgets('paired screen applies the registered domain generator', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Generate layout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dining Floor'), findsOneWidget);
+    expect(find.byKey(const ValueKey('generator-param-rows')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-rows')),
+      '1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-columns')),
+      '1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-seatsPerTable')),
+      '2',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 elements'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('apply-domain-generator')));
+    await tester.pumpAndSettle();
+    expect(find.text('Generated 3 elements'), findsOneWidget);
+    expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('All changes saved'), findsOneWidget);
+  });
+
   testWidgets('paired screen opens saved layouts through paired JSON loader', (
     tester,
   ) async {
