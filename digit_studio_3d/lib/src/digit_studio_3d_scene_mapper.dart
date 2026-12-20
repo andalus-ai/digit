@@ -57,28 +57,29 @@ abstract final class DigitStudio3DSceneMapper {
     final fallbackLevelId = levels.isEmpty ? effectiveLevels.single.id : null;
 
     final boxes = schema.elements.map((element) {
+      final resolvedLevelId =
+          levelIdForElement?.call(element.id) ?? fallbackLevelId;
+      if (resolvedLevelId != null && !levelIds.contains(resolvedLevelId)) {
+        throw ArgumentError(
+          'Element ${element.id} references unknown level "$resolvedLevelId".',
+        );
+      }
+      final resolvedLevel = resolvedLevelId == null
+          ? null
+          : effectiveLevels.firstWhere((level) => level.id == resolvedLevelId);
       return DigitSceneBox(
         id: element.id,
         label: element.label.isEmpty ? element.typeId : element.label,
         centerX: element.position.x + element.size.width / 2,
         centerY: -(element.position.y + element.size.depth / 2),
-        elevation: effectiveLevels.firstWhere(
-          (level) => level.id == (levelIdForElement?.call(element.id) ?? fallbackLevelId),
-          orElse: () => effectiveLevels.first,
-        ).elevation,
+        elevation: resolvedLevel?.elevation ?? 0,
         width: element.size.width,
         depth: element.size.depth,
         height: previewExtrusion,
         // Studio's plan canvas is Y-down and its positive angle is clockwise.
         // Digit's Y-north frame therefore requires the opposite yaw sign.
         rotationDeg: -element.rotationDeg,
-        levelId: () {
-          final resolved = levelIdForElement?.call(element.id) ?? fallbackLevelId;
-          if (resolved != null && !levelIds.contains(resolved)) {
-            throw ArgumentError('Element ${element.id} references unknown level "$resolved".');
-          }
-          return resolved;
-        }(),
+        levelId: resolvedLevelId,
       );
     }).toList(growable: false);
 
