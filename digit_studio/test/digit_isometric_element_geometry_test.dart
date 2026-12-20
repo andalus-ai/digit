@@ -133,6 +133,95 @@ void main() {
       );
     });
 
+    test('marquee selects a top face when its center is enclosed', () {
+      final geometry = DigitIsometricElementGeometry.fromElement(
+        _element(),
+        projection: projection,
+      );
+      final transform = DigitIsometricViewportTransform.fit(
+        points: geometry.top,
+        width: 500,
+        height: 400,
+      );
+      final center = transform.projectedToViewport(
+        projection.project(x: 4, y: 4, elevation: 0.6),
+      );
+      final selected = selectIsometricElementsInViewportRect(
+        [geometry],
+        transform: transform,
+        marquee: DigitIsometricViewportRect(
+          left: center.x - 4,
+          top: center.y - 4,
+          right: center.x + 4,
+          bottom: center.y + 4,
+        ),
+      );
+
+      expect(selected, {'machine-01'});
+    });
+
+    test('marquee selects partial polygon overlap but not a distant rectangle', () {
+      final geometry = DigitIsometricElementGeometry.fromElement(
+        _element(),
+        projection: projection,
+      );
+      final transform = DigitIsometricViewportTransform.fit(
+        points: geometry.top,
+        width: 500,
+        height: 400,
+      );
+      final first = transform.projectedToViewport(geometry.top.first);
+      final second = transform.projectedToViewport(geometry.top[1]);
+      final partial = selectIsometricElementsInViewportRect(
+        [geometry],
+        transform: transform,
+        marquee: DigitIsometricViewportRect(
+          left: (first.x + second.x) / 2 - 1,
+          top: (first.y + second.y) / 2 - 1,
+          right: (first.x + second.x) / 2 + 1,
+          bottom: (first.y + second.y) / 2 + 1,
+        ),
+      );
+      final distant = selectIsometricElementsInViewportRect(
+        [geometry],
+        transform: transform,
+        marquee: DigitIsometricViewportRect(
+          left: 0,
+          top: 0,
+          right: 8,
+          bottom: 8,
+        ),
+      );
+
+      expect(partial, {'machine-01'});
+      expect(distant, isEmpty);
+    });
+
+    test('marquee handles edge contact and normalizes drag direction', () {
+      final geometry = DigitIsometricElementGeometry.fromElement(
+        _element(),
+        projection: projection,
+      );
+      final transform = DigitIsometricViewportTransform.fit(
+        points: geometry.top,
+        width: 500,
+        height: 400,
+      );
+      final point = transform.projectedToViewport(geometry.top.first);
+      final selected = selectIsometricElementsInViewportRect(
+        [geometry],
+        transform: transform,
+        marquee: DigitIsometricViewportRect(
+          left: point.x + 2,
+          top: point.y + 2,
+          right: point.x - 2,
+          bottom: point.y - 2,
+        ),
+      );
+
+      expect(selected, {'machine-01'});
+    });
+
     test('rejects negative preview height', () {
       expect(
         () => DigitIsometricElementGeometry.fromElement(

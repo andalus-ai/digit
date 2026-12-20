@@ -70,6 +70,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
 
   Offset? _marqueeStart;
   Offset? _marqueeCurrent;
+  bool _marqueeAdditiveMode = false;
+  bool _marqueeToggleMode = false;
 
   List<double> _verticalGuides = const [];
   List<double> _horizontalGuides = const [];
@@ -199,6 +201,54 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     ref.read(studioControllerProvider.notifier).selectMultiple(hits);
   }
 
+  void _finishIsometricMarqueeSelection({
+    required LayoutSchema schema,
+    required List<LayoutElement> visibleElements,
+    required List<DigitLevelDescriptor> visibleLevels,
+    required Map<String, DigitLevelDescriptor> levelsById,
+    required Map<String, String?> levelIdByElement,
+  }) {
+    if (_marqueeStart == null || _marqueeCurrent == null) return;
+    final scene = _buildIsometricSceneGeometry(
+      schema: schema,
+      elements: visibleElements,
+      levels: visibleLevels,
+      hasLevelDescriptors: widget.levels.isNotEmpty,
+      elevationForElement: (id) =>
+          levelsById[levelIdByElement[id]]?.elevation ?? 0,
+    );
+    if (scene.boundsPoints.isEmpty) return;
+    final transform = DigitIsometricViewportTransform.fit(
+      points: scene.boundsPoints,
+      width: schema.canvasSize.width * kPixelsPerMeter,
+      height: schema.canvasSize.depth * kPixelsPerMeter,
+    );
+    final marquee = DigitIsometricViewportRect(
+      left: _marqueeStart!.dx,
+      top: _marqueeStart!.dy,
+      right: _marqueeCurrent!.dx,
+      bottom: _marqueeCurrent!.dy,
+    );
+    final hits = selectIsometricElementsInViewportRect(
+      scene.boxes.map((box) => box.geometry),
+      transform: transform,
+      marquee: marquee,
+    );
+    final controller = ref.read(studioControllerProvider.notifier);
+    final current = ref.read(studioControllerProvider).selectedIds;
+    if (_marqueeToggleMode) {
+      final next = Set<String>.of(current);
+      for (final id in hits) {
+        if (!next.remove(id)) next.add(id);
+      }
+      controller.selectMultiple(next);
+    } else if (_marqueeAdditiveMode) {
+      controller.selectMultiple({...current, ...hits});
+    } else {
+      controller.selectMultiple(hits);
+    }
+  }
+
   Future<void> _showElementContextMenu(BuildContext context, Offset globalPosition, LayoutElement element) async {
     final controller = ref.read(studioControllerProvider.notifier);
     final overlay = Overlay.of(context).context.findRenderObject() as RenderBox;
@@ -278,7 +328,6 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       (level) => levelVisibility.isVisible(level.id),
     ).toList(growable: false);
 
-    _IsometricLayoutPainter? isometricPainter;
     final content = _viewMode == DigitViewMode.scene3D &&
             (widget.multiLevelScene3DBuilder != null || widget.scene3DBuilder != null)
         ? (widget.multiLevelScene3DBuilder != null
@@ -311,7 +360,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
             if (_viewMode == DigitViewMode.isometric)
               Positioned.fill(
                 child: CustomPaint(
-                  painter: isometricPainter = _IsometricLayoutPainter(
+                  painter: _IsometricLayoutPainter(
                     schema: schema.copyWith(elements: visibleElements),
                     selectedIds: state.selectedIds,
                     elevationForElement: (id) =>
@@ -462,13 +511,23 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onPanStart: (details) {
-              if (_viewMode == DigitViewMode.plan2D &&
+              final keyboard = HardwareKeyboard.instance;
+              final isometricMarquee = _viewMode == DigitViewMode.isometric &&
                   isDesign &&
-                  HardwareKeyboard.instance.isShiftPressed) {
+                  (keyboard.isShiftPressed ||
+                      keyboard.isControlPressed ||
+                      keyboard.isMetaPressed);
+              final planMarquee = _viewMode == DigitViewMode.plan2D &&
+                  isDesign &&
+                  keyboard.isShiftPressed;
+              if (isometricMarquee || planMarquee) {
                 final local = _globalToCanvasPixels(details.globalPosition);
                 setState(() {
                   _marqueeStart = local;
                   _marqueeCurrent = local;
+                  _marqueeAdditiveMode = keyboard.isShiftPressed;
+                  _marqueeToggleMode =
+                      keyboard.isControlPressed || keyboard.isMetaPressed;
                 });
               }
             },
@@ -481,28 +540,36 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               }
             },
             onPanEnd: (_) {
-              if (_marqueeStart != null) _finishMarqueeSelection();
+              if (_marqueeStart != null) {
+                if (_viewMode == DigitViewMode.isometric) {
+                  _finishIsometricMarqueeSelection(
+                    schema: schema,
+                    visibleElements: visibleElements,
+                    visibleLevels: visibleLevels,
+                    levelsById: levelsById,
+                    levelIdByElement: levelIdByElement,
+                  );
+                } else {
+                  _finishMarqueeSelection();
+                }
+              }
               setState(() {
                 _marqueeStart = null;
                 _marqueeCurrent = null;
+                _marqueeAdditiveMode = false;
+                _marqueeToggleMode = false;
               });
             },
             onTapUp: (details) {
               if (_viewMode == DigitViewMode.isometric) {
-                final local = _globalToCanvasPixels(details.globalPosition);
-                final painter = isometricPainter;
-                final canvasSize = Size(
-                  schema.canvasSize.width * kPixelsPerMeter,
-                  schema.canvasSize.depth * kPixelsPerMeter,
+                _handleIsometricTap(
+                  details.globalPosition,
+                  schema: schema,
+                  visibleElements: visibleElements,
+                  visibleLevels: visibleLevels,
+                  levelsById: levelsById,
+                  levelIdByElement: levelIdByElement,
                 );
-                final id = local == null || painter == null
-                    ? null
-                    : painter.hitTestElement(local, canvasSize);
-                if (id == null) {
-                  controller.clearSelection();
-                } else {
-                  controller.selectOnly(id);
-                }
               } else {
                 controller.clearSelection();
               }
@@ -731,134 +798,6 @@ class _IsometricLayoutPainter extends CustomPainter {
       canvas.drawLine(point(box.geometry.bottom[2]), point(box.geometry.top[2]), edge);
       canvas.drawLine(point(box.geometry.bottom[3]), point(box.geometry.top[3]), edge);
     }
-  }
-
-  /// Resolves a tap against the same fitted projection used by [paint].
-  ///
-  /// Only visible element faces are selectable; floor outlines remain
-  /// presentation-only. Reverse paint order gives deterministic topmost hits.
-  String? hitTestElement(Offset position, Size size) {
-    final projection = DigitIsometricProjection();
-    final all = <DigitProjectedPoint>[];
-    final facesById = <String, List<List<DigitProjectedPoint>>>{};
-
-    for (final element in schema.elements) {
-      const previewHeight = 0.6;
-      final x = element.position.x;
-      final y = element.position.y;
-      final w = element.size.width;
-      final d = element.size.depth;
-      final centerX = x + w / 2;
-      final centerY = y + d / 2;
-      final radians = element.rotationDeg * math.pi / 180;
-      final cosine = math.cos(radians);
-      final sine = math.sin(radians);
-      final corners = <(double, double)>[
-        (x, y),
-        (x + w, y),
-        (x + w, y + d),
-        (x, y + d),
-      ].map((corner) {
-        final dx = corner.$1 - centerX;
-        final dy = corner.$2 - centerY;
-        return (
-          centerX + dx * cosine - dy * sine,
-          centerY + dx * sine + dy * cosine,
-        );
-      }).toList(growable: false);
-      final elevation = elevationForElement(element.id);
-      final bottom = corners
-          .map((corner) => projection.project(
-                x: corner.$1,
-                y: corner.$2,
-                elevation: elevation,
-              ))
-          .toList(growable: false);
-      final top = corners
-          .map((corner) => projection.project(
-                x: corner.$1,
-                y: corner.$2,
-                elevation: elevation + previewHeight,
-              ))
-          .toList(growable: false);
-      all.addAll(bottom);
-      all.addAll(top);
-      facesById[element.id] = [
-        top,
-        [bottom[0], bottom[1], top[1], top[0]],
-        [bottom[1], bottom[2], top[2], top[1]],
-      ];
-    }
-
-    final floorBounds = !hasLevelDescriptors
-        ? [
-            DigitRect(
-              left: 0,
-              top: 0,
-              width: schema.canvasSize.width,
-              height: schema.canvasSize.depth,
-            ),
-          ]
-        : levels.map((level) => level.planBounds).toList(growable: false);
-    final floorElevations = !hasLevelDescriptors
-        ? const [0.0]
-        : levels.map((level) => level.elevation).toList(growable: false);
-    for (var index = 0; index < floorBounds.length; index++) {
-      final bounds = floorBounds[index];
-      final elevation = floorElevations[index];
-      all.addAll([
-        projection.project(x: bounds.left, y: bounds.top, elevation: elevation),
-        projection.project(x: bounds.right, y: bounds.top, elevation: elevation),
-        projection.project(x: bounds.right, y: bounds.bottom, elevation: elevation),
-        projection.project(x: bounds.left, y: bounds.bottom, elevation: elevation),
-      ]);
-    }
-    if (all.isEmpty || size.isEmpty) return null;
-
-    final minX = all.map((p) => p.x).reduce((a, b) => a < b ? a : b);
-    final maxX = all.map((p) => p.x).reduce((a, b) => a > b ? a : b);
-    final minY = all.map((p) => p.y).reduce((a, b) => a < b ? a : b);
-    final maxY = all.map((p) => p.y).reduce((a, b) => a > b ? a : b);
-    final contentWidth = (maxX - minX).clamp(1.0, double.infinity).toDouble();
-    final contentHeight = (maxY - minY).clamp(1.0, double.infinity).toDouble();
-    const padding = 28.0;
-    final fit = (size.width - padding * 2) / contentWidth;
-    final fitY = (size.height - padding * 2) / contentHeight;
-    final scale = (fit < fitY ? fit : fitY).clamp(0.01, 100.0).toDouble();
-    final offset = Offset(
-      (size.width - contentWidth * scale) / 2 - minX * scale,
-      (size.height - contentHeight * scale) / 2 - minY * scale,
-    );
-    Offset mapPoint(DigitProjectedPoint value) =>
-        Offset(value.x * scale, value.y * scale) + offset;
-
-    bool contains(List<DigitProjectedPoint> polygon) {
-      final points = polygon.map(mapPoint).toList(growable: false);
-      var inside = false;
-      for (var i = 0, j = points.length - 1; i < points.length; j = i++) {
-        final a = points[j];
-        final b = points[i];
-        final cross = (position.dx - a.dx) * (b.dy - a.dy) -
-            (position.dy - a.dy) * (b.dx - a.dx);
-        final within = position.dx >= math.min(a.dx, b.dx) - 0.5 &&
-            position.dx <= math.max(a.dx, b.dx) + 0.5 &&
-            position.dy >= math.min(a.dy, b.dy) - 0.5 &&
-            position.dy <= math.max(a.dy, b.dy) + 0.5;
-        if (cross.abs() <= 0.5 && within) return true;
-        if ((a.dy > position.dy) != (b.dy > position.dy) &&
-            position.dx <
-                (b.dx - a.dx) * (position.dy - a.dy) / (b.dy - a.dy) + a.dx) {
-          inside = !inside;
-        }
-      }
-      return inside;
-    }
-
-    for (final element in schema.elements.reversed) {
-      final faces = facesById[element.id];
-      if (faces != null && faces.any(contains)) return element.id;
-    }
-    return null;
   }
 
   @override
