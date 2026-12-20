@@ -118,15 +118,20 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
       widget.visibleLevelIds == null ||
       widget.visibleLevelIds!.contains(levelId);
 
-  List<DigitSceneBox> get _visibleBoxes =>
-      widget.boxes.where((box) => _isLevelVisible(box.levelId)).toList(growable: false);
+  List<DigitSceneBox> get _visibleBoxes => widget.boxes
+      .where((box) => _isLevelVisible(box.levelId))
+      .toList(growable: false);
 
-  List<DigitSceneAsset> get _visibleAssets =>
-      widget.assets.where((asset) => _isLevelVisible(asset.levelId)).toList(growable: false);
+  List<DigitSceneAsset> get _visibleAssets => widget.assets
+      .where((asset) => _isLevelVisible(asset.levelId))
+      .toList(growable: false);
 
   List<DigitSceneLevel> get _visibleLevels => widget.levels
-      .where((level) =>
-          widget.visibleLevelIds == null || widget.visibleLevelIds!.contains(level.id))
+      .where(
+        (level) =>
+            widget.visibleLevelIds == null ||
+            widget.visibleLevelIds!.contains(level.id),
+      )
       .toList(growable: false);
 
   Set<String> get _liveNodeIds => {
@@ -154,23 +159,37 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
     for (final level in widget.levels) {
       level.validated();
       if (!levelIds.add(level.id)) {
-        throw ArgumentError.value(level.id, 'levels', 'Level IDs must be unique.');
+        throw ArgumentError.value(
+          level.id,
+          'levels',
+          'Level IDs must be unique.',
+        );
       }
     }
     if (widget.visibleLevelIds != null &&
         !levelIds.containsAll(widget.visibleLevelIds!)) {
-      throw ArgumentError('Visible level IDs must reference declared scene levels.');
+      throw ArgumentError(
+        'Visible level IDs must reference declared scene levels.',
+      );
     }
     for (final box in widget.boxes) {
       box.validated();
       if (box.levelId != null && !levelIds.contains(box.levelId)) {
-        throw ArgumentError.value(box.levelId, 'box.levelId', 'Unknown scene level ID.');
+        throw ArgumentError.value(
+          box.levelId,
+          'box.levelId',
+          'Unknown scene level ID.',
+        );
       }
     }
     for (final asset in widget.assets) {
       asset.validated();
       if (asset.levelId != null && !levelIds.contains(asset.levelId)) {
-        throw ArgumentError.value(asset.levelId, 'asset.levelId', 'Unknown scene level ID.');
+        throw ArgumentError.value(
+          asset.levelId,
+          'asset.levelId',
+          'Unknown scene level ID.',
+        );
       }
     }
   }
@@ -456,15 +475,23 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
   @override
   Widget build(BuildContext context) {
     _validateSceneHierarchy();
-    final validBoxes = widget.boxes.map((box) => box.validated()).toList(growable: false);
-    final validAssets = widget.assets.map((asset) => asset.validated()).toList(growable: false);
+    final validBoxes = widget.boxes
+        .map((box) => box.validated())
+        .toList(growable: false);
+    final validAssets = widget.assets
+        .map((asset) => asset.validated())
+        .toList(growable: false);
     final ids = <String>{};
     for (final id in [
       ...validBoxes.map((box) => box.id),
       ...validAssets.map((asset) => asset.id),
     ]) {
       if (!ids.add(id)) {
-        throw ArgumentError.value(id, 'id', 'Scene node IDs must be unique across boxes and assets.');
+        throw ArgumentError.value(
+          id,
+          'id',
+          'Scene node IDs must be unique across boxes and assets.',
+        );
       }
     }
     if (_visibleBoxes.isEmpty && _visibleAssets.isEmpty &&
@@ -487,8 +514,10 @@ class _DigitScene3DViewState extends State<DigitScene3DView> {
             onPointerSignal: (event) {
               if (event is PointerScrollEvent) {
                 setState(() {
-                  _distance = (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
-                      .clamp(1.0, 100000.0).toDouble();
+                  _distance =
+                      (_distance * (event.scrollDelta.dy > 0 ? 1.1 : 0.9))
+                          .clamp(1.0, 100000.0)
+                          .toDouble();
                 });
               }
             },
