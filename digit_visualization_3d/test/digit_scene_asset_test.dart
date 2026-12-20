@@ -116,49 +116,49 @@ void main() {
       expect(level.validated(), same(level));
     });
 
-    test('rejects invalid extents, non-finite elevation and blank identity', () {
-      const invalidWidth = DigitSceneLevel(
-        id: 'level-01',
-        label: 'Ground',
-        centerX: 0,
-        centerY: 0,
-        width: 0,
-        depth: 10,
-        elevation: 0,
-      );
-      const invalidElevation = DigitSceneLevel(
-        id: 'level-02',
-        label: 'First',
-        centerX: 0,
-        centerY: 0,
-        width: 10,
-        depth: 10,
-        elevation: double.infinity,
-      );
-      const blankId = DigitSceneLevel(
-        id: ' ',
-        label: 'Ground',
-        centerX: 0,
-        centerY: 0,
-        width: 10,
-        depth: 10,
-        elevation: 0,
-      );
+    test(
+      'rejects invalid extents, non-finite elevation and blank identity',
+      () {
+        const invalidWidth = DigitSceneLevel(
+          id: 'level-01',
+          label: 'Ground',
+          centerX: 0,
+          centerY: 0,
+          width: 0,
+          depth: 10,
+          elevation: 0,
+        );
+        const invalidElevation = DigitSceneLevel(
+          id: 'level-02',
+          label: 'First',
+          centerX: 0,
+          centerY: 0,
+          width: 10,
+          depth: 10,
+          elevation: double.infinity,
+        );
+        const blankId = DigitSceneLevel(
+          id: ' ',
+          label: 'Ground',
+          centerX: 0,
+          centerY: 0,
+          width: 10,
+          depth: 10,
+          elevation: 0,
+        );
 
-      expect(invalidWidth.validated, throwsArgumentError);
-      expect(invalidElevation.validated, throwsArgumentError);
-      expect(blankId.validated, throwsArgumentError);
-    });
+        expect(invalidWidth.validated, throwsArgumentError);
+        expect(invalidElevation.validated, throwsArgumentError);
+        expect(blankId.validated, throwsArgumentError);
+      },
+    );
   });
 
   group('DigitSceneNodeIdResolver', () {
     test('resolves a primitive mesh by its stable Digit node ID', () {
       final node = Node(name: 'table-01');
 
-      expect(
-        DigitSceneNodeIdResolver.resolve(node, {'table-01'}),
-        'table-01',
-      );
+      expect(DigitSceneNodeIdResolver.resolve(node, {'table-01'}), 'table-01');
     });
 
     test('walks nested GLB mesh ancestors to the owning asset ID', () {
