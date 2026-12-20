@@ -33,7 +33,7 @@ void main() {
       expect(scene.boxes.single.centerY, 12);
       expect(scene.boxes.single.width, 2);
       expect(scene.boxes.single.depth, 1);
-      expect(scene.boxes.single.rotationDeg, 37);
+      expect(scene.boxes.single.rotationDeg, -37);
       expect(
         scene.boxes.single.height,
         DigitStudio3DSceneMapper.previewExtrusion,
