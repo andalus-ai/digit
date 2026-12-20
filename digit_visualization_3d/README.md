@@ -13,6 +13,8 @@ a dependency of Digit Core, Digit Editor, or the 2D Studio package.
   meshes, resolving hits to the owning stable Digit node ID.
 - Sends pointer and semantic selection through the same `onNodeSelected`
   callback; the host remains the owner of selection state.
+- Accepts host-owned `selectedNodeIds` to highlight selected primitive boxes
+  without creating renderer-owned selection state.
 - Exposes semantic node labels and selection callbacks for assistive technology.
 - Converts screen taps to camera rays and resolves the nearest scene-box hit to a stable Digit node ID.
 - Provides renderer-independent nearest-hit ray picking for axis-aligned scene
@@ -187,11 +189,8 @@ membership, permissions and selected-level UI.
 This remains read-only visualization. It does not write transforms back to
 Digit, provide volumetric editing, or replace the editor's selection/session
 model. Pointer selection only reports stable IDs; the host applies its own
-selection, permissions, focus and history rules. Floor/hierarchy mapping,
-GPU lifecycle stress tests and representative-device profiling remain open.
-This is a visualization-only adapter. It does not write transforms back to
-Digit, load imported GLB assets, map floors/hierarchy or provide production
-resource-budget policies. Ray picking is currently axis-aligned geometry-space
-intersection; the current adapter handles tap-to-selection only, while richer
-pointer capture/hover and rotated/imported mesh picking remain future work. Volumetric editing remains MP3 and
-must use the shared editor command/history path.
+selection, permissions, focus and history rules. GPU lifecycle stress tests,
+representative-device profiling, hover/pointer capture, rotated primitive
+bounds and authoritative Studio multi-floor/parent-transform mapping remain
+open. Volumetric editing remains MP3 and must use the shared editor
+command/history path.
