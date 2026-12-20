@@ -12,6 +12,8 @@ dependencies:
     sdk: flutter
   digit_studio:
     path: ../digit_studio
+  alhambra_digit_core:
+    path: ../digit_core
   alhambra_digit_visualization_3d:
     path: ../digit_visualization_3d
 
