@@ -104,7 +104,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - PR #72 and PR #75 are merged; their complete post-merge CI evidence must still be checked before declaring the slice validated.
 - The opt-in paired route now has palette, inspector and layer widget wiring. Save/Open and toolbar undo/redo are already integrated by the paired-screen slice. Generator UI, keyboard shortcuts, operation/view-mode parity and responsive composition remain outstanding. No production route switch is included.
 
-#### D2d.4e — Paired persistence boundary (implementation in progress)
+#### D2d.4e — Paired persistence boundary (merged in PR #88)
 
 - DigitStudioHostController.captureSave() captures a detached complete Studio JSON payload plus document ID, revision and host-generation token. exportJson() remains a synchronous convenience.
 - isDirty compares the active document identity/revision with the last acknowledged save point. Edits, hierarchy changes, undo and redo remain revision-aware.
@@ -124,7 +124,7 @@ Studio retains its production `LayoutCanvas` + `StudioController` route while an
 - The shared `DigitStudioHostEditor` and preset-driven palette commit through the paired host; undo/redo and dirty state are sourced from that same host.
 - Save writes the complete paired JSON. Open uses the typed list only for summaries, then loads the full raw JSON by stable document ID through `PairedLayoutRepository`.
 - Dirty document replacement requires explicit confirmation. The existing `StudioScreen` remains the default route.
-- This is not parity completion: generators, keyboard shortcuts, Operation Viewer, view-mode controls, 3D and responsive/mobile composition remain follow-up slices. The next inspector/layer slice is tracked separately; widget tests and CI must validate the integrated route.
+- This is not parity completion: inspector/layer panels are implemented in D2d.4g, while generators, keyboard shortcuts, Operation Viewer, view-mode controls, 3D and responsive/mobile composition remain follow-up slices. Widget tests and CI must validate the integrated route.
 
 ### D2d.4g — Paired inspector and layer panels
 
