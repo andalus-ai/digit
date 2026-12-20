@@ -6,6 +6,8 @@ import '../../application/digit_studio_host_controller.dart';
 import '../../application/digit_studio_persistence_coordinator.dart';
 import '../../application/repository_providers.dart';
 import '../../domain/domain_preset.dart';
+import '../../domain/generators/generator_registry.dart';
+import 'widgets/digit_studio_generator_dialog.dart';
 import '../editor/digit_studio_shared_editor.dart';
 import 'widgets/paired_inspector_panel.dart';
 import 'widgets/paired_layer_panel.dart';
@@ -154,6 +156,37 @@ class _DigitStudioPairedScreenState
                 onPressed: state.canRedo ? _host.redo : null,
                 icon: const Icon(Icons.redo),
               ),
+              if (GeneratorRegistry.forDomain(state.schema.domainType) case final generator?)
+                IconButton(
+                  tooltip: 'Generate layout',
+                  onPressed: state.mode == StudioMode.design
+                      ? () async {
+                          final generated = await showDialog<LayoutSchema>(
+                            context: context,
+                            builder: (_) => DigitStudioGeneratorDialog(
+                              generator: generator,
+                              base: state.schema,
+                            ),
+                          );
+                          if (generated == null || !mounted) return;
+                          try {
+                            _host.applyGeneratedSchema(generated);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Generated ${generated.elements.length} elements',
+                                ),
+                              ),
+                            );
+                          } catch (error) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Generation failed: $error')),
+                            );
+                          }
+                        }
+                      : null,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                ),
               IconButton(
                 tooltip: 'Save paired document',
                 onPressed: _save,
