@@ -50,7 +50,15 @@ final class DigitSceneBox {
         'Level ID cannot be blank.',
       );
     }
-    final values = [centerX, centerY, elevation, width, depth, height, rotationDeg];
+    final values = [
+      centerX,
+      centerY,
+      elevation,
+      width,
+      depth,
+      height,
+      rotationDeg,
+    ];
     if (values.any((value) => !value.isFinite)) {
       throw ArgumentError(
         'Scene box coordinates and dimensions must be finite.',
