@@ -111,10 +111,10 @@ class DigitRotationHandle extends StatefulWidget {
   final double keyboardStepDegrees;
 
   @override
-  State<DigitRotationHandle> createState() => _DigitRotationHandleState();
+  State<DigitRotationHandle> createState() => _LayoutRotationHandleState();
 }
 
-class _DigitRotationHandleState extends State<DigitRotationHandle> {
+class _LayoutRotationHandleState extends State<DigitRotationHandle> {
   Offset? _startPointer;
   double _startDegrees = 0;
   double _previewDegrees = 0;
@@ -216,6 +216,7 @@ class _DigitRotationHandleState extends State<DigitRotationHandle> {
   }
 }
 
-/// Compatibility names retained for existing editor integrations.
+
+/// Backward-compatible Layout names for existing editor consumers.
 typedef LayoutRotationSnapSettings = DigitRotationSnapSettings;
 typedef LayoutRotationHandle = DigitRotationHandle;

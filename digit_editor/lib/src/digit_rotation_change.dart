@@ -40,5 +40,6 @@ class DigitRotationChange {
   bool get isNoOp => deltaDegrees.abs() < 0.000001;
 }
 
-/// Compatibility name retained for existing editor integrations.
+
+/// Backward-compatible transaction name for existing editor consumers.
 typedef LayoutRotationChange = DigitRotationChange;
