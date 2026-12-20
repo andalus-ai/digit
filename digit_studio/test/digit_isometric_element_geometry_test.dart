@@ -18,7 +18,7 @@ LayoutElement _element({
 
 void main() {
   group('DigitIsometricElementGeometry', () {
-    const projection = DigitIsometricProjection();
+    final projection = DigitIsometricProjection();
 
     test('projects rotated footprint into matching bottom and top faces', () {
       final geometry = DigitIsometricElementGeometry.fromElement(
