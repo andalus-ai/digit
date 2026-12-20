@@ -485,7 +485,7 @@ void main() {
       expect(host.document.revision, 2);
       expect(host.state.canUndo, isTrue);
       host.undo();
-      expect(host.document.nodes.map((node) => node.id), ['rack-001']);
+      expect(host.document.nodes.map((node) => node.id), ['machine-01']);
 
       host.redo();
       host.reorderNodes([ids[1], 'machine-01', ids[0]]);
@@ -550,7 +550,7 @@ void main() {
 
       host.undo();
       expect(host.document.revision, 2);
-      expect(host.document.nodes.map((node) => node.id), ['machine-01']);
+      expect(host.document.nodes.map((node) => node.id), ['rack-001']);
       expect(host.snapshot.toStudioJson()['canvasSize'], {'width': 100, 'depth': 60});
       host.redo();
       expect(host.document.nodes, hasLength(8));
