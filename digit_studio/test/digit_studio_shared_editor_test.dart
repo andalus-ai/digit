@@ -230,12 +230,12 @@ void main() {
 
     await tester.dragFrom(
       tester.getTopLeft(_canvasSurface()) + const Offset(50, 40),
-      const Offset(17, 7),
+      const Offset(30, 20),
     );
     await tester.pumpAndSettle();
 
-    expect(host.document.nodeById('table-01')!.geometry.left, 27);
-    expect(host.document.nodeById('table-01')!.geometry.top, 17);
+    expect(host.document.nodeById('table-01')!.geometry.left, 40);
+    expect(host.document.nodeById('table-01')!.geometry.top, 30);
     expect(host.document.revision, 1);
     expect(host.state.canUndo, isTrue);
   });
