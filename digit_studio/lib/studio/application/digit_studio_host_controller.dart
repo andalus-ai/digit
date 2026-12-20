@@ -8,11 +8,6 @@ import 'digit_studio_editor_session.dart';
 import 'studio_state.dart';
 
 /// Read-only UI projection of the session-backed Studio host.
-///
-/// The paired snapshot remains the sole owner of the paired Core document, Studio
-/// sidecar and document history. [schema] is a compatibility projection for
-/// existing Studio widgets; it must never be edited and written back as a
-/// second source of truth.
 final class DigitStudioHostState {
   DigitStudioHostState({
     required this.snapshot,
@@ -32,11 +27,8 @@ final class DigitStudioHostState {
 
   LayoutDocument get document => snapshot.document;
 
-  /// A compatibility view for existing Studio presentation code.
-  ///
-  /// Mutations must be sent to [DigitStudioHostController], never applied to
-  /// this projected schema. The paired session remains lossless even when
-  /// this typed view omits extension fields.
+  /// Compatibility projection for existing Studio presentation code.
+  /// Mutations must be sent to the host, never written back to this schema.
   LayoutSchema get schema {
     final json = snapshot.toStudioJson();
     return LayoutSchema.fromJson(json.cast<String, dynamic>());
@@ -45,9 +37,9 @@ final class DigitStudioHostState {
 
 /// Session-backed host boundary for the opt-in shared-editor route.
 ///
-/// This controller intentionally does not replace [StudioController] or the
-/// production Studio route yet. It proves the single-document/single-history
-/// contract before commands and widgets are migrated in later slices.
+/// The controller owns the only active document history. Selection, mode and
+/// snapping are transient UI state; Studio-only metadata remains in the
+/// paired adapter sidecar.
 final class DigitStudioHostController extends ChangeNotifier {
   DigitStudioHostController._(this._session);
 
@@ -65,6 +57,7 @@ final class DigitStudioHostController extends ChangeNotifier {
   Set<String> _selectedNodeIds = const {};
   StudioMode _mode = StudioMode.design;
   bool _snapToGrid = true;
+  int _nodeIdCounter = 0;
 
   DigitStudioHostState get state => DigitStudioHostState(
         snapshot: _session.snapshot,
@@ -80,10 +73,7 @@ final class DigitStudioHostController extends ChangeNotifier {
   DigitStudioDocument get snapshot => _session.snapshot;
 
   /// Commits one completed document operation to the only active history.
-  ///
-  /// Pointer previews must not call this method. The editor should call it
-  /// once after a gesture completes, using the revision captured at gesture
-  /// start. Stale edits are rejected by [DigitStudioEditorSession].
+  /// Pointer previews must not call this method.
   DigitStudioDocument commit(
     LayoutDocument next, {
     required int expectedRevision,
@@ -106,8 +96,12 @@ final class DigitStudioHostController extends ChangeNotifier {
     final schema = state.schema;
     final id = _nextNodeId(type.id);
     final grid = _snapToGrid ? schema.gridSize : 0.0;
-    final left = grid > 0 ? (position.x / grid).roundToDouble() * grid : position.x;
-    final top = grid > 0 ? (position.y / grid).roundToDouble() * grid : position.y;
+    final left = grid > 0
+        ? (position.x / grid).roundToDouble() * grid
+        : position.x;
+    final top = grid > 0
+        ? (position.y / grid).roundToDouble() * grid
+        : position.y;
     final next = _session.document.addNode(
       LayoutNode(
         id: id,
@@ -164,10 +158,12 @@ final class DigitStudioHostController extends ChangeNotifier {
     _requireDesignMode();
     final node = _session.document.nodeById(nodeId);
     if (node == null || node.isLocked == locked) return;
-    _commitIfChanged(_session.document.updateNode(node.copyWith(isLocked: locked)));
+    _commitIfChanged(
+      _session.document.updateNode(node.copyWith(isLocked: locked)),
+    );
   }
 
-  /// Deletes selected nodes in one atomic revision.
+  /// Deletes several nodes in one atomic revision.
   void removeNodes(Iterable<String> nodeIds) {
     _requireDesignMode();
     final ids = nodeIds.toSet();
@@ -185,7 +181,9 @@ final class DigitStudioHostController extends ChangeNotifier {
 
   void _requireDesignMode() {
     if (_mode != StudioMode.design) {
-      throw StateError('Studio document edits are disabled in Operation Viewer mode.');
+      throw StateError(
+        'Studio document edits are disabled in Operation Viewer mode.',
+      );
     }
   }
 
@@ -194,69 +192,11 @@ final class DigitStudioHostController extends ChangeNotifier {
     String candidate;
     do {
       _nodeIdCounter++;
-      candidate = '
-    if (!_session.canUndo) return null;
-    final restored = _session.undo();
-    _pruneSelection();
-    notifyListeners();
-    return restored;
-  }
-
-  DigitStudioDocument? redo() {
-    if (!_session.canRedo) return null;
-    final restored = _session.redo();
-    _pruneSelection();
-    notifyListeners();
-    return restored;
-  }
-
-  /// Replaces Core document and sidecar together, resetting document history.
-  ///
-  /// Construct the new session before assigning it so malformed input cannot
-  /// partially replace the currently active document.
-  void replaceJson(Map<String, Object?> studioJson) {
-    final replacement = DigitStudioEditorSession.openJson(studioJson);
-    _session = replacement;
-    _selectedNodeIds = const {};
-    notifyListeners();
-  }
-
-  /// Selection is transient UI state and never creates a document revision.
-  void setSelection(Iterable<String> nodeIds) {
-    final validIds = _session.document.nodes.map((node) => node.id).toSet();
-    final next = nodeIds.where(validIds.contains).toSet();
-    if (setEquals(_selectedNodeIds, next)) return;
-    _selectedNodeIds = Set.unmodifiable(next);
-    notifyListeners();
-  }
-
-  void clearSelection() => setSelection(const []);
-
-  void setMode(StudioMode mode) {
-    if (_mode == mode) return;
-    _mode = mode;
-    notifyListeners();
-  }
-
-  void setSnapToGrid(bool enabled) {
-    if (_snapToGrid == enabled) return;
-    _snapToGrid = enabled;
-    notifyListeners();
-  }
-
-  void _pruneSelection() {
-    final validIds = _session.document.nodes.map((node) => node.id).toSet();
-    _selectedNodeIds = Set.unmodifiable(
-      _selectedNodeIds.where(validIds.contains),
-    );
-  }
-}
- + kind + '-' + _nodeIdCounter.toString().padLeft(4, '0');
+      candidate =
+          kind + '-' + _nodeIdCounter.toString().padLeft(4, '0');
     } while (existing.contains(candidate));
     return candidate;
   }
-
-  int _nodeIdCounter = 0;
 
   DigitStudioDocument? undo() {
     if (!_session.canUndo) return null;
@@ -282,6 +222,7 @@ final class DigitStudioHostController extends ChangeNotifier {
     final replacement = DigitStudioEditorSession.openJson(studioJson);
     _session = replacement;
     _selectedNodeIds = const {};
+    _nodeIdCounter = 0;
     notifyListeners();
   }
 
