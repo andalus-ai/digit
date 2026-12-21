@@ -9,6 +9,117 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 void main() {
+
+  testWidgets(
+    'host level configuration updates cancel gestures without resetting view or selection',
+    (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final controller = container.read(studioControllerProvider.notifier);
+      final schema = LayoutSchema(
+        id: 'host-config-lifecycle',
+        name: 'Host config lifecycle',
+        domainType: 'warehouse',
+        canvasSize: const Size2D(12, 8),
+        gridSize: 1,
+        updatedAt: DateTime.utc(2026, 12, 21),
+        elements: const [
+          LayoutElement(
+            id: 'stable-rack',
+            typeId: 'rack',
+            label: 'Stable rack',
+            position: Point2D(4, 3),
+            size: Size2D(2, 1.5),
+          ),
+        ],
+      );
+      controller.importJson(jsonEncode(schema.toJson()));
+      controller.selectOnly('stable-rack');
+      final screenKey = GlobalKey();
+      final initialLevel = DigitLevelDescriptor(
+        id: 'ground',
+        label: 'Ground',
+        planBounds: const DigitRect(
+          left: 0,
+          top: 0,
+          width: 12,
+          height: 8,
+        ),
+        elevation: 0,
+      );
+
+      Widget buildScreen(DigitLevelDescriptor level) {
+        return UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: StudioScreen(
+              key: screenKey,
+              levels: [level],
+              levelIdForElement: (_) => 'ground',
+            ),
+          ),
+        );
+      }
+
+      await tester.pumpWidget(buildScreen(initialLevel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Isometric'));
+      await tester.pumpAndSettle();
+
+      final painterFinder = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter.toString().contains('_IsometricLayoutPainter'),
+      );
+      final canvasRect = tester.getRect(painterFinder);
+      final start = canvasRect.topLeft + const Offset(18, 18);
+      final end = canvasRect.topLeft + const Offset(110, 90);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      final gesture = await tester.startGesture(start);
+      await gesture.moveTo(end, timeStamp: const Duration(milliseconds: 250));
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('digit-canvas-marquee-overlay')),
+        findsOneWidget,
+      );
+
+      final updatedLevel = DigitLevelDescriptor(
+        id: 'ground',
+        label: 'Ground (revised)',
+        planBounds: const DigitRect(
+          left: 0,
+          top: 0,
+          width: 12,
+          height: 8,
+        ),
+        elevation: 0.5,
+      );
+      await tester.pumpWidget(buildScreen(updatedLevel));
+      await tester.pump();
+
+      expect(
+        find.byKey(const ValueKey('digit-canvas-marquee-overlay')),
+        findsNothing,
+      );
+      expect(painterFinder, findsOneWidget);
+      expect(
+        container.read(studioControllerProvider).selectedIds,
+        {'stable-rack'},
+      );
+      expect(
+        container.read(studioControllerProvider).schema.elements.single.position,
+        schema.elements.single.position,
+      );
+      expect(container.read(studioControllerProvider).canUndo, isFalse);
+
+      await gesture.cancel();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+    },
+  );
+
+
   group('Digit Studio domain presets', () {
     test('includes the first and planned reusable domains', () {
       final ids = DomainPresets.all.map((preset) => preset.id).toSet();
