@@ -20,7 +20,7 @@ import 'widgets/studio_toolbar.dart';
 /// - Operation Viewer (operate mode): canvas · operations panel — a
 ///   read-only status view with a legend, utilization stats and an
 ///   optional simulated live feed.
-class StudioScreen extends ConsumerWidget {
+class StudioScreen extends ConsumerStatefulWidget {
   const StudioScreen({
     super.key,
     this.scene3DBuilder,
@@ -43,18 +43,25 @@ class StudioScreen extends ConsumerWidget {
   final StudioElementLevelResolver? levelIdForElement;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final canvasKey = GlobalKey<LayoutCanvasState>();
+  ConsumerState<StudioScreen> createState() => _StudioScreenState();
+}
+
+class _StudioScreenState extends ConsumerState<StudioScreen> {
+  final GlobalKey<LayoutCanvasState> _canvasKey =
+      GlobalKey<LayoutCanvasState>();
+
+  @override
+  Widget build(BuildContext context) {
     final mode = ref.watch(studioControllerProvider.select((s) => s.mode));
-    for (final level in levels) {
+    for (final level in widget.levels) {
       level.validated();
     }
 
     return Scaffold(
       appBar: StudioToolbar(
-        canvasKey: canvasKey,
-        supports3D: scene3DBuilder != null || multiLevelScene3DBuilder != null,
-        levels: levels,
+        canvasKey: _canvasKey,
+        supports3D: widget.scene3DBuilder != null || widget.multiLevelScene3DBuilder != null,
+        levels: widget.levels,
       ),
       body: StudioKeyboardShortcuts(
         child: Row(
@@ -62,11 +69,11 @@ class StudioScreen extends ConsumerWidget {
             if (mode == StudioMode.design) const ElementPalette(),
             Expanded(
               child: LayoutCanvas(
-                key: canvasKey,
-                scene3DBuilder: scene3DBuilder,
-                multiLevelScene3DBuilder: multiLevelScene3DBuilder,
-                levels: levels,
-                levelIdForElement: levelIdForElement,
+                key: _canvasKey,
+                scene3DBuilder: widget.scene3DBuilder,
+                multiLevelScene3DBuilder: widget.multiLevelScene3DBuilder,
+                levels: widget.levels,
+                levelIdForElement: widget.levelIdForElement,
               ),
             ),
             if (mode == StudioMode.design) const InspectorPanel(),

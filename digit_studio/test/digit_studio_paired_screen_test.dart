@@ -1,5 +1,6 @@
 import 'package:digit_studio/digit_studio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,11 +35,109 @@ void main() {
     await tester.pump();
 
     expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+    expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+
+    final labelField = find.byKey(
+      const ValueKey('paired-node-label-table_2-0001'),
+    );
+    expect(labelField, findsOneWidget);
+    await tester.enterText(labelField, 'Dining table');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(find.text('Dining table'), findsWidgets);
+
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paired-layer-list')), findsOneWidget);
+    expect(find.text('Dining table'), findsWidgets);
+
+    await tester.tap(find.text('Inspector'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save paired document'));
     await tester.pumpAndSettle();
 
     expect(find.text('Layout saved'), findsOneWidget);
     expect(find.byTooltip('All changes saved'), findsOneWidget);
+  });
+
+  testWidgets('paired keyboard duplicate and undo use host history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Layers'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('table_2-0002'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('table_2-0002'), findsNothing);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyY);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyY);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('table_2-0002'), findsOneWidget);
+  });
+
+  testWidgets('paired screen applies the registered domain generator', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Generate layout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Dining Floor'), findsOneWidget);
+    expect(find.byKey(const ValueKey('generator-param-rows')), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-rows')),
+      '1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-columns')),
+      '1',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('generator-param-seatsPerTable')),
+      '2',
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('3 elements'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('apply-domain-generator')));
+    await tester.pumpAndSettle();
+    expect(find.text('Generated 3 elements'), findsOneWidget);
+    expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Unsaved changes'), findsOneWidget);
   });
 
   testWidgets('paired screen opens saved layouts through paired JSON loader', (

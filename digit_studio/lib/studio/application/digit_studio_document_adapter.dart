@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:alhambra_digit_core/digit_core.dart';
 
 import '../domain/digit_schema.dart';
+import '../domain/geometry.dart';
 
 /// A Core document paired with the Studio-owned fields that Core deliberately
 /// does not model (domain preset, canvas/grid metadata, hierarchy and status).
@@ -143,6 +144,32 @@ final class DigitStudioDocument {
     payload['elements'] = elements;
     return DigitStudioDocument._(document, payload);
   }
+  /// Updates generated canvas metadata without moving it into the Core model.
+  DigitStudioDocument withGeneratedCanvas({
+    required Size2D canvasSize,
+    required double gridSize,
+    required Map<String, String?> parentIds,
+  }) {
+    // Validate hierarchy against the generated document first, then create a
+    // clean sidecar. Deterministic generator IDs may overlap old IDs; retaining
+    // those old element maps would accidentally copy runtime status/bindings.
+    final validated = withParents(parentIds);
+    final payload = _copyMap(validated._studioPayload);
+    payload['canvasSize'] = {
+      'width': canvasSize.width,
+      'depth': canvasSize.depth,
+    };
+    payload['gridSize'] = gridSize;
+    payload['elements'] = document.nodes.map((node) {
+      final parentId = parentIds[node.id];
+      return <String, Object?>{
+        'id': node.id,
+        if (parentId != null) 'parentId': parentId,
+      };
+    }).toList(growable: false);
+    return DigitStudioDocument._(document, payload);
+  }
+
 }
 
 /// Lossless bridge between Studio's persisted JSON contract and Digit Core.

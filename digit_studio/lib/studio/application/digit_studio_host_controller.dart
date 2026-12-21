@@ -420,6 +420,64 @@ final class DigitStudioHostController extends ChangeNotifier {
     return List.unmodifiable(inserted);
   }
 
+  /// Replaces the authored element set with a domain generator result.
+  ///
+  /// The generated Core nodes, Studio hierarchy and canvas dimensions are
+  /// committed together as one paired history entry. Runtime status and
+  /// business bindings are not copied from the previous layout.
+  void applyGeneratedSchema(LayoutSchema generated) {
+    _requireDesignMode();
+    final currentSchema = state.schema;
+    if (generated.id != document.id) {
+      throw ArgumentError('Generated layouts must retain the active document ID.');
+    }
+    if (generated.domainType != currentSchema.domainType) {
+      throw ArgumentError('A generator cannot change the active domain preset.');
+    }
+    if (generated.gridSize <= 0 ||
+        generated.canvasSize.width <= 0 ||
+        generated.canvasSize.depth <= 0) {
+      throw ArgumentError('Generated canvas dimensions and grid must be positive.');
+    }
+
+    final nodes = generated.elements.map((element) {
+      return LayoutNode(
+        id: element.id,
+        kind: element.typeId,
+        name: element.label.isEmpty ? null : element.label,
+        geometry: LayoutRect(
+          left: element.position.x,
+          top: element.position.y,
+          width: element.size.width,
+          height: element.size.depth,
+        ).validated(),
+        transform: DigitTransform(
+          rotationDegrees: element.rotationDeg,
+        ).validated(),
+        isLocked: element.locked,
+        properties: Map<String, Object?>.from(element.properties),
+      );
+    }).toList(growable: false);
+    final parentIds = <String, String?>{
+      for (final element in generated.elements) element.id: element.parentId,
+    };
+    final next = LayoutDocument(
+      id: document.id,
+      nodes: nodes,
+      revision: document.revision + 1,
+    );
+    _session.commitGenerated(
+      next: next,
+      parentIds: parentIds,
+      canvasSize: generated.canvasSize,
+      gridSize: generated.gridSize,
+      expectedRevision: document.revision,
+    );
+    _selectedNodeIds = const {};
+    _nodeIdCounter = 0;
+    notifyListeners();
+  }
+
   String _nextGroupId() {
     final existing = _session.document.nodes
         .map((node) => node.groupId)

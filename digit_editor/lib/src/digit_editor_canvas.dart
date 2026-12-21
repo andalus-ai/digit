@@ -43,6 +43,7 @@ class LayoutEditorCanvas extends StatefulWidget {
     this.canRedo = false,
     this.onUndoRequested,
     this.onRedoRequested,
+    this.enableKeyboardShortcuts = true,
     this.rotationDegrees = 0,
     this.rotationSnapSettings = const LayoutRotationSnapSettings(),
     this.onRotationPreviewChanged,
@@ -86,6 +87,8 @@ class LayoutEditorCanvas extends StatefulWidget {
   /// Requests a host-owned undo/redo operation in controlled mode.
   final VoidCallback? onUndoRequested;
   final VoidCallback? onRedoRequested;
+  /// Disables canvas-local key commands when an embedding host owns routing.
+  final bool enableKeyboardShortcuts;
   /// Current shared rotation angle for the selected set, supplied by the host.
   final double rotationDegrees;
   final LayoutRotationSnapSettings rotationSnapSettings;
@@ -590,6 +593,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (!widget.enableKeyboardShortcuts) return KeyEventResult.ignored;
     if (event is! KeyDownEvent) return KeyEventResult.ignored;
     final command = HardwareKeyboard.instance.isControlPressed ||
         HardwareKeyboard.instance.isMetaPressed;

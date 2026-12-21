@@ -52,6 +52,73 @@ class LayoutCanvas extends ConsumerStatefulWidget {
 }
 
 class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
+  @override
+  void didUpdateWidget(covariant LayoutCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final state = ref.read(studioControllerProvider);
+    final levelConfigurationChanged =
+        !_sameLevelConfiguration(oldWidget.levels, widget.levels) ||
+        !_sameElementLevelMapping(
+          oldWidget.levelIdForElement,
+          widget.levelIdForElement,
+          state.schema.elements.map((element) => element.id),
+        );
+    final rendererAvailabilityChanged =
+        (oldWidget.scene3DBuilder == null &&
+            oldWidget.multiLevelScene3DBuilder == null) !=
+        (widget.scene3DBuilder == null &&
+            widget.multiLevelScene3DBuilder == null);
+
+    if (levelConfigurationChanged || rendererAvailabilityChanged) {
+      _resetTransientCanvasInteraction();
+    }
+    if (_viewMode == DigitViewMode.scene3D &&
+        widget.scene3DBuilder == null &&
+        widget.multiLevelScene3DBuilder == null) {
+      _viewMode = DigitViewMode.plan2D;
+    }
+  }
+
+  bool _sameLevelConfiguration(
+    List<DigitLevelDescriptor> a,
+    List<DigitLevelDescriptor> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var index = 0; index < a.length; index++) {
+      final left = a[index];
+      final right = b[index];
+      if (left.id != right.id ||
+          left.label != right.label ||
+          left.elevation != right.elevation ||
+          left.planBounds != right.planBounds) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _sameElementLevelMapping(
+    StudioElementLevelResolver? a,
+    StudioElementLevelResolver? b,
+    Iterable<String> elementIds,
+  ) {
+    for (final id in elementIds) {
+      if (a?.call(id) != b?.call(id)) return false;
+    }
+    return true;
+  }
+
+  void _resetTransientCanvasInteraction() {
+    _marqueeStart = null;
+    _marqueeCurrent = null;
+    _marqueeAdditiveMode = false;
+    _marqueeToggleMode = false;
+    _panGestureViewMode = null;
+    _verticalGuides = const [];
+    _horizontalGuides = const [];
+  }
+
+
   DigitViewMode _viewMode = DigitViewMode.plan2D;
 
   DigitViewMode get viewMode => _viewMode;
@@ -62,7 +129,17 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         widget.scene3DBuilder == null &&
         widget.multiLevelScene3DBuilder == null) return;
     if (_viewMode == mode) return;
-    setState(() => _viewMode = mode);
+    setState(() {
+      _viewMode = mode;
+      // A marquee is expressed in the active view's coordinate space. Never
+      // carry its preview or modifier policy into another projection.
+      _marqueeStart = null;
+      _marqueeCurrent = null;
+      _marqueeAdditiveMode = false;
+      _marqueeToggleMode = false;
+      _verticalGuides = const [];
+      _horizontalGuides = const [];
+    });
   }
   final GlobalKey _contentKey = GlobalKey();
   Offset _panOffset = Offset.zero;
@@ -72,6 +149,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   Offset? _marqueeCurrent;
   bool _marqueeAdditiveMode = false;
   bool _marqueeToggleMode = false;
+  DigitViewMode? _panGestureViewMode;
 
   List<double> _verticalGuides = const [];
   List<double> _horizontalGuides = const [];
@@ -88,6 +166,23 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
         _zoom = 1.0;
         _panOffset = Offset.zero;
       });
+
+  void _clearMarqueeGesture() {
+    if (_marqueeStart == null &&
+        _marqueeCurrent == null &&
+        !_marqueeAdditiveMode &&
+        !_marqueeToggleMode &&
+        _panGestureViewMode == null) {
+      return;
+    }
+    setState(() {
+      _marqueeStart = null;
+      _marqueeCurrent = null;
+      _marqueeAdditiveMode = false;
+      _marqueeToggleMode = false;
+      _panGestureViewMode = null;
+    });
+  }
 
   Offset? _globalToCanvasPixels(Offset global) {
     final box = _contentKey.currentContext?.findRenderObject() as RenderBox?;
@@ -455,6 +550,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
                 child: IgnorePointer(
                   child: Container(
+                    key: const ValueKey('digit-canvas-marquee-overlay'),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
                       border: Border.all(color: Theme.of(context).colorScheme.primary),
@@ -508,6 +604,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
             onPanStart: (details) {
+              _panGestureViewMode = _viewMode;
               final keyboard = HardwareKeyboard.instance;
               final isometricMarquee = _viewMode == DigitViewMode.isometric &&
                   isDesign &&
@@ -529,6 +626,10 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               }
             },
             onPanUpdate: (details) {
+              // A pointer can remain down while the toolbar changes views.
+              // Ignore the remainder of that gesture rather than applying
+              // coordinates from its original projection to the new one.
+              if (_panGestureViewMode != _viewMode) return;
               if (_marqueeStart != null) {
                 final local = _globalToCanvasPixels(details.globalPosition);
                 setState(() => _marqueeCurrent = local);
@@ -537,7 +638,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               }
             },
             onPanEnd: (_) {
-              if (_marqueeStart != null) {
+              if (_panGestureViewMode == _viewMode &&
+                  _marqueeStart != null) {
                 if (_viewMode == DigitViewMode.isometric) {
                   _finishIsometricMarqueeSelection(
                     schema: schema,
@@ -550,13 +652,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                   _finishMarqueeSelection();
                 }
               }
-              setState(() {
-                _marqueeStart = null;
-                _marqueeCurrent = null;
-                _marqueeAdditiveMode = false;
-                _marqueeToggleMode = false;
-              });
+              _clearMarqueeGesture();
             },
+            onPanCancel: _clearMarqueeGesture,
             onTapUp: (details) {
               if (_viewMode == DigitViewMode.isometric) {
                 _handleIsometricTap(

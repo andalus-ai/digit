@@ -1,17 +1,24 @@
 import 'package:alhambra_digit_core/digit_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/digit_studio_host_controller.dart';
 import '../../application/digit_studio_persistence_coordinator.dart';
 import '../../application/repository_providers.dart';
 import '../../domain/domain_preset.dart';
+import '../../domain/digit_schema.dart';
+import '../../domain/generators/generator_registry.dart';
+import '../../application/studio_state.dart';
+import 'widgets/digit_studio_generator_dialog.dart';
 import '../editor/digit_studio_shared_editor.dart';
+import 'widgets/paired_inspector_panel.dart';
+import 'widgets/paired_layer_panel.dart';
 
 /// Opt-in Studio route backed by the paired Core + Studio document session.
 ///
 /// The legacy Studio screen remains the default route until this screen has
-/// equivalent inspector, generator, operation-viewer and optional 3D support.
+/// equivalent generator, keyboard, operation-viewer, responsive and optional 3D support.
 /// The caller supplies the complete Studio JSON so unknown extension fields
 /// are retained from the moment the document is opened.
 class DigitStudioPairedScreen extends ConsumerStatefulWidget {
@@ -115,6 +122,82 @@ class _DigitStudioPairedScreenState
     }
   }
 
+  KeyEventResult _handleKeyboardEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    // Preserve native text editing shortcuts (undo, select-all, etc.).
+    final focusedContext = FocusManager.instance.primaryFocus?.context;
+    final textEditingFocused =
+        focusedContext?.widget is EditableText ||
+        focusedContext?.findAncestorWidgetOfExactType<EditableText>() != null;
+    if (textEditingFocused) return KeyEventResult.ignored;
+
+    final keyboard = HardwareKeyboard.instance;
+    final command = keyboard.isControlPressed || keyboard.isMetaPressed;
+    final shift = keyboard.isShiftPressed;
+    final key = event.logicalKey;
+    final selected = _host.state.selectedNodeIds;
+
+    if (command) {
+      if (key == LogicalKeyboardKey.keyS) {
+        _save();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyO) {
+        _open();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyZ) {
+        if (shift) {
+          _host.redo();
+        } else {
+          _host.undo();
+        }
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyY) {
+        _host.redo();
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyD && selected.isNotEmpty) {
+        _runDocumentCommand(() => _host.duplicateNodes(selected));
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.keyG && selected.length > 1) {
+        _runDocumentCommand(() {
+          if (shift) {
+            _host.ungroupNodes(selected);
+          } else {
+            _host.groupNodes(selected);
+          }
+        });
+        return KeyEventResult.handled;
+      }
+    }
+
+    if (!command &&
+        selected.isNotEmpty &&
+        (key == LogicalKeyboardKey.delete ||
+            key == LogicalKeyboardKey.backspace)) {
+      _runDocumentCommand(() => _host.removeNodesCascade(selected));
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _runDocumentCommand(VoidCallback command) {
+    try {
+      command();
+    } on StateError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message.toString())),
+      );
+    } on ArgumentError catch (error) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error.message?.toString() ?? 'Command failed')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -122,7 +205,11 @@ class _DigitStudioPairedScreenState
       builder: (context, _) {
         final state = _host.state;
         final preset = DomainPresets.byId(state.schema.domainType);
-        return Scaffold(
+        final generator = GeneratorRegistry.forDomain(state.schema.domainType);
+        return Focus(
+          autofocus: true,
+          onKeyEvent: _handleKeyboardEvent,
+          child: Scaffold(
           appBar: AppBar(
             title: Row(
               mainAxisSize: MainAxisSize.min,
@@ -152,6 +239,37 @@ class _DigitStudioPairedScreenState
                 onPressed: state.canRedo ? _host.redo : null,
                 icon: const Icon(Icons.redo),
               ),
+              if (generator != null)
+                IconButton(
+                  tooltip: 'Generate layout',
+                  onPressed: state.mode == StudioMode.design
+                      ? () async {
+                          final generated = await showDialog<LayoutSchema>(
+                            context: context,
+                            builder: (_) => DigitStudioGeneratorDialog(
+                              generator: generator,
+                              base: state.schema,
+                            ),
+                          );
+                          if (generated == null || !mounted) return;
+                          try {
+                            _host.applyGeneratedSchema(generated);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'Generated ${generated.elements.length} elements',
+                                ),
+                              ),
+                            );
+                          } catch (error) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Generation failed: $error')),
+                            );
+                          }
+                        }
+                      : null,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                ),
               IconButton(
                 tooltip: 'Save paired document',
                 onPressed: _save,
@@ -184,7 +302,33 @@ class _DigitStudioPairedScreenState
                   preset: preset,
                 ),
               ),
+              const VerticalDivider(width: 1),
+              SizedBox(
+                width: 292,
+                child: DefaultTabController(
+                  length: 2,
+                  child: Column(
+                    children: [
+                      const TabBar(
+                        tabs: [
+                          Tab(text: 'Inspector', icon: Icon(Icons.tune)),
+                          Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
+                        ],
+                      ),
+                      Expanded(
+                        child: TabBarView(
+                          children: [
+                            DigitStudioPairedInspectorPanel(host: _host),
+                            DigitStudioPairedLayerPanel(host: _host),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
+          ),
           ),
         );
       },
