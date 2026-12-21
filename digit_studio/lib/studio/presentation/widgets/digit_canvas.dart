@@ -52,6 +52,73 @@ class LayoutCanvas extends ConsumerStatefulWidget {
 }
 
 class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
+  @override
+  void didUpdateWidget(covariant LayoutCanvas oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final state = ref.read(studioControllerProvider);
+    final levelConfigurationChanged =
+        !_sameLevelConfiguration(oldWidget.levels, widget.levels) ||
+        !_sameElementLevelMapping(
+          oldWidget.levelIdForElement,
+          widget.levelIdForElement,
+          state.schema.elements.map((element) => element.id),
+        );
+    final rendererAvailabilityChanged =
+        (oldWidget.scene3DBuilder == null &&
+            oldWidget.multiLevelScene3DBuilder == null) !=
+        (widget.scene3DBuilder == null &&
+            widget.multiLevelScene3DBuilder == null);
+
+    if (levelConfigurationChanged || rendererAvailabilityChanged) {
+      _resetTransientCanvasInteraction();
+    }
+    if (_viewMode == DigitViewMode.scene3D &&
+        widget.scene3DBuilder == null &&
+        widget.multiLevelScene3DBuilder == null) {
+      _viewMode = DigitViewMode.plan2D;
+    }
+  }
+
+  bool _sameLevelConfiguration(
+    List<DigitLevelDescriptor> a,
+    List<DigitLevelDescriptor> b,
+  ) {
+    if (a.length != b.length) return false;
+    for (var index = 0; index < a.length; index++) {
+      final left = a[index];
+      final right = b[index];
+      if (left.id != right.id ||
+          left.label != right.label ||
+          left.elevation != right.elevation ||
+          left.planBounds != right.planBounds) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  bool _sameElementLevelMapping(
+    StudioElementLevelResolver? a,
+    StudioElementLevelResolver? b,
+    Iterable<String> elementIds,
+  ) {
+    for (final id in elementIds) {
+      if (a?.call(id) != b?.call(id)) return false;
+    }
+    return true;
+  }
+
+  void _resetTransientCanvasInteraction() {
+    _marqueeStart = null;
+    _marqueeCurrent = null;
+    _marqueeAdditiveMode = false;
+    _marqueeToggleMode = false;
+    _panGestureViewMode = null;
+    _verticalGuides = const [];
+    _horizontalGuides = const [];
+  }
+
+
   DigitViewMode _viewMode = DigitViewMode.plan2D;
 
   DigitViewMode get viewMode => _viewMode;
