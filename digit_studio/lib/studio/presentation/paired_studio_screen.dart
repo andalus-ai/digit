@@ -3,15 +3,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../application/digit_studio_host_controller.dart';
-import '../../application/digit_studio_persistence_coordinator.dart';
-import '../../application/repository_providers.dart';
-import '../../domain/domain_preset.dart';
-import '../../domain/digit_schema.dart';
-import '../../domain/generators/generator_registry.dart';
-import '../../application/studio_state.dart';
+import '../application/digit_studio_host_controller.dart';
+import '../application/digit_studio_persistence_coordinator.dart';
+import '../application/repository_providers.dart';
+import '../domain/domain_preset.dart';
+import '../domain/digit_schema.dart';
+import '../domain/generators/generator_registry.dart';
+import '../application/studio_state.dart';
 import 'widgets/digit_studio_generator_dialog.dart';
-import '../editor/digit_studio_shared_editor.dart';
+import 'editor/digit_studio_shared_editor.dart';
 import 'widgets/paired_inspector_panel.dart';
 import 'widgets/paired_layer_panel.dart';
 
