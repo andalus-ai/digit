@@ -462,9 +462,17 @@ class _DigitStudioPairedScreenState
                                     },
                                   );
                                 case 1:
-                                  return DigitStudioPairedInspectorPanel(host: _host);
+                                  return AnimatedBuilder(
+                                    animation: _host,
+                                    builder: (context, _) =>
+                                        DigitStudioPairedInspectorPanel(host: _host),
+                                  );
                                 default:
-                                  return DigitStudioPairedLayerPanel(host: _host);
+                                  return AnimatedBuilder(
+                                    animation: _host,
+                                    builder: (context, _) =>
+                                        DigitStudioPairedLayerPanel(host: _host),
+                                  );
                               }
                             },
                           );
