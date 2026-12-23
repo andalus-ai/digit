@@ -438,10 +438,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'stable-table-id'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
   });
 
 
@@ -637,10 +637,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'selected-rack'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
     expect(container.read(studioControllerProvider).canUndo, isFalse);
   });
 
@@ -724,10 +724,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'preserved-selection'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
     expect(container.read(studioControllerProvider).canUndo, isFalse);
   });
 
