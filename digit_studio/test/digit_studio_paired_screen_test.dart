@@ -213,8 +213,19 @@ void main() {
       expect(find.byKey(const ValueKey('paired-wide-workspace')), findsOneWidget);
       expect(find.text('ELEMENTS'), findsOneWidget);
       expect(find.byType(DigitStudioHostEditor), findsOneWidget);
-      expect(find.byType(DigitStudioPairedInspectorPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
       expect(find.byKey(const ValueKey('paired-compact-navigation')), findsNothing);
+      if (width < 1200) {
+        expect(find.byTooltip('Hide palette'), findsOneWidget);
+        expect(find.byTooltip('Hide inspector'), findsOneWidget);
+        await tester.tap(find.byTooltip('Hide inspector'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('paired-inspector-panel')), findsNothing);
+        expect(find.byType(DigitStudioHostEditor), findsOneWidget);
+        await tester.tap(find.byTooltip('Show inspector'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+      }
     }
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
