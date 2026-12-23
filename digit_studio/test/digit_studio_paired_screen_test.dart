@@ -161,4 +161,63 @@ void main() {
     expect(find.text('Open saved layout'), findsOneWidget);
     expect(find.text('Paired Restaurant'), findsWidgets);
   });
+  testWidgets('compact paired screen keeps canvas primary and opens panels as sheets', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    expect(find.byKey(const ValueKey('paired-compact-workspace')), findsOneWidget);
+    expect(find.byKey(const ValueKey('paired-compact-navigation')), findsOneWidget);
+    expect(find.byType(DigitStudioHostEditor), findsOneWidget);
+    expect(find.text('ELEMENTS'), findsNothing);
+
+    await tester.tap(find.text('Palette'));
+    await tester.pumpAndSettle();
+    expect(find.text('ELEMENTS'), findsOneWidget);
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('ELEMENTS'), findsNothing);
+    expect(find.byTooltip('Unsaved changes'), findsOneWidget);
+
+    await tester.tap(find.text('Inspector'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+  });
+
+  testWidgets('tablet and desktop retain persistent three-pane composition', (
+    tester,
+  ) async {
+    for (final width in [900.0, 1440.0]) {
+      tester.view.physicalSize = Size(width, 900);
+      tester.view.devicePixelRatio = 1;
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('paired-wide-workspace')), findsOneWidget);
+      expect(find.text('ELEMENTS'), findsOneWidget);
+      expect(find.byType(DigitStudioHostEditor), findsOneWidget);
+      expect(find.byType(DigitStudioPairedInspectorPanel), findsOneWidget);
+      expect(find.byKey(const ValueKey('paired-compact-navigation')), findsNothing);
+    }
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+  });
+
 }
