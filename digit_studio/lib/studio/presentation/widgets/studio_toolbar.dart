@@ -60,6 +60,11 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
                     title: const Text('Switch domain?'),
                     content: const Text('This clears the current layout. Save or export it first if you want to keep it.'),
                     actions: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
                       TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
                       FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Switch')),
                     ],
@@ -205,6 +210,9 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
             onPressed: () => showImportSchemaDialog(context, controller),
           ),
         const SizedBox(width: 8),
+            ],
+          ),
+        ),
       ],
     );
   }
