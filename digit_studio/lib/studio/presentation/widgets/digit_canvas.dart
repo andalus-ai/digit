@@ -545,19 +545,6 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 onRotateStart: isDesign ? controller.beginInteraction : null,
                 onRotateUpdate: isDesign ? (deg) => controller.rotateElementTo(element.id, deg) : null,
               ),
-            if (_marqueeStart != null && _marqueeCurrent != null)
-              Positioned.fromRect(
-                rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
-                child: IgnorePointer(
-                  child: Container(
-                    key: const ValueKey('digit-canvas-marquee-overlay'),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
-                      border: Border.all(color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ),
-                ),
-              ),
             for (final x in _verticalGuides)
               Positioned(
                 left: x,
@@ -573,6 +560,19 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 child: IgnorePointer(child: Container(height: 1, color: guideColor)),
               ),
             ],
+            if (_marqueeStart != null && _marqueeCurrent != null)
+              Positioned.fromRect(
+                rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('digit-canvas-marquee-overlay'),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                      border: Border.all(color: Theme.of(context).colorScheme.primary),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
