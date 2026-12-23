@@ -39,6 +39,8 @@ class _DigitStudioPairedScreenState
   late final DigitStudioHostController _host;
   late final DigitStudioPersistenceCoordinator _persistence;
   int _compactDestination = 0;
+  bool _tabletShowPalette = true;
+  bool _tabletShowInspector = true;
 
   @override
   void initState() {
@@ -281,6 +283,9 @@ class _DigitStudioPairedScreenState
         return LayoutBuilder(
           builder: (context, constraints) {
             final compact = constraints.maxWidth < 720;
+            final tablet = constraints.maxWidth >= 720 && constraints.maxWidth < 1200;
+            final showPalette = !tablet || _tabletShowPalette;
+            final showInspector = !tablet || _tabletShowInspector;
             final paletteWidth = constraints.maxWidth >= 1200 ? 216.0 : 176.0;
             final inspectorWidth = constraints.maxWidth >= 1200 ? 292.0 : 260.0;
 
@@ -307,6 +312,26 @@ class _DigitStudioPairedScreenState
                     ],
                   ),
                   actions: [
+                    if (tablet)
+                      IconButton(
+                        key: const ValueKey('paired-toggle-palette'),
+                        tooltip: _tabletShowPalette ? 'Hide palette' : 'Show palette',
+                        onPressed: () => setState(
+                          () => _tabletShowPalette = !_tabletShowPalette,
+                        ),
+                        icon: const Icon(Icons.widgets_outlined),
+                      ),
+                    if (tablet)
+                      IconButton(
+                        key: const ValueKey('paired-toggle-inspector'),
+                        tooltip: _tabletShowInspector
+                            ? 'Hide inspector'
+                            : 'Show inspector',
+                        onPressed: () => setState(
+                          () => _tabletShowInspector = !_tabletShowInspector,
+                        ),
+                        icon: const Icon(Icons.tune),
+                      ),
                     IconButton(
                       tooltip: 'Undo',
                       onPressed: state.canUndo ? _host.undo : null,
@@ -373,17 +398,19 @@ class _DigitStudioPairedScreenState
                     : Row(
                         key: const ValueKey('paired-wide-workspace'),
                         children: [
-                          SizedBox(
-                            width: paletteWidth,
-                            child: _PairedElementPalette(
-                              preset: preset,
-                              onAdd: (type) => _host.addElement(
-                                type,
-                                const LayoutPoint(2, 2),
+                          if (showPalette) ...[
+                            SizedBox(
+                              width: paletteWidth,
+                              child: _PairedElementPalette(
+                                preset: preset,
+                                onAdd: (type) => _host.addElement(
+                                  type,
+                                  const LayoutPoint(2, 2),
+                                ),
                               ),
                             ),
-                          ),
-                          const VerticalDivider(width: 1),
+                            const VerticalDivider(width: 1),
+                          ],
                           Expanded(
                             child: DigitStudioHostEditor(
                               key: const ValueKey('paired-host-editor'),
@@ -391,11 +418,13 @@ class _DigitStudioPairedScreenState
                               preset: preset,
                             ),
                           ),
-                          const VerticalDivider(width: 1),
-                          SizedBox(
-                            width: inspectorWidth,
-                            child: _buildInspectorTabs(),
-                          ),
+                          if (showInspector) ...[
+                            const VerticalDivider(width: 1),
+                            SizedBox(
+                              width: inspectorWidth,
+                              child: _buildInspectorTabs(),
+                            ),
+                          ],
                         ],
                       ),
                 bottomNavigationBar: compact
