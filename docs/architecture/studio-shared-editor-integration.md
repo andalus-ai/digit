@@ -180,3 +180,11 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - The paired route disables the shared canvas's local key commands and delegates to `DigitStudioHostController`; therefore generated IDs, parent remapping, cascade hierarchy removal, selection pruning and paired history stay in one command path.
 - Native text-editing shortcuts are not intercepted while an `EditableText` owns focus. Keyboard command routing is a Studio presentation concern, not a Core or generic editor dependency.
 - The generic canvas keeps local keyboard shortcuts enabled by default for standalone/self-managed integrations. The paired host explicitly opts out.
+
+
+### D2d.4j — Responsive paired Studio composition
+
+- Below 720 logical pixels, the paired route renders the shared canvas as the primary workspace and exposes Palette, Inspector and Layers through a compact navigation bar and scrollable modal bottom sheets.
+- Tablet widths use narrower persistent palette and inspector panes with explicit collapse controls; wide desktop/web uses the expanded three-pane layout.
+- The responsive branch changes widget composition only. Both branches reuse the same DigitStudioHostController, persistence coordinator, shared canvas, paired history and command semantics. No viewport, camera or panel state is serialized into the authored document.
+- Widget tests cover a compact phone, tablet width and desktop width. This remains an opt-in route until the full quality matrix and accessibility review pass.

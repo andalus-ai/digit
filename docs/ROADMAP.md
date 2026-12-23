@@ -138,3 +138,11 @@ Studio does not reinterpret containment or change its persisted schema.
 - Text inputs retain native editing shortcuts; the screen does not consume commands while an `EditableText` owns focus.
 - Duplicate and cascade delete use paired host APIs; grouping and ungrouping use host commands and the same history as inspector/layer edits.
 - Widget coverage is authored for duplicate/undo/redo routing. Full formatter/analyzer/test CI is required before validation.
+
+
+### D2d.4j — Responsive paired Studio composition
+
+- Compact viewports below 720 logical pixels keep the shared canvas as the primary full-screen workspace; Palette, Inspector and Layers open in scrollable modal bottom sheets from a compact navigation bar.
+- Tablet widths use narrower persistent panes with explicit palette/inspector collapse controls. Wide desktop/web layouts retain the expanded three-pane composition.
+- Breakpoint changes affect only presentation. The route continues to own one paired host, one persistence coordinator, one document history and the same host command APIs.
+- Responsive widget coverage is authored for compact phone, tablet and desktop widths. Formatter, analyzer and full Studio/Core CI remain required before rollout.
