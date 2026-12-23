@@ -324,7 +324,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _gesture = LayoutGesture.move(
         document: _document,
         selection: _selection,
-        snapSettings: LayoutSnapSettings(),
+        snapSettings: LayoutSnapSettings(
+          gridSize: widget.snapToGrid ? widget.gridSize : null,
+        ),
       );
       return;
     }
@@ -350,7 +352,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
-      snapSettings: LayoutSnapSettings(),
+      snapSettings: LayoutSnapSettings(
+          gridSize: widget.snapToGrid ? widget.gridSize : null,
+        ),
     );
   }
 

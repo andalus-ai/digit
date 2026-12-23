@@ -46,12 +46,12 @@ void main() {
     await tester.pump();
     expect(find.text('Dining table'), findsWidgets);
 
-    await tester.tap(find.text('Layers'));
+    await tester.tap(find.text('Layers').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paired-layer-list')), findsOneWidget);
     expect(find.text('Dining table'), findsWidgets);
 
-    await tester.tap(find.text('Inspector'));
+    await tester.tap(find.text('Inspector').last);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Save paired document'));
     await tester.pumpAndSettle();
@@ -80,7 +80,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Layers'));
+    await tester.tap(find.text('Layers').last);
     await tester.pumpAndSettle();
     expect(find.textContaining('table_2-0002'), findsOneWidget);
 
@@ -190,7 +190,7 @@ void main() {
     expect(find.text('ELEMENTS'), findsNothing);
     expect(find.byTooltip('Unsaved changes'), findsOneWidget);
 
-    await tester.tap(find.text('Inspector'));
+    await tester.tap(find.text('Inspector').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
   });

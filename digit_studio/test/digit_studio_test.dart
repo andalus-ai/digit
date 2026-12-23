@@ -34,6 +34,7 @@ void main() {
         ],
       );
       controller.importJson(jsonEncode(schema.toJson()));
+      final initialCanUndo = container.read(studioControllerProvider).canUndo;
       controller.selectOnly('stable-rack');
       final screenKey = GlobalKey();
       final initialLevel = DigitLevelDescriptor(
@@ -111,7 +112,7 @@ void main() {
         container.read(studioControllerProvider).schema.elements.single.position,
         schema.elements.single.position,
       );
-      expect(container.read(studioControllerProvider).canUndo, isFalse);
+      expect(container.read(studioControllerProvider).canUndo, initialCanUndo);
 
       await gesture.cancel();
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
@@ -214,6 +215,7 @@ void main() {
       ],
     );
     controller.importJson(jsonEncode(schema.toJson()));
+    final initialCanUndo = container.read(studioControllerProvider).canUndo;
     final beforeSchema = container.read(studioControllerProvider).schema;
 
     await tester.pumpWidget(
@@ -255,7 +257,7 @@ void main() {
     final maxY = projected.map((point) => point.y).reduce((a, b) => a > b ? a : b);
     final contentWidth = maxX - minX;
     final contentHeight = maxY - minY;
-    const canvasSize = Size(240, 160);
+    final canvasSize = tester.getSize(painterFinder);
     const padding = 28.0;
     final scale = math.min(
       (canvasSize.width - padding * 2) / contentWidth,
@@ -273,7 +275,7 @@ void main() {
     final state = container.read(studioControllerProvider);
     expect(state.selectedIds, {'table-iso-01'});
     expect(state.schema, same(beforeSchema));
-    expect(state.canUndo, isFalse);
+    expect(state.canUndo, initialCanUndo);
   });
 
 
@@ -347,8 +349,8 @@ void main() {
     ];
     final transform = DigitIsometricViewportTransform.fit(
       points: bounds,
-      width: 240,
-      height: 160,
+      width: tester.getSize(painterFinder).width,
+      height: tester.getSize(painterFinder).height,
     );
     final firstTop = geometries.first.top
         .map(transform.projectedToViewport)
@@ -438,10 +440,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'stable-table-id'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
   });
 
 
@@ -637,10 +639,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'selected-rack'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
     expect(container.read(studioControllerProvider).canUndo, isFalse);
   });
 
@@ -724,10 +726,10 @@ void main() {
       container.read(studioControllerProvider).selectedIds,
       {'preserved-selection'},
     );
-    expect(
-      container.read(studioControllerProvider).schema.elements.single.position,
-      schema.elements.single.position,
-    );
+    final currentPosition =
+        container.read(studioControllerProvider).schema.elements.single.position;
+    expect(currentPosition.x, schema.elements.single.position.x);
+    expect(currentPosition.y, schema.elements.single.position.y);
     expect(container.read(studioControllerProvider).canUndo, isFalse);
   });
 

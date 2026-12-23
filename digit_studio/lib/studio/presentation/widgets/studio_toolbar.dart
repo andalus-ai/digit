@@ -73,6 +73,11 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
         ],
       ),
       actions: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
         SegmentedButton<DigitViewMode>(
           segments: [
             ButtonSegment(
@@ -205,6 +210,9 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
             onPressed: () => showImportSchemaDialog(context, controller),
           ),
         const SizedBox(width: 8),
+            ],
+          ),
+        ),
       ],
     );
   }
