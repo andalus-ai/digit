@@ -220,11 +220,11 @@ void main() {
         expect(find.byTooltip('Hide inspector'), findsOneWidget);
         await tester.tap(find.byTooltip('Hide inspector'));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('paired-inspector-panel')), findsNothing);
+        expect(find.byType(TabBar), findsNothing);
         expect(find.byType(DigitStudioHostEditor), findsOneWidget);
         await tester.tap(find.byTooltip('Show inspector'));
         await tester.pumpAndSettle();
-        expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+        expect(find.byType(TabBar), findsOneWidget);
       }
     }
     addTearDown(tester.view.resetPhysicalSize);
