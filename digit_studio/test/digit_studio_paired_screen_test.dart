@@ -213,7 +213,7 @@ void main() {
       expect(find.byKey(const ValueKey('paired-wide-workspace')), findsOneWidget);
       expect(find.text('ELEMENTS'), findsOneWidget);
       expect(find.byType(DigitStudioHostEditor), findsOneWidget);
-      expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+      expect(find.byType(TabBar), findsOneWidget);
       expect(find.byKey(const ValueKey('paired-compact-navigation')), findsNothing);
       if (width < 1200) {
         expect(find.byTooltip('Hide palette'), findsOneWidget);
