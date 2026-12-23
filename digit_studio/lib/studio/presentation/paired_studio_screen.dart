@@ -38,6 +38,7 @@ class _DigitStudioPairedScreenState
     extends ConsumerState<DigitStudioPairedScreen> {
   late final DigitStudioHostController _host;
   late final DigitStudioPersistenceCoordinator _persistence;
+  int _compactDestination = 0;
 
   @override
   void initState() {
@@ -198,6 +199,77 @@ class _DigitStudioPairedScreenState
     }
   }
 
+  Future<void> _showCompactPanel({
+    required String title,
+    required Widget Function(BuildContext sheetContext) builder,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (sheetContext) => SizedBox(
+        height: MediaQuery.sizeOf(sheetContext).height * 0.68,
+        child: Column(
+          children: [
+            const SizedBox(height: 12),
+            Container(
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Theme.of(sheetContext).colorScheme.outlineVariant,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close panel',
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(child: builder(sheetContext)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInspectorTabs() {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        children: [
+          const TabBar(
+            tabs: [
+              Tab(text: 'Inspector', icon: Icon(Icons.tune)),
+              Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                DigitStudioPairedInspectorPanel(host: _host),
+                DigitStudioPairedLayerPanel(host: _host),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -206,130 +278,173 @@ class _DigitStudioPairedScreenState
         final state = _host.state;
         final preset = DomainPresets.byId(state.schema.domainType);
         final generator = GeneratorRegistry.forDomain(state.schema.domainType);
-        return Focus(
-          autofocus: true,
-          onKeyEvent: _handleKeyboardEvent,
-          child: Scaffold(
-          appBar: AppBar(
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(child: Text(state.schema.name)),
-                const SizedBox(width: 8),
-                if (_host.isDirty)
-                  const Tooltip(
-                    message: 'Unsaved changes',
-                    child: Icon(Icons.circle, size: 9, color: Colors.orange),
-                  )
-                else
-                  const Tooltip(
-                    message: 'All changes saved',
-                    child: Icon(Icons.check_circle_outline, size: 17),
-                  ),
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Undo',
-                onPressed: state.canUndo ? _host.undo : null,
-                icon: const Icon(Icons.undo),
-              ),
-              IconButton(
-                tooltip: 'Redo',
-                onPressed: state.canRedo ? _host.redo : null,
-                icon: const Icon(Icons.redo),
-              ),
-              if (generator != null)
-                IconButton(
-                  tooltip: 'Generate layout',
-                  onPressed: state.mode == StudioMode.design
-                      ? () async {
-                          final generated = await showDialog<LayoutSchema>(
-                            context: context,
-                            builder: (_) => DigitStudioGeneratorDialog(
-                              generator: generator,
-                              base: state.schema,
-                            ),
-                          );
-                          if (generated == null || !mounted) return;
-                          try {
-                            _host.applyGeneratedSchema(generated);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  'Generated ${generated.elements.length} elements',
-                                ),
-                              ),
-                            );
-                          } catch (error) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Generation failed: $error')),
-                            );
-                          }
-                        }
-                      : null,
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                ),
-              IconButton(
-                tooltip: 'Save paired document',
-                onPressed: _save,
-                icon: const Icon(Icons.save_outlined),
-              ),
-              IconButton(
-                tooltip: 'Open saved layout',
-                onPressed: _open,
-                icon: const Icon(Icons.folder_open_outlined),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          body: Row(
-            children: [
-              SizedBox(
-                width: 216,
-                child: _PairedElementPalette(
-                  preset: preset,
-                  onAdd: (type) => _host.addElement(
-                    type,
-                    const LayoutPoint(2, 2),
-                  ),
-                ),
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(
-                child: DigitStudioHostEditor(
-                  host: _host,
-                  preset: preset,
-                ),
-              ),
-              const VerticalDivider(width: 1),
-              SizedBox(
-                width: 292,
-                child: DefaultTabController(
-                  length: 2,
-                  child: Column(
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final compact = constraints.maxWidth < 720;
+            final paletteWidth = constraints.maxWidth >= 1200 ? 216.0 : 176.0;
+            final inspectorWidth = constraints.maxWidth >= 1200 ? 292.0 : 260.0;
+
+            return Focus(
+              autofocus: true,
+              onKeyEvent: _handleKeyboardEvent,
+              child: Scaffold(
+                appBar: AppBar(
+                  title: Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      const TabBar(
-                        tabs: [
-                          Tab(text: 'Inspector', icon: Icon(Icons.tune)),
-                          Tab(text: 'Layers', icon: Icon(Icons.layers_outlined)),
-                        ],
-                      ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            DigitStudioPairedInspectorPanel(host: _host),
-                            DigitStudioPairedLayerPanel(host: _host),
-                          ],
+                      Flexible(child: Text(state.schema.name)),
+                      const SizedBox(width: 8),
+                      if (_host.isDirty)
+                        const Tooltip(
+                          message: 'Unsaved changes',
+                          child: Icon(Icons.circle, size: 9, color: Colors.orange),
+                        )
+                      else
+                        const Tooltip(
+                          message: 'All changes saved',
+                          child: Icon(Icons.check_circle_outline, size: 17),
                         ),
-                      ),
                     ],
                   ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Undo',
+                      onPressed: state.canUndo ? _host.undo : null,
+                      icon: const Icon(Icons.undo),
+                    ),
+                    IconButton(
+                      tooltip: 'Redo',
+                      onPressed: state.canRedo ? _host.redo : null,
+                      icon: const Icon(Icons.redo),
+                    ),
+                    if (generator != null)
+                      IconButton(
+                        tooltip: 'Generate layout',
+                        onPressed: state.mode == StudioMode.design
+                            ? () async {
+                                final generated = await showDialog<LayoutSchema>(
+                                  context: context,
+                                  builder: (_) => DigitStudioGeneratorDialog(
+                                    generator: generator,
+                                    base: state.schema,
+                                  ),
+                                );
+                                if (generated == null || !mounted) return;
+                                try {
+                                  _host.applyGeneratedSchema(generated);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Generated ${generated.elements.length} elements',
+                                      ),
+                                    ),
+                                  );
+                                } catch (error) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('Generation failed: $error')),
+                                  );
+                                }
+                              }
+                            : null,
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                      ),
+                    IconButton(
+                      tooltip: 'Save paired document',
+                      onPressed: _save,
+                      icon: const Icon(Icons.save_outlined),
+                    ),
+                    IconButton(
+                      tooltip: 'Open saved layout',
+                      onPressed: _open,
+                      icon: const Icon(Icons.folder_open_outlined),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                 ),
+                body: compact
+                    ? SizedBox.expand(
+                        key: const ValueKey('paired-compact-workspace'),
+                        child: DigitStudioHostEditor(
+                          key: const ValueKey('paired-host-editor'),
+                          host: _host,
+                          preset: preset,
+                        ),
+                      )
+                    : Row(
+                        key: const ValueKey('paired-wide-workspace'),
+                        children: [
+                          SizedBox(
+                            width: paletteWidth,
+                            child: _PairedElementPalette(
+                              preset: preset,
+                              onAdd: (type) => _host.addElement(
+                                type,
+                                const LayoutPoint(2, 2),
+                              ),
+                            ),
+                          ),
+                          const VerticalDivider(width: 1),
+                          Expanded(
+                            child: DigitStudioHostEditor(
+                              key: const ValueKey('paired-host-editor'),
+                              host: _host,
+                              preset: preset,
+                            ),
+                          ),
+                          const VerticalDivider(width: 1),
+                          SizedBox(
+                            width: inspectorWidth,
+                            child: _buildInspectorTabs(),
+                          ),
+                        ],
+                      ),
+                bottomNavigationBar: compact
+                    ? NavigationBar(
+                        key: const ValueKey('paired-compact-navigation'),
+                        selectedIndex: _compactDestination,
+                        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                        destinations: const [
+                          NavigationDestination(
+                            icon: Icon(Icons.widgets_outlined),
+                            label: 'Palette',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.tune),
+                            label: 'Inspector',
+                          ),
+                          NavigationDestination(
+                            icon: Icon(Icons.layers_outlined),
+                            label: 'Layers',
+                          ),
+                        ],
+                        onDestinationSelected: (index) {
+                          setState(() => _compactDestination = index);
+                          final title = ['Palette', 'Inspector', 'Layers'][index];
+                          _showCompactPanel(
+                            title: title,
+                            builder: (sheetContext) {
+                              switch (index) {
+                                case 0:
+                                  return _PairedElementPalette(
+                                    preset: preset,
+                                    onAdd: (type) {
+                                      Navigator.of(sheetContext).pop();
+                                      _host.addElement(type, const LayoutPoint(2, 2));
+                                    },
+                                  );
+                                case 1:
+                                  return DigitStudioPairedInspectorPanel(host: _host);
+                                default:
+                                  return DigitStudioPairedLayerPanel(host: _host);
+                              }
+                            },
+                          );
+                        },
+                      )
+                    : null,
               ),
-            ],
-          ),
-          ),
+            );
+          },
         );
       },
     );
