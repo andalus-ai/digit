@@ -122,3 +122,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 53. **Paired editor keyboard commands route through the host.** In host-controlled canvas mode, disable canvas-local document shortcuts and route commands through `DigitStudioHostController` so hierarchy sidecars, selection and paired history remain coherent. Support platform command modifier (Control or Meta): Save, Open, Undo, Redo, Duplicate, Group/Ungroup; support Delete/Backspace for cascade deletion. Do not intercept native text-editing shortcuts while an `EditableText` owns focus. Keep keyboard routing out of Core and generic editor packages; preserve standalone canvas shortcuts for self-managed consumers.
+
+
+54. **Paired Studio responsive composition preserves one editor and document.** Below 720 logical pixels, keep the shared canvas primary and open Palette, Inspector and Layers as modal bottom sheets. Tablet and desktop use persistent side panes with width-appropriate sizing. Breakpoints may change presentation only: never create another host/session/history, change world geometry or units, or route commands around DigitStudioHostController. Test compact, tablet and desktop constraints, including scrollable panels and accessible navigation labels.
