@@ -210,7 +210,7 @@ class _DigitStudioPairedScreenState
       isScrollControlled: true,
       useSafeArea: true,
       builder: (sheetContext) => SizedBox(
-        height: MediaQuery.sizeOf(sheetContext).height * 0.68,
+        height: MediaQuery.of(sheetContext).size.height * 0.68,
         child: Column(
           children: [
             const SizedBox(height: 12),
