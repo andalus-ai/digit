@@ -673,6 +673,7 @@ void main() {
       ],
     );
     controller.importJson(jsonEncode(schema.toJson()));
+    final initialCanUndo = container.read(studioControllerProvider).canUndo;
     controller.selectOnly('preserved-selection');
 
     await tester.pumpWidget(
