@@ -132,6 +132,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     if (_viewMode == mode) return;
     setState(() {
       _viewMode = mode;
+      _pointerDownGlobalPosition = null;
       // A marquee is expressed in the active view's coordinate space. Never
       // carry its preview or modifier policy into another projection.
       _pointerDownGlobalPosition = null;
