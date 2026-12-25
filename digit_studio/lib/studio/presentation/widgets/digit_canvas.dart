@@ -171,7 +171,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       });
 
   void _clearMarqueeGesture() {
-    if (_marqueeStart == null &&
+    if (_pointerDownGlobalPosition == null &&
+        _marqueeStart == null &&
         _marqueeCurrent == null &&
         !_marqueeAdditiveMode &&
         !_marqueeToggleMode &&
@@ -179,6 +180,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       return;
     }
     setState(() {
+      _pointerDownGlobalPosition = null;
       _marqueeStart = null;
       _marqueeCurrent = null;
       _marqueeAdditiveMode = false;
