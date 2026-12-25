@@ -76,6 +76,24 @@ void main() {
       expect(history.canUndo, isTrue);
     });
 
+    test('disabled grid snapping preserves fractional move deltas', () {
+      final initial = LayoutDocument(
+        id: 'layout',
+        nodes: [node('a', 10, 10)],
+      );
+      final gesture = LayoutGesture.move(
+        document: initial,
+        selection: EditorSelection(['a']),
+        snapSettings: LayoutSnapSettings(gridSize: 10, snapToGrid: false),
+      );
+
+      final draft = gesture.updateMove(5.25, 3.75);
+      expect(
+        draft.nodeById('a')!.geometry.position,
+        const LayoutPoint(15.25, 13.75),
+      );
+    });
+
     test('resize snaps origin and preserves dimensions', () {
       final initial = LayoutDocument(id: 'layout', nodes: [node('a', 0, 0)]);
       final gesture = LayoutGesture.move(
