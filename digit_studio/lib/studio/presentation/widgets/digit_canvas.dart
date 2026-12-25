@@ -109,6 +109,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   }
 
   void _resetTransientCanvasInteraction() {
+    _pointerDownGlobalPosition = null;
     _marqueeStart = null;
     _marqueeCurrent = null;
     _marqueeAdditiveMode = false;
@@ -133,6 +134,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       _viewMode = mode;
       // A marquee is expressed in the active view's coordinate space. Never
       // carry its preview or modifier policy into another projection.
+      _pointerDownGlobalPosition = null;
       _marqueeStart = null;
       _marqueeCurrent = null;
       _marqueeAdditiveMode = false;
@@ -145,6 +147,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   Offset _panOffset = Offset.zero;
   double _zoom = 1.0;
 
+  Offset? _pointerDownGlobalPosition;
   Offset? _marqueeStart;
   Offset? _marqueeCurrent;
   bool _marqueeAdditiveMode = false;
@@ -603,6 +606,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
+            onPanDown: (details) {
+              _pointerDownGlobalPosition = details.globalPosition;
+            },
             onPanStart: (details) {
               _panGestureViewMode = _viewMode;
               final keyboard = HardwareKeyboard.instance;
@@ -615,7 +621,12 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                   isDesign &&
                   keyboard.isShiftPressed;
               if (isometricMarquee || planMarquee) {
-                final local = _globalToCanvasPixels(details.globalPosition);
+                // DragStartDetails is reported after touch slop, not at the
+                // original pointer-down location. Preserve the down point so
+                // marquee selection does not lose the first edge of its area.
+                final local = _globalToCanvasPixels(
+                  _pointerDownGlobalPosition ?? details.globalPosition,
+                );
                 setState(() {
                   _marqueeStart = local;
                   _marqueeCurrent = local;
