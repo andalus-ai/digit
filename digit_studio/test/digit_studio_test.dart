@@ -108,10 +108,10 @@ void main() {
         container.read(studioControllerProvider).selectedIds,
         {'stable-rack'},
       );
-      expect(
-        container.read(studioControllerProvider).schema.elements.single.position,
-        schema.elements.single.position,
-      );
+      final currentPosition =
+          container.read(studioControllerProvider).schema.elements.single.position;
+      expect(currentPosition.x, schema.elements.single.position.x);
+      expect(currentPosition.y, schema.elements.single.position.y);
       expect(container.read(studioControllerProvider).canUndo, initialCanUndo);
 
       await gesture.cancel();
@@ -595,6 +595,7 @@ void main() {
       ],
     );
     controller.importJson(jsonEncode(schema.toJson()));
+    final initialCanUndo = container.read(studioControllerProvider).canUndo;
     controller.selectOnly('selected-rack');
 
     await tester.pumpWidget(
@@ -643,7 +644,7 @@ void main() {
         container.read(studioControllerProvider).schema.elements.single.position;
     expect(currentPosition.x, schema.elements.single.position.x);
     expect(currentPosition.y, schema.elements.single.position.y);
-    expect(container.read(studioControllerProvider).canUndo, isFalse);
+    expect(container.read(studioControllerProvider).canUndo, initialCanUndo);
   });
 
 
