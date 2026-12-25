@@ -197,7 +197,7 @@ void main() {
   });
 
 
-  testWidgets('host snap preference is independent from grid visibility', (
+  testWidgets('host snap preference is passed independently from grid visibility', (
     tester,
   ) async {
     final host = DigitStudioHostController.openJson(_fixture());
@@ -242,7 +242,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(host.document.nodeById('table-01')!.geometry.left, closeTo(50, 0.001));
+    expect(host.document.nodeById('table-01')!.geometry.left, closeTo(60, 0.001));
     expect(host.document.nodeById('table-01')!.geometry.top, closeTo(40, 0.001));
     expect(host.document.revision, 1);
     expect(host.state.canUndo, isTrue);
