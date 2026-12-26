@@ -38,6 +38,7 @@ class _DigitStudioPairedScreenState
     extends ConsumerState<DigitStudioPairedScreen> {
   late final DigitStudioHostController _host;
   late final DigitStudioPersistenceCoordinator _persistence;
+  late final FocusNode _keyboardFocusNode;
   int _compactDestination = 0;
   bool _tabletShowPalette = true;
   bool _tabletShowInspector = true;
@@ -46,6 +47,7 @@ class _DigitStudioPairedScreenState
   void initState() {
     super.initState();
     _host = DigitStudioHostController.openJson(widget.initialDocumentJson);
+    _keyboardFocusNode = FocusNode(debugLabel: 'Digit Studio keyboard commands');
     _persistence = DigitStudioPersistenceCoordinator(
       host: _host,
       repository: ref.read(pairedLayoutRepositoryProvider),
@@ -54,6 +56,7 @@ class _DigitStudioPairedScreenState
 
   @override
   void dispose() {
+    _keyboardFocusNode.dispose();
     _host.dispose();
     super.dispose();
   }
@@ -246,6 +249,7 @@ class _DigitStudioPairedScreenState
         ),
       ),
     );
+    if (mounted) _keyboardFocusNode.requestFocus();
   }
 
   Widget _buildInspectorTabs() {
@@ -290,6 +294,7 @@ class _DigitStudioPairedScreenState
             final inspectorWidth = constraints.maxWidth >= 1200 ? 292.0 : 260.0;
 
             return Focus(
+              focusNode: _keyboardFocusNode,
               autofocus: true,
               onKeyEvent: _handleKeyboardEvent,
               child: Scaffold(
