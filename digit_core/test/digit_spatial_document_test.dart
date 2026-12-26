@@ -168,7 +168,10 @@ void main() {
       final encoded = DigitSpatialDocumentCodec.encode(source);
       expect(encoded['schema'], spatialDocumentSchema);
       expect(encoded['schemaVersion'], spatialDocumentSchemaVersion);
-      expect(DigitSpatialDocumentCodec.decode(encoded).nodes, source.nodes);
+      expect(
+        DigitSpatialDocumentCodec.decode(encoded).nodes,
+        orderedEquals(source.nodes),
+      );
       expect(
         DigitSpatialDocumentCodec.decodeString(
           DigitSpatialDocumentCodec.encodeString(source, pretty: true),
@@ -200,7 +203,7 @@ void main() {
         ...data,
         'nodes': [
           {
-            ...(data['nodes'] as List).single as Map<String, Object?>,
+            ...((data['nodes'] as List).single as Map<String, Object?>),
             'parentId': 'missing',
           },
         ],
