@@ -231,7 +231,6 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
-}
   testWidgets('paired inspector exposes labeled controls and accessible targets', (
     tester,
   ) async {
@@ -318,4 +317,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ELEMENTS'), findsNothing);
   });
-
+}
