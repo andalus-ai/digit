@@ -156,6 +156,7 @@ void main() {
               footprintWidth: 2400,
               footprintDepth: 900,
               height: 3200,
+              capability: DigitSpatialGeometryCapability.volumetric,
               transform: DigitSpatialTransform(
                 translation: DigitVector3(100, 200, 0),
               ),
