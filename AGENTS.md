@@ -125,3 +125,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 54. **Paired Studio responsive composition preserves one editor and document.** Below 720 logical pixels, keep the shared canvas primary and open Palette, Inspector and Layers as modal bottom sheets. Tablet uses narrower, explicitly collapsible side panes; desktop keeps persistent side panes with width-appropriate sizing. Breakpoints may change presentation only: never create another host/session/history, change world geometry or units, or route commands around DigitStudioHostController. Test compact, tablet and desktop constraints, including scrollable panels and accessible navigation labels.
+
+
+55. **Paired Studio accessibility is part of interaction parity.** Every icon-only action needs a meaningful tooltip/semantic label; numeric controls must expose their visible label as the input's semantic label and provide at least 48×48 logical-pixel stepper targets. Keep layer rows comfortably touchable and announce selected state/reorder affordances. Palette additions and modal dismissal need descriptive semantics. Preserve native text editing shortcuts and the single host-owned document command/history path. Automated semantics tests do not replace VoiceOver/TalkBack and keyboard-only manual verification.
