@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed architecture contract for MP3 volumetric authoring. This document is a design gate; it does not claim that 3D editing or schema v2 is implemented.
+Architecture contract with an initial Core model/codec implementation in MP3b. Full editing, Studio migration and volumetric authoring are not yet implemented.
 
 ## Why this decision is needed
 
@@ -137,3 +137,34 @@ This slice deliberately does not attach these values to `DigitNode`, change
 canonical schema v1, migrate Studio `parentId`, or claim matrix composition,
 hierarchy, reparenting or volumetric editing. Those remain the next cohesive
 document/codec/history implementation. The planar Core API is unchanged.
+
+
+## Implementation status — MP3b Core foundation
+
+The initial Core slice now provides:
+
+- `DigitSpatialCoordinateFrame`: stable frame identity, an explicit unit and
+  the fixed right-handed X-east/Y-north/Z-up convention.
+- `DigitSpatialNode` and `DigitSpatialDocument`: a separate v2 model with
+  one spatial geometry source, stable parent references and independent flat
+  visual grouping.
+- Geometry capability metadata (`footprint`, `volumetric`, `model`) and
+  optional authored height.
+- Construction-time validation for duplicate IDs, unknown/self parents and
+  hierarchy cycles.
+- `DigitMatrix4` and `worldMatrixFor`: row-major affine matrices multiplied
+  by column vectors in parent-world × local order. Composed matrices retain
+  shear; they are not silently decomposed to TRS.
+- A separate `alhambra.layout.spatial-document` schema-v2 codec. Canonical
+  layout schema v1 and its codec remain unchanged.
+- An explicit in-memory v1-to-v2 migration that requires a caller-supplied
+  coordinate frame, preserves IDs/metadata/plan extents and accounts for the
+  old normalized rotation pivot in the migrated origin. It adds no height or
+  parent relationships.
+
+This is a Core foundation, not completion of MP3b. The next slices must add
+focused matrix/migration fixture coverage, atomic hierarchy commands (including
+preserve-local and shear-aware preserve-world reparenting), cascade/subtree
+operations, Studio sidecar parent lifting, paired session history, and package
+boundary checks. Do not expose v2 as the Studio default or claim production
+3D editing readiness until those gates pass.
