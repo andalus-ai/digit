@@ -209,6 +209,7 @@ class _DigitStudioPairedScreenState
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      barrierLabel: 'Close $title panel',
       builder: (sheetContext) => SizedBox(
         height: MediaQuery.of(sheetContext).size.height * 0.68,
         child: Column(
@@ -227,9 +228,12 @@ class _DigitStudioPairedScreenState
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      title,
-                      style: Theme.of(sheetContext).textTheme.titleMedium,
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: Theme.of(sheetContext).textTheme.titleMedium,
+                      ),
                     ),
                   ),
                   IconButton(
@@ -517,15 +521,21 @@ class _PairedElementPalette extends StatelessWidget {
             title: Text(entry.key),
             children: [
               for (final type in entry.value)
-                ListTile(
-                  dense: true,
+                Semantics(
+                  button: true,
+                  label: 'Add ${type.label}',
+                  hint: 'Adds this element to the canvas',
+                  child: ListTile(
+                    minTileHeight: 56,
                   leading: Icon(
                     type.shape == ElementShape.circle
                         ? Icons.circle_outlined
                         : Icons.crop_square,
                   ),
                   title: Text(type.label),
-                  onTap: () => onAdd(type),
+                    trailing: const Icon(Icons.add),
+                    onTap: () => onAdd(type),
+                  ),
                 ),
             ],
           ),

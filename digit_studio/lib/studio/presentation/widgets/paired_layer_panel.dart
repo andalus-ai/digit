@@ -17,7 +17,12 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
         final entries = host.layerEntries;
         final selected = host.state.selectedNodeIds;
         if (entries.isEmpty) {
-          return const Center(child: Text('No elements in this layout.'));
+          return const Center(
+            child: Semantics(
+              liveRegion: true,
+              child: Text('No elements in this layout.'),
+            ),
+          );
         }
         return ReorderableListView.builder(
           key: const ValueKey('paired-layer-list'),
@@ -38,14 +43,22 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
             return ListTile(
               key: ValueKey(entry.id),
               selected: selected.contains(entry.id),
-              dense: true,
+              minTileHeight: 56,
               contentPadding: EdgeInsets.only(
                 left: 12 + entry.depth * 14,
                 right: 8,
               ),
-              leading: ReorderableDragStartListener(
-                index: index,
-                child: const Icon(Icons.drag_handle, size: 18),
+              leading: Tooltip(
+                message:
+                    'Reorder ${entry.label.isEmpty ? (node?.kind ?? entry.id) : entry.label}',
+                child: ReorderableDragStartListener(
+                  index: index,
+                  child: const SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.drag_handle, size: 20),
+                  ),
+                ),
               ),
               title: Text(
                 entry.label.isEmpty ? (node?.kind ?? entry.id) : entry.label,

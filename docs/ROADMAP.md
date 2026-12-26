@@ -146,3 +146,10 @@ Studio does not reinterpret containment or change its persisted schema.
 - Tablet widths use narrower persistent panes with explicit palette/inspector collapse controls. Wide desktop/web layouts retain the expanded three-pane composition.
 - Breakpoint changes affect only presentation. The route continues to own one paired host, one persistence coordinator, one document history and the same host command APIs.
 - Responsive widget coverage is authored for compact phone, tablet and desktop widths. Formatter, analyzer and full Studio/Core CI remain required before rollout.
+
+
+### D2d.4k — Paired Studio accessibility and interaction parity
+
+- Numeric fields use associated input labels and 48×48 minimum stepper targets; stepper layout remains usable in narrow side panels.
+- Inspector headings, stable element IDs, lock state, layer selection/reorder, palette add actions and compact-sheet dismissal expose explicit accessibility semantics.
+- Automated semantics and target-size widget tests are authored. Manual VoiceOver/TalkBack and keyboard-only device/browser verification remain release checks.
