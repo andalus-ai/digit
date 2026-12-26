@@ -17,7 +17,7 @@ class DigitStudioPairedLayerPanel extends StatelessWidget {
         final entries = host.layerEntries;
         final selected = host.state.selectedNodeIds;
         if (entries.isEmpty) {
-          return const Center(
+          return Center(
             child: Semantics(
               liveRegion: true,
               child: Text('No elements in this layout.'),
