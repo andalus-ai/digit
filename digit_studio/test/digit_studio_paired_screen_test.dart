@@ -232,3 +232,90 @@ void main() {
   });
 
 }
+  testWidgets('paired inspector exposes labeled controls and accessible targets', (
+    tester,
+  ) async {
+    final semantics = SemanticsTester(tester);
+    addTearDown(semantics.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    expect(semantics, includesNodeWith(label: 'Label'));
+    expect(semantics, includesNodeWith(label: 'X (m)'));
+    expect(semantics, includesNodeWith(label: 'Y (m)'));
+    expect(semantics, includesNodeWith(label: 'Width (m)'));
+    expect(semantics, includesNodeWith(label: 'Depth (m)'));
+    expect(semantics, includesNodeWith(label: 'Rotation (°)'));
+    expect(semantics, includesNodeWith(label: 'Locked'));
+
+    final decrease = find.byTooltip('Decrease X (m)');
+    final increase = find.byTooltip('Increase X (m)');
+    expect(tester.getSize(decrease).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(decrease).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(increase).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(increase).height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('paired layer entries expose selection and reorder affordances', (
+    tester,
+  ) async {
+    final semantics = SemanticsTester(tester);
+    addTearDown(semantics.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Layers').last);
+    await tester.pumpAndSettle();
+
+    expect(semantics, includesNodeWith(label: 'Reorder Table'));
+    expect(find.byTooltip('Reorder Table'), findsOneWidget);
+    expect(semantics, includesNodeWith(label: 'Table', isSelected: true));
+  });
+
+  testWidgets('compact navigation and panel dismissal have accessible labels', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final semantics = SemanticsTester(tester);
+    addTearDown(semantics.dispose);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    expect(semantics, includesNodeWith(label: 'Palette'));
+    expect(semantics, includesNodeWith(label: 'Inspector'));
+    expect(semantics, includesNodeWith(label: 'Layers'));
+
+    await tester.tap(find.text('Palette'));
+    await tester.pumpAndSettle();
+    expect(semantics, includesNodeWith(label: 'Close panel'));
+    await tester.tap(find.byTooltip('Close panel'));
+    await tester.pumpAndSettle();
+    expect(find.text('ELEMENTS'), findsNothing);
+  });
+
