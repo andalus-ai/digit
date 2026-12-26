@@ -83,11 +83,16 @@ abstract final class DigitSpatialDocumentCodec {
         'coordinateFrame requires string id, unit and axisConvention.',
       );
     }
-    final frame = DigitSpatialCoordinateFrame(
-      id: frameId,
-      unit: unit,
-      axisConvention: axes,
-    );
+    late final DigitSpatialCoordinateFrame frame;
+    try {
+      frame = DigitSpatialCoordinateFrame(
+        id: frameId,
+        unit: unit,
+        axisConvention: axes,
+      );
+    } on ArgumentError catch (error) {
+      throw FormatException('Invalid coordinate frame: $error');
+    }
     final nodes = rawNodes.map((raw) {
       if (raw is! Map) throw const FormatException('Each node must be an object.');
       try {
