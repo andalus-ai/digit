@@ -1,0 +1,288 @@
+import 'package:alhambra_digit_core/digit_core.dart';
+import 'package:test/test.dart';
+
+void main() {
+  DigitSpatialNode node(
+    String id, {
+    String? parentId,
+    DigitVector3 translation = DigitVector3.zero,
+  }) =>
+      DigitSpatialNode(
+        id: id,
+        kind: 'shape.box',
+        parentId: parentId,
+        geometry: DigitSpatialGeometry(
+          footprintWidth: 2,
+          footprintDepth: 3,
+          transform: DigitSpatialTransform(translation: translation),
+        ),
+      );
+
+  group('DigitSpatialDocument', () {
+    final frame = DigitSpatialCoordinateFrame(id: 'site-local', unit: 'm');
+
+    test('requires an explicit coordinate frame and keeps node hierarchy', () {
+      final document = DigitSpatialDocument(
+        id: 'site-1',
+        coordinateFrame: frame,
+        nodes: [
+          node('building'),
+          node('room', parentId: 'building'),
+          node('table', parentId: 'room'),
+        ],
+      );
+      expect(document.coordinateFrame.unit, 'm');
+      expect(document.nodeById('table')!.parentId, 'room');
+    });
+
+    test('rejects duplicate IDs, missing parents and self-parenting', () {
+      expect(
+        () => DigitSpatialDocument(
+          id: 'duplicate',
+          coordinateFrame: frame,
+          nodes: [node('same'), node('same')],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => DigitSpatialDocument(
+          id: 'missing-parent',
+          coordinateFrame: frame,
+          nodes: [node('child', parentId: 'missing')],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => DigitSpatialDocument(
+          id: 'self-parent',
+          coordinateFrame: frame,
+          nodes: [node('same', parentId: 'same')],
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('rejects multi-node parent cycles', () {
+      expect(
+        () => DigitSpatialDocument(
+          id: 'cycle',
+          coordinateFrame: frame,
+          nodes: [
+            node('a', parentId: 'b'),
+            node('b', parentId: 'c'),
+            node('c', parentId: 'a'),
+          ],
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('composes parent and child transforms in documented order', () {
+      final document = DigitSpatialDocument(
+        id: 'composition',
+        coordinateFrame: frame,
+        nodes: [
+          node('root', translation: const DigitVector3(10, 0, 0)),
+          node(
+            'child',
+            parentId: 'root',
+            translation: const DigitVector3(2, 3, 4),
+          ),
+        ],
+      );
+      expect(
+        document.worldMatrixFor('child').transformPoint(DigitVector3.zero),
+        const DigitVector3(12, 3, 4),
+      );
+    });
+
+    test('retains shear in composed affine matrices instead of decomposing it', () {
+      final quarterTurn = DigitQuaternion(
+        0,
+        0,
+        0.7071067811865475,
+        0.7071067811865476,
+      );
+      final document = DigitSpatialDocument(
+        id: 'affine',
+        coordinateFrame: frame,
+        nodes: [
+          DigitSpatialNode(
+            id: 'parent',
+            kind: 'shape.box',
+            geometry: const DigitSpatialGeometry(
+              footprintWidth: 2,
+              footprintDepth: 2,
+              transform: DigitSpatialTransform(
+                scale: DigitVector3(2, 1, 1),
+              ),
+            ),
+          ),
+          DigitSpatialNode(
+            id: 'child',
+            kind: 'shape.box',
+            parentId: 'parent',
+            geometry: DigitSpatialGeometry(
+              footprintWidth: 1,
+              footprintDepth: 1,
+              transform: DigitSpatialTransform(rotation: quarterTurn),
+            ),
+          ),
+        ],
+      );
+      final matrix = document.worldMatrixFor('child');
+      expect(matrix.values[0], closeTo(0, 1e-9));
+      expect(matrix.values[1].abs(), closeTo(2, 1e-9));
+      expect(matrix.values[4].abs(), closeTo(1, 1e-9));
+      expect(matrix.values[5], closeTo(0, 1e-9));
+    });
+  });
+
+  group('DigitSpatialDocumentCodec', () {
+    test('round-trips explicit frame, hierarchy and spatial geometry', () {
+      final source = DigitSpatialDocument(
+        id: 'codec',
+        coordinateFrame: DigitSpatialCoordinateFrame(
+          id: 'warehouse-grid',
+          unit: 'mm',
+        ),
+        nodes: [
+          node('parent'),
+          DigitSpatialNode(
+            id: 'child',
+            kind: 'warehouse.rack',
+            parentId: 'parent',
+            geometry: const DigitSpatialGeometry(
+              footprintWidth: 2400,
+              footprintDepth: 900,
+              height: 3200,
+              transform: DigitSpatialTransform(
+                translation: DigitVector3(100, 200, 0),
+              ),
+            ),
+            properties: {'vendor': {'bayCount': 4}},
+          ),
+        ],
+      );
+      final encoded = DigitSpatialDocumentCodec.encode(source);
+      expect(encoded['schema'], spatialDocumentSchema);
+      expect(encoded['schemaVersion'], spatialDocumentSchemaVersion);
+      expect(DigitSpatialDocumentCodec.decode(encoded).nodes, source.nodes);
+      expect(
+        DigitSpatialDocumentCodec.decodeString(
+          DigitSpatialDocumentCodec.encodeString(source, pretty: true),
+        ).coordinateFrame,
+        source.coordinateFrame,
+      );
+    });
+
+    test('rejects unsupported versions and malformed hierarchy', () {
+      final valid = DigitSpatialDocumentCodec.encode(
+        DigitSpatialDocument(
+          id: 'invalid-test',
+          coordinateFrame: DigitSpatialCoordinateFrame(
+            id: 'frame',
+            unit: 'logical',
+          ),
+          nodes: [node('root')],
+        ),
+      );
+      expect(
+        () => DigitSpatialDocumentCodec.decode({
+          ...valid,
+          'schemaVersion': 3,
+        }),
+        throwsUnsupportedError,
+      );
+      final data = valid['document'] as Map<String, Object?>;
+      final malformedDocument = {
+        ...data,
+        'nodes': [
+          {
+            ...(data['nodes'] as List).single as Map<String, Object?>,
+            'parentId': 'missing',
+          },
+        ],
+      };
+      expect(
+        () => DigitSpatialDocumentCodec.decode({
+          ...valid,
+          'document': malformedDocument,
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+
+  group('v1 to v2 migration', () {
+    test('preserves IDs, planar extents, pivoted rotation and opaque properties', () {
+      final source = DigitDocument(
+        id: 'legacy-floor',
+        nodes: [
+          DigitNode(
+            id: 'rotated-table',
+            kind: 'restaurant.table',
+            geometry: const DigitRect(
+              left: 0,
+              top: 0,
+              width: 2,
+              height: 2,
+            ),
+            transform: const DigitTransform(
+              rotationDegrees: 90,
+              pivotX: 0.5,
+              pivotY: 0.5,
+            ),
+            properties: {'shape': 'round'},
+          ),
+        ],
+      );
+      final migrated = migrateDigitDocumentV1ToSpatialV2(
+        source,
+        coordinateFrame: DigitSpatialCoordinateFrame(
+          id: 'legacy-plan',
+          unit: 'logical',
+        ),
+      );
+      final migratedNode = migrated.nodes.single;
+      expect(migratedNode.id, 'rotated-table');
+      expect(migratedNode.geometry.footprintWidth, 2);
+      expect(migratedNode.geometry.footprintDepth, 2);
+      expect(migratedNode.geometry.height, isNull);
+      expect(migratedNode.properties, {'shape': 'round'});
+      final migratedOrigin = migrated
+          .worldMatrixFor(migratedNode.id)
+          .transformPoint(DigitVector3.zero);
+      expect(migratedOrigin.x, closeTo(2, 1e-9));
+      expect(migratedOrigin.y, closeTo(0, 1e-9));
+    });
+
+    test('does not infer parent links or physical units', () {
+      final source = DigitDocument(
+        id: 'legacy',
+        nodes: [
+          DigitNode(
+            id: 'one',
+            kind: 'shape.rect',
+            geometry: const DigitRect(
+              left: 5,
+              top: 7,
+              width: 10,
+              height: 20,
+            ),
+          ),
+        ],
+      );
+      final migrated = migrateDigitDocumentV1ToSpatialV2(
+        source,
+        coordinateFrame: DigitSpatialCoordinateFrame(
+          id: 'host-defined',
+          unit: 'logical',
+        ),
+      );
+      expect(migrated.nodes.single.parentId, isNull);
+      expect(migrated.nodes.single.geometry.height, isNull);
+      expect(migrated.coordinateFrame.unit, 'logical');
+    });
+  });
+}
