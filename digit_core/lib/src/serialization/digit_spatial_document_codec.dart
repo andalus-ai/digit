@@ -125,6 +125,7 @@ abstract final class DigitSpatialDocumentCodec {
       'geometry': {
         'footprintWidth': geometry.footprintWidth,
         'footprintDepth': geometry.footprintDepth,
+        'capability': geometry.capability.name,
         if (geometry.height != null) 'height': geometry.height,
         'transform': {
           'translation': _encodeVector(transform.translation),
@@ -180,6 +181,11 @@ abstract final class DigitSpatialDocumentCodec {
     }
     final geometry = _stringMap(geometryValue, 'node.geometry');
     final rawHeight = geometry['height'];
+    final rawCapability = geometry['capability'] ?? 'footprint';
+    if (rawCapability is! String ||
+        !DigitSpatialGeometryCapability.values.any((value) => value.name == rawCapability)) {
+      throw const FormatException('geometry.capability is unknown.');
+    }
     if (rawHeight != null && rawHeight is! num) {
       throw const FormatException('geometry.height must be a number or null.');
     }
@@ -205,6 +211,7 @@ abstract final class DigitSpatialDocumentCodec {
         footprintWidth: _number(geometry, 'footprintWidth'),
         footprintDepth: _number(geometry, 'footprintDepth'),
         height: rawHeight == null ? null : (rawHeight as num).toDouble(),
+        capability: DigitSpatialGeometryCapability.values.byName(rawCapability),
         transform: DigitSpatialTransform(
           translation: translation,
           rotation: rotation,
