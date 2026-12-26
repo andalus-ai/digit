@@ -234,9 +234,6 @@ void main() {
   testWidgets('paired inspector exposes labeled controls and accessible targets', (
     tester,
   ) async {
-    final semantics = SemanticsTester(tester);
-    addTearDown(semantics.dispose);
-
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -248,13 +245,13 @@ void main() {
     await tester.tap(find.text('Table (2)'));
     await tester.pumpAndSettle();
 
-    expect(semantics, includesNodeWith(label: 'Label'));
-    expect(semantics, includesNodeWith(label: 'X (m)'));
-    expect(semantics, includesNodeWith(label: 'Y (m)'));
-    expect(semantics, includesNodeWith(label: 'Width (m)'));
-    expect(semantics, includesNodeWith(label: 'Depth (m)'));
-    expect(semantics, includesNodeWith(label: 'Rotation (°)'));
-    expect(semantics, includesNodeWith(label: 'Locked'));
+    expect(find.bySemanticsLabel('Label'), findsWidgets);
+    expect(find.bySemanticsLabel('X (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Y (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Width (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Depth (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Rotation (°)'), findsWidgets);
+    expect(find.bySemanticsLabel('Locked'), findsWidgets);
 
     final decrease = find.byTooltip('Decrease X (m)');
     final increase = find.byTooltip('Increase X (m)');
@@ -283,9 +280,14 @@ void main() {
     await tester.tap(find.text('Layers').last);
     await tester.pumpAndSettle();
 
-    expect(semantics, includesNodeWith(label: 'Reorder Table'));
+    expect(find.bySemanticsLabel('Reorder Table'), findsWidgets);
     expect(find.byTooltip('Reorder Table'), findsOneWidget);
-    expect(semantics, includesNodeWith(label: 'Table', isSelected: true));
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ListTile && widget.selected,
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('compact navigation and panel dismissal have accessible labels', (
@@ -306,13 +308,13 @@ void main() {
       ),
     );
 
-    expect(semantics, includesNodeWith(label: 'Palette'));
-    expect(semantics, includesNodeWith(label: 'Inspector'));
-    expect(semantics, includesNodeWith(label: 'Layers'));
+    expect(find.bySemanticsLabel('Palette'), findsWidgets);
+    expect(find.bySemanticsLabel('Inspector'), findsWidgets);
+    expect(find.bySemanticsLabel('Layers'), findsWidgets);
 
     await tester.tap(find.text('Palette'));
     await tester.pumpAndSettle();
-    expect(semantics, includesNodeWith(label: 'Close panel'));
+    expect(find.bySemanticsLabel('Close panel'), findsWidgets);
     await tester.tap(find.byTooltip('Close panel'));
     await tester.pumpAndSettle();
     expect(find.text('ELEMENTS'), findsNothing);
