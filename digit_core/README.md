@@ -267,3 +267,31 @@ not encoded by canonical schema v1 and do not yet provide hierarchy, matrix
 composition, preserve-world reparenting or volumetric editing. Those operations
 must arrive with the versioned spatial document and migration contract. The
 existing planar document and `DigitTransform` remain unchanged.
+
+## Versioned spatial document v2 (MP3b foundation)
+
+`DigitSpatialDocument` is a separate Core model from the existing planar
+`DigitDocument`. It requires an explicit `DigitSpatialCoordinateFrame` with a stable
+frame ID, declared linear unit and the Digit right-handed X-east/Y-north/Z-up
+axis convention. Core does not silently assume metres.
+
+`DigitSpatialNode` owns a single `DigitSpatialGeometry` value and an optional stable
+`parentId`. Flat `groupId` remains a separate visual grouping concept.
+Geometry carries a footprint, optional authored height, a geometry capability
+(`footprint`, `volumetric` or `model`), and one local TRS transform.
+An absent height remains unknown.
+
+`DigitSpatialDocumentCodec` reads/writes the separate
+`alhambra.layout.spatial-document` schema v2 envelope; it does not alter
+`CanonicalLayoutCodec` or canonical layout schema v1. The explicit
+`migrateDigitDocumentV1ToSpatialV2` function maps planar geometry and
+accounts for the existing normalized 2D pivot in the migrated origin. The
+caller must supply the target coordinate frame and unit; migration invents
+neither physical height nor hierarchy.
+
+Hierarchy references and cycles are validated at document construction.
+`worldMatrixFor` composes row-major affine matrices using column vectors
+(`parentWorld * local`), preserving shear in the matrix result rather than
+silently forcing it back into TRS. This is the Core model/codec foundation,
+not yet the complete editing milestone: atomic reparenting, subtree operations,
+Studio sidecar lifting and paired spatial undo/redo remain follow-up work.

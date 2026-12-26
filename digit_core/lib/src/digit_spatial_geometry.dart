@@ -165,6 +165,9 @@ final class DigitSpatialTransform {
   int get hashCode => Object.hash(translation, rotation, scale);
 }
 
+/// The spatial capability declared by one node's geometry.
+enum DigitSpatialGeometryCapability { footprint, volumetric, model }
+
 /// Authored spatial dimensions for one node.
 ///
 /// [footprintWidth] and [footprintDepth] are required positive extents.
@@ -176,12 +179,14 @@ final class DigitSpatialGeometry {
     required this.footprintWidth,
     required this.footprintDepth,
     this.height,
+    this.capability = DigitSpatialGeometryCapability.footprint,
     this.transform = const DigitSpatialTransform(),
   });
 
   final double footprintWidth;
   final double footprintDepth;
   final double? height;
+  final DigitSpatialGeometryCapability capability;
   final DigitSpatialTransform transform;
 
   DigitSpatialGeometry validated() {
@@ -216,9 +221,10 @@ final class DigitSpatialGeometry {
       other.footprintWidth == footprintWidth &&
       other.footprintDepth == footprintDepth &&
       other.height == height &&
+      other.capability == capability &&
       other.transform == transform;
 
   @override
   int get hashCode =>
-      Object.hash(footprintWidth, footprintDepth, height, transform);
+      Object.hash(footprintWidth, footprintDepth, height, capability, transform);
 }

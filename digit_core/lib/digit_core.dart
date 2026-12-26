@@ -24,3 +24,5 @@ export 'src/digit_transform.dart';
 export 'src/digit_view_projection.dart';
 export 'src/digit_level_view.dart';
 export 'src/digit_spatial_geometry.dart';
+export 'src/digit_spatial_document.dart';
+export 'src/serialization/digit_spatial_document_codec.dart';
