@@ -264,9 +264,6 @@ void main() {
   testWidgets('paired layer entries expose selection and reorder affordances', (
     tester,
   ) async {
-    final semantics = SemanticsTester(tester);
-    addTearDown(semantics.dispose);
-
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -297,9 +294,6 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final semantics = SemanticsTester(tester);
-    addTearDown(semantics.dispose);
-
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
