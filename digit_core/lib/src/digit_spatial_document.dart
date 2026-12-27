@@ -186,7 +186,11 @@ final class DigitSpatialDocument {
 
     final targetNodes = nodes.map((node) {
       if (!parentIds.containsKey(node.id)) return node;
-      return _copySpatialNode(node, parentId: parentIds[node.id]);
+      return _copySpatialNode(
+        node,
+        parentId: parentIds[node.id],
+        replaceParent: true,
+      );
     }).toList(growable: false);
 
     // Constructing this candidate validates the final graph independent of
@@ -267,7 +271,7 @@ final class DigitSpatialDocument {
 DigitSpatialNode _copySpatialNode(
   DigitSpatialNode node, {
   String? parentId,
-  bool replaceParent = true,
+  bool replaceParent = false,
   DigitSpatialGeometry? geometry,
 }) => DigitSpatialNode(
       id: node.id,
