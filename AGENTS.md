@@ -130,3 +130,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 56. **Restore paired Studio command focus after modal workflows.** Compact Palette/Inspector/Layers sheets may temporarily own focus, but after dismissal the paired host keyboard command scope must regain focus. Do not route document commands through a second focus handler or canvas-local history. Test a host command after a compact sheet closes; preserve native text-editing shortcuts while editable controls are focused.
+
+
+47. **Spatial reparenting is an atomic transform operation.** Core v2 parent changes must validate the complete final graph before returning a new immutable document. Preserve-local leaves local TRS unchanged. Preserve-world computes `world(newParent)^-1 × world(oldNode)` and must reject singular, reflected, or sheared results that cannot be represented by positive-scale TRS. Never approximate or silently drop shear. Batch reparent validity must not depend on map iteration order. Do not route these v2 operations through Studio's legacy planar paired session until sidecar migration and v2 paired history are explicitly implemented.

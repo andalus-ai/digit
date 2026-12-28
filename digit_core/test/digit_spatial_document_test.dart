@@ -289,4 +289,169 @@ void main() {
       expect(migrated.coordinateFrame.unit, 'logical');
     });
   });
+
+  group('atomic spatial reparent operations', () {
+    final frame = DigitSpatialCoordinateFrame(id: 'reparent-frame', unit: 'm');
+
+    DigitSpatialNode spatialNode(
+      String id, {
+      String? parentId,
+      DigitSpatialTransform transform = const DigitSpatialTransform(),
+    }) =>
+        DigitSpatialNode(
+          id: id,
+          kind: 'shape.box',
+          parentId: parentId,
+          geometry: DigitSpatialGeometry(
+            footprintWidth: 1,
+            footprintDepth: 1,
+            transform: transform,
+          ),
+        );
+
+    test('preserve-local changes parent without rewriting local TRS', () {
+      final source = DigitSpatialDocument(
+        id: 'preserve-local',
+        coordinateFrame: frame,
+        nodes: [
+          spatialNode(
+            'parent',
+            transform: const DigitSpatialTransform(
+              translation: DigitVector3(20, 0, 0),
+            ),
+          ),
+          spatialNode(
+            'child',
+            transform: const DigitSpatialTransform(
+              translation: DigitVector3(10, 0, 0),
+            ),
+          ),
+        ],
+      );
+
+      final result = source.reparentNodes({'child': 'parent'});
+      expect(result.nodeById('child')!.parentId, 'parent');
+      expect(
+        result.nodeById('child')!.geometry.transform.translation,
+        const DigitVector3(10, 0, 0),
+      );
+      expect(
+        result.worldMatrixFor('child').transformPoint(DigitVector3.zero),
+        const DigitVector3(30, 0, 0),
+      );
+      expect(source.nodeById('child')!.parentId, isNull);
+    });
+
+    test('preserve-world computes a new local transform', () {
+      final source = DigitSpatialDocument(
+        id: 'preserve-world',
+        coordinateFrame: frame,
+        nodes: [
+          spatialNode(
+            'parent',
+            transform: const DigitSpatialTransform(
+              translation: DigitVector3(20, 0, 0),
+            ),
+          ),
+          spatialNode(
+            'child',
+            transform: const DigitSpatialTransform(
+              translation: DigitVector3(10, 4, 2),
+            ),
+          ),
+        ],
+      );
+
+      final before = source.worldMatrixFor('child');
+      final result = source.reparentNodes(
+        {'child': 'parent'},
+        mode: DigitSpatialReparentMode.preserveWorld,
+      );
+      expect(
+        result.worldMatrixFor('child').transformPoint(DigitVector3.zero),
+        before.transformPoint(DigitVector3.zero),
+      );
+      expect(
+        result.nodeById('child')!.geometry.transform.translation,
+        const DigitVector3(-10, 4, 2),
+      );
+    });
+
+    test('batch reparent validates the final graph independent of map order', () {
+      final source = DigitSpatialDocument(
+        id: 'batch',
+        coordinateFrame: frame,
+        nodes: [
+          spatialNode('root'),
+          spatialNode('a'),
+          spatialNode('b'),
+        ],
+      );
+
+      final first = source.reparentNodes({'a': 'b', 'b': 'root'});
+      final second = source.reparentNodes({'b': 'root', 'a': 'b'});
+      expect(first.nodes, orderedEquals(second.nodes));
+      expect(first.nodeById('a')!.parentId, 'b');
+      expect(first.nodeById('b')!.parentId, 'root');
+    });
+
+    test('preserve-world rejects shear atomically', () {
+      final quarterTurn = DigitQuaternion(
+        0,
+        0,
+        0.3826834323650898,
+        0.9238795325112867,
+      );
+      final source = DigitSpatialDocument(
+        id: 'shear-reparent',
+        coordinateFrame: frame,
+        nodes: [
+          spatialNode(
+            'parent',
+            transform: const DigitSpatialTransform(
+              scale: DigitVector3(2, 1, 1),
+              rotation: DigitQuaternion(
+                0,
+                0,
+                0.3826834323650898,
+                0.9238795325112867,
+              ),
+            ),
+          ),
+          spatialNode('child'),
+        ],
+      );
+
+      expect(
+        () => source.reparentNodes(
+          {'child': 'parent'},
+          mode: DigitSpatialReparentMode.preserveWorld,
+        ),
+        throwsStateError,
+      );
+      expect(source.nodeById('child')!.parentId, isNull);
+    });
+
+    test('matrix inverse round-trips points and rejects singular matrices', () {
+      final matrix = DigitMatrix4.fromTransform(
+        const DigitSpatialTransform(
+          translation: DigitVector3(3, -2, 5),
+          rotation: DigitQuaternion(0, 0, 0.3826834323650898, 0.9238795325112867),
+          scale: DigitVector3(2, 3, 4),
+        ),
+      );
+      const point = DigitVector3(7, 8, 9);
+      final restored = matrix.inverse().transformPoint(
+            matrix.transformPoint(point),
+          );
+      expect(restored.x, closeTo(point.x, 1e-9));
+      expect(restored.y, closeTo(point.y, 1e-9));
+      expect(restored.z, closeTo(point.z, 1e-9));
+      expect(
+        () => DigitMatrix4(List<double>.filled(16, 0)).inverse(),
+        throwsStateError,
+      );
+    });
+  });
+
 }

@@ -168,3 +168,17 @@ preserve-local and shear-aware preserve-world reparenting), cascade/subtree
 operations, Studio sidecar parent lifting, paired session history, and package
 boundary checks. Do not expose v2 as the Studio default or claim production
 3D editing readiness until those gates pass.
+
+
+## Implementation status — MP3c atomic reparent operations
+
+The Core spatial document now exposes an immutable batch reparent operation:
+
+- `DigitSpatialReparentMode.preserveLocal` keeps the authored local TRS and changes only parent references.
+- `DigitSpatialReparentMode.preserveWorld` retains the previous world affine matrix and computes a new local transform using the inverse of the new parent's world matrix.
+- The final parent graph is validated as a whole before a result is returned, so batch input order does not affect validity and no partial mutation can escape.
+- `DigitMatrix4.inverse` uses pivoted elimination and rejects singular matrices.
+- `DigitMatrix4.toSpatialTransform` accepts only affine matrices representable as positive-scale TRS. It rejects shear, reflections, singular scales and non-affine matrices instead of approximating them.
+- The source document remains immutable. The operation returns a new snapshot or throws.
+
+This slice does not yet add cascade deletion, subtree duplication, persisted Studio sidecar lifting, or v2 paired Studio history. Studio's existing session still pairs the planar `LayoutDocument` with its legacy sidecar; do not route v2 operations through that session until a dedicated migration and compatibility design is implemented.
