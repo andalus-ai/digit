@@ -138,3 +138,41 @@ Studio does not reinterpret containment or change its persisted schema.
 - Text inputs retain native editing shortcuts; the screen does not consume commands while an `EditableText` owns focus.
 - Duplicate and cascade delete use paired host APIs; grouping and ungrouping use host commands and the same history as inspector/layer edits.
 - Widget coverage is authored for duplicate/undo/redo routing. Full formatter/analyzer/test CI is required before validation.
+
+
+### D2d.4j — Responsive paired Studio composition
+
+- Compact viewports below 720 logical pixels keep the shared canvas as the primary full-screen workspace; Palette, Inspector and Layers open in scrollable modal bottom sheets from a compact navigation bar.
+- Tablet widths use narrower persistent panes with explicit palette/inspector collapse controls. Wide desktop/web layouts retain the expanded three-pane composition.
+- Breakpoint changes affect only presentation. The route continues to own one paired host, one persistence coordinator, one document history and the same host command APIs.
+- Responsive widget coverage is authored for compact phone, tablet and desktop widths. Formatter, analyzer and full Studio/Core CI remain required before rollout.
+
+
+### D2d.4k — Paired Studio accessibility and interaction parity
+
+- Numeric fields use associated input labels and 48×48 minimum stepper targets; stepper layout remains usable in narrow side panels.
+- Inspector headings, stable element IDs, lock state, layer selection/reorder, palette add actions and compact-sheet dismissal expose explicit accessibility semantics.
+- Automated semantics and target-size widget tests are authored. Manual VoiceOver/TalkBack and keyboard-only device/browser verification remain release checks.
+- Compact Palette, Inspector and Layers sheets temporarily own focus; after any dismissal path, restore focus to the existing paired Studio host command scope.
+- Keep one keyboard command handler and the existing `DigitStudioHostController` history path. Do not add a second editor/session or enable canvas-local document shortcuts.
+- Widget coverage opens and dismisses a compact panel, then verifies host-owned keyboard undo is still received. Native text-editing shortcuts remain unhandled while an editable control owns focus.
+- This is an incremental interaction-parity gate, not a claim that full canvas keyboard selection/move/resize/rotation parity is complete.
+
+
+### MP3c — Spatial hierarchy transform operations
+
+- [x] Add atomic batch reparenting with explicit preserve-local and preserve-world modes in Core.
+- [x] Add matrix inversion and checked affine-to-TRS decomposition; reject shear, reflection and singular transforms.
+- [x] Validate the final graph independent of batch input order and preserve immutable source snapshots.
+- [x] Add explicit reject-or-cascade deletion and subtree duplication with injected stable-ID generation and internal parent remapping.
+- [ ] Lift Studio sidecar hierarchy into a versioned spatial snapshot and pair it with Core v2 history.
+- [ ] Add v1 golden fixtures and end-to-end Studio sidecar compatibility tests before enabling v2 persistence.
+
+
+### D2d.4m — Canvas node semantic navigation
+
+- The shared 2D canvas exposes visible nodes as individual semantic targets, labeled with their meaningful node name/kind and stable editor ID.
+- Semantic hit regions are derived from each node's transformed corners and the active viewport; small nodes receive a minimum accessible target size.
+- Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
+- Tests cover semantic discovery, selected state, locked-node behavior, rotated geometry and viewport transforms. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
+- This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.

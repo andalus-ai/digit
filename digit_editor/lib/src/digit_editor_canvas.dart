@@ -215,6 +215,13 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
 
   bool get _extendSelection => HardwareKeyboard.instance.isShiftPressed;
 
+  void _selectNodeById(String nodeId) {
+    final node = _document.nodeById(nodeId);
+    if (node == null || !node.isVisible || node.isLocked) return;
+    setState(() => _selection = EditorSelection([nodeId]));
+    widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
   void _selectAt(Offset screenPosition) {
     final hit = _nodeAt(screenPosition);
     setState(() {
@@ -227,6 +234,52 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       }
     });
     widget.onSelectionChanged?.call(_selection.nodeIds);
+  }
+
+  List<Widget> _buildNodeSemantics() {
+    return [
+      for (final node in _document.nodes)
+        if (node.isVisible) _buildNodeSemanticTarget(node),
+    ];
+  }
+
+  Widget _buildNodeSemanticTarget(LayoutNode node) {
+    final screenCorners = node.transformedCorners.map((point) => Offset(
+      _viewport.translation.x + point.x * _viewport.scale,
+      _viewport.translation.y + point.y * _viewport.scale,
+    ));
+    final xs = screenCorners.map((point) => point.dx).toList(growable: false);
+    final ys = screenCorners.map((point) => point.dy).toList(growable: false);
+    final left = xs.reduce((a, b) => a < b ? a : b);
+    final right = xs.reduce((a, b) => a > b ? a : b);
+    final top = ys.reduce((a, b) => a < b ? a : b);
+    final bottom = ys.reduce((a, b) => a > b ? a : b);
+    const minimumTargetSize = 44.0;
+    final width = math.max(right - left, minimumTargetSize).toDouble();
+    final height = math.max(bottom - top, minimumTargetSize).toDouble();
+    final centerX = (left + right) / 2;
+    final centerY = (top + bottom) / 2;
+    final selected = _selection.contains(node.id);
+    final locked = node.isLocked;
+    final title = node.name?.trim().isNotEmpty == true
+        ? node.name!.trim()
+        : node.kind;
+    return Positioned(
+      left: centerX - width / 2,
+      top: centerY - height / 2,
+      width: width,
+      height: height,
+      child: Semantics(
+        container: true,
+        button: !locked,
+        enabled: !locked,
+        selected: selected,
+        label: '${title}, ${node.id}',
+        value: locked ? 'Locked' : node.kind,
+        onTap: locked ? null : () => _selectNodeById(node.id),
+        child: const SizedBox.expand(),
+      ),
+    );
   }
 
   Offset? _rotationHandleCenter() {
@@ -324,7 +377,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       _gesture = LayoutGesture.move(
         document: _document,
         selection: _selection,
-        snapSettings: LayoutSnapSettings(),
+        snapSettings: LayoutSnapSettings(
+          gridSize: widget.snapToGrid ? widget.gridSize : null,
+        ),
       );
       return;
     }
@@ -350,7 +405,9 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     _gesture = LayoutGesture.move(
       document: _document,
       selection: _selection,
-      snapSettings: LayoutSnapSettings(),
+      snapSettings: LayoutSnapSettings(
+          gridSize: widget.snapToGrid ? widget.gridSize : null,
+        ),
     );
   }
 
@@ -1002,6 +1059,7 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
                             ),
                             child: const SizedBox.expand(),
                           ),
+                          ..._buildNodeSemantics(),
                           if (_rotationHandleCenter() case final center?)
                             Positioned(
                               left: center.dx - 22,

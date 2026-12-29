@@ -30,12 +30,18 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            '${selected.length} elements selected',
-            style: Theme.of(context).textTheme.titleSmall,
+          Semantics(
+            header: true,
+            child: Text(
+              '${selected.length} elements selected',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
           ),
           const SizedBox(height: 16),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+            ),
             onPressed: canDuplicate && state.mode == StudioMode.design
                 ? () => host.duplicateNodes(state.selectedNodeIds)
                 : null,
@@ -43,6 +49,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
             label: const Text('Duplicate selection'),
           ),
           OutlinedButton.icon(
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(48, 48),
+            ),
             onPressed: state.mode == StudioMode.design
                 ? () => host.removeNodesCascade(state.selectedNodeIds)
                 : null,
@@ -62,20 +71,30 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
       key: const ValueKey('paired-inspector-panel'),
       padding: const EdgeInsets.all(16),
       children: [
-        Text(node.name?.isNotEmpty == true ? node.name! : node.kind,
-            style: Theme.of(context).textTheme.titleSmall),
+        Semantics(
+          header: true,
+          child: Text(
+            node.name?.isNotEmpty == true ? node.name! : node.kind,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
         const SizedBox(height: 4),
-        SelectableText(node.id, style: Theme.of(context).textTheme.bodySmall),
+        Semantics(
+          label: 'Element ID',
+          child: SelectableText(
+            node.id,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
         const SizedBox(height: 16),
-        Text('Label', style: Theme.of(context).textTheme.labelMedium),
-        const SizedBox(height: 4),
         TextFormField(
           key: ValueKey('paired-node-label-${node.id}'),
           initialValue: node.name ?? '',
           readOnly: !editable,
           decoration: const InputDecoration(
-            isDense: true,
+            labelText: 'Label',
             border: OutlineInputBorder(),
+            constraints: BoxConstraints(minHeight: 52),
           ),
           onFieldSubmitted: (value) {
             if (value.trim().isNotEmpty) host.renameNode(node.id, value);
@@ -185,6 +204,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
           runSpacing: 8,
           children: [
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(48, 48),
+              ),
               onPressed: node.isLocked || state.mode != StudioMode.design
                   ? null
                   : () => host.duplicateNodes([node.id]),
@@ -192,6 +214,9 @@ class DigitStudioPairedInspectorPanel extends StatelessWidget {
               label: const Text('Duplicate'),
             ),
             OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size(48, 48),
+              ),
               onPressed: state.mode == StudioMode.design
                   ? () => host.removeNodesCascade([node.id])
                   : null,

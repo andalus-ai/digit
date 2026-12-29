@@ -38,6 +38,8 @@ class LayoutCanvas extends ConsumerStatefulWidget {
     this.multiLevelScene3DBuilder,
     this.levels = const [],
     this.levelIdForElement,
+    this.activeLevelId,
+    this.onElementCreatedInLevel,
   });
 
   /// Optional host-supplied 3D view. Kept as an injected builder so the
@@ -46,6 +48,8 @@ class LayoutCanvas extends ConsumerStatefulWidget {
   final StudioMultiLevel3DViewBuilder? multiLevelScene3DBuilder;
   final List<DigitLevelDescriptor> levels;
   final StudioElementLevelResolver? levelIdForElement;
+  final String? activeLevelId;
+  final StudioElementCreatedInLevel? onElementCreatedInLevel;
 
   @override
   ConsumerState<LayoutCanvas> createState() => LayoutCanvasState();
@@ -109,6 +113,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   }
 
   void _resetTransientCanvasInteraction() {
+    _pointerDownGlobalPosition = null;
     _marqueeStart = null;
     _marqueeCurrent = null;
     _marqueeAdditiveMode = false;
@@ -131,8 +136,10 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
     if (_viewMode == mode) return;
     setState(() {
       _viewMode = mode;
+      _pointerDownGlobalPosition = null;
       // A marquee is expressed in the active view's coordinate space. Never
       // carry its preview or modifier policy into another projection.
+      _pointerDownGlobalPosition = null;
       _marqueeStart = null;
       _marqueeCurrent = null;
       _marqueeAdditiveMode = false;
@@ -145,6 +152,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
   Offset _panOffset = Offset.zero;
   double _zoom = 1.0;
 
+  Offset? _pointerDownGlobalPosition;
   Offset? _marqueeStart;
   Offset? _marqueeCurrent;
   bool _marqueeAdditiveMode = false;
@@ -168,7 +176,8 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       });
 
   void _clearMarqueeGesture() {
-    if (_marqueeStart == null &&
+    if (_pointerDownGlobalPosition == null &&
+        _marqueeStart == null &&
         _marqueeCurrent == null &&
         !_marqueeAdditiveMode &&
         !_marqueeToggleMode &&
@@ -176,6 +185,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
       return;
     }
     setState(() {
+      _pointerDownGlobalPosition = null;
       _marqueeStart = null;
       _marqueeCurrent = null;
       _marqueeAdditiveMode = false;
@@ -545,19 +555,6 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 onRotateStart: isDesign ? controller.beginInteraction : null,
                 onRotateUpdate: isDesign ? (deg) => controller.rotateElementTo(element.id, deg) : null,
               ),
-            if (_marqueeStart != null && _marqueeCurrent != null)
-              Positioned.fromRect(
-                rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
-                child: IgnorePointer(
-                  child: Container(
-                    key: const ValueKey('digit-canvas-marquee-overlay'),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
-                      border: Border.all(color: Theme.of(context).colorScheme.primary),
-                    ),
-                  ),
-                ),
-              ),
             for (final x in _verticalGuides)
               Positioned(
                 left: x,
@@ -573,6 +570,19 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                 child: IgnorePointer(child: Container(height: 1, color: guideColor)),
               ),
             ],
+            if (_marqueeStart != null && _marqueeCurrent != null)
+              Positioned.fromRect(
+                rect: Rect.fromPoints(_marqueeStart!, _marqueeCurrent!),
+                child: IgnorePointer(
+                  child: Container(
+                    key: const ValueKey('digit-canvas-marquee-overlay'),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.12),
+                      border: Border.all(color: Theme.of(context).colorScheme.primary),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -603,6 +613,9 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
           color: Theme.of(context).colorScheme.surfaceContainerLowest,
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
+            onPanDown: (details) {
+              _pointerDownGlobalPosition = details.globalPosition;
+            },
             onPanStart: (details) {
               _panGestureViewMode = _viewMode;
               final keyboard = HardwareKeyboard.instance;
@@ -615,7 +628,12 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
                   isDesign &&
                   keyboard.isShiftPressed;
               if (isometricMarquee || planMarquee) {
-                final local = _globalToCanvasPixels(details.globalPosition);
+                // DragStartDetails is reported after touch slop, not at the
+                // original pointer-down location. Preserve the down point so
+                // marquee selection does not lose the first edge of its area.
+                final local = _globalToCanvasPixels(
+                  _pointerDownGlobalPosition ?? details.globalPosition,
+                );
                 setState(() {
                   _marqueeStart = local;
                   _marqueeCurrent = local;
@@ -674,7 +692,17 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               onAcceptWithDetails: (details) {
                 final local = _globalToCanvasPixels(details.offset);
                 if (local == null) return;
-                controller.addElement(details.data, Point2D(local.dx / kPixelsPerMeter, local.dy / kPixelsPerMeter));
+                final elementId = controller.addElement(
+                  details.data,
+                  Point2D(
+                    local.dx / kPixelsPerMeter,
+                    local.dy / kPixelsPerMeter,
+                  ),
+                );
+                final levelId = widget.activeLevelId;
+                if (levelId != null) {
+                  widget.onElementCreatedInLevel?.call(elementId, levelId);
+                }
               },
               builder: (context, candidateData, rejectedData) => content,
             ),

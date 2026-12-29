@@ -180,3 +180,26 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - The paired route disables the shared canvas's local key commands and delegates to `DigitStudioHostController`; therefore generated IDs, parent remapping, cascade hierarchy removal, selection pruning and paired history stay in one command path.
 - Native text-editing shortcuts are not intercepted while an `EditableText` owns focus. Keyboard command routing is a Studio presentation concern, not a Core or generic editor dependency.
 - The generic canvas keeps local keyboard shortcuts enabled by default for standalone/self-managed integrations. The paired host explicitly opts out.
+
+
+### D2d.4j — Responsive paired Studio composition
+
+- Below 720 logical pixels, the paired route renders the shared canvas as the primary workspace and exposes Palette, Inspector and Layers through a compact navigation bar and scrollable modal bottom sheets.
+- Tablet widths use narrower persistent palette and inspector panes with explicit collapse controls; wide desktop/web uses the expanded three-pane layout.
+- The responsive branch changes widget composition only. Both branches reuse the same DigitStudioHostController, persistence coordinator, shared canvas, paired history and command semantics. No viewport, camera or panel state is serialized into the authored document.
+- Widget tests cover a compact phone, tablet width and desktop width. This remains an opt-in route until the full quality matrix and accessibility review pass.
+
+
+### D2d.4k — Paired Studio accessibility and interaction parity
+
+- Numeric inspector controls expose their visible labels as actual input semantics; increment/decrement actions have explicit labels and minimum 48×48 logical-pixel targets. Stepper controls are placed below the numeric field so paired X/Y and width/depth fields remain usable in narrow inspector panes.
+- Inspector section headings, element IDs, selection state, layer entries and reorder affordances expose meaningful semantics. Layer rows keep a minimum 56-pixel height and explicit reorder tooltips.
+- Palette actions announce the element being added; compact bottom sheets expose a dismiss barrier label and semantic heading. Toolbar and responsive pane toggles retain descriptive tooltips.
+- Widget tests assert semantic labels, selected state, dismiss affordances and touch target dimensions. Screen-reader behavior still requires manual VoiceOver/TalkBack verification on supported devices.
+
+
+### Canvas semantic projection
+
+The shared canvas projects each visible Core node into a semantic target positioned from the node's transformed corners after applying the active viewport translation and scale. The semantic label includes the meaningful node name (or kind fallback) and stable editor ID. The selected flag reflects the same transient selection used by pointer interaction. Locked nodes remain discoverable with a locked value but expose no selection action; invisible nodes have no semantic target.
+
+This projection is presentation-only. It does not modify the canonical layout document, persist viewport state, create a second selection model, or own document history. Selection activation calls the same selection callback as pointer selection, allowing an embedding host to remain authoritative.

@@ -2,7 +2,6 @@ import 'dart:math' as math;
 
 import 'package:alhambra_digit_core/digit_core.dart';
 
-import 'geometry.dart';
 import 'layout_element.dart';
 
 /// Projected geometry shared by the isometric painter and pointer interaction.

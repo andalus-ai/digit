@@ -47,7 +47,9 @@ final savedLayoutsProvider = FutureProvider<List<LayoutSchema>>((ref) {
 /// legacy typed [LayoutRepository] API.
 final pairedLayoutRepositoryProvider = Provider<PairedLayoutRepository>((ref) {
   final repository = ref.watch(layoutRepositoryProvider);
-  if (repository is PairedLayoutRepository) return repository;
+  if (repository is PairedLayoutRepository) {
+    return repository as PairedLayoutRepository;
+  }
   throw StateError(
     'The configured LayoutRepository does not support paired JSON persistence.',
   );
