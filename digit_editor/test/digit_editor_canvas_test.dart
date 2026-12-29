@@ -34,6 +34,8 @@ Widget editorHost({
   required LayoutDocument document,
   required ValueChanged<LayoutDocument> onChanged,
   ValueChanged<List<String>>? onSelectionChanged,
+  List<String> selectedNodeIds = const [],
+  ValueChanged<LayoutRotationChange>? onRotationCommitted,
   LayoutComponentRegistry? registry,
 }) =>
     MaterialApp(
@@ -45,6 +47,8 @@ Widget editorHost({
             document: document,
             onDocumentChanged: onChanged,
             onSelectionChanged: onSelectionChanged,
+            selectedNodeIds: selectedNodeIds,
+            onRotationCommitted: onRotationCommitted,
             registry: registry,
           ),
         ),
@@ -773,6 +777,65 @@ void main() {
     expect(bounds.width, greaterThan(100));
     expect(bounds.height, greaterThan(100));
     expect(bounds.left, greaterThan(10));
+  });
+
+
+  testWidgets('arrow keys move selected nodes in one document commit',
+      (tester) async {
+    LayoutDocument? changed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(),
+      selectedNodeIds: const ['table-1'],
+      onChanged: (value) => changed = value,
+    ));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+
+    expect(changed, isNotNull);
+    expect(changed!.nodeById('table-1')!.geometry.left, 20);
+    expect(changed!.revision, 1);
+  });
+
+  testWidgets('Alt plus arrow resizes selection without crossing minimum size',
+      (tester) async {
+    LayoutDocument? changed;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(),
+      selectedNodeIds: const ['table-1'],
+      onChanged: (value) => changed = value,
+    ));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pump();
+
+    expect(changed!.nodeById('table-1')!.geometry.width, 101);
+    expect(changed!.revision, 1);
+  });
+
+  testWidgets('Q and E request one keyboard rotation transaction',
+      (tester) async {
+    LayoutRotationChange? rotation;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(),
+      selectedNodeIds: const ['table-1'],
+      onChanged: (_) {},
+      onRotationCommitted: (value) => rotation = value,
+    ));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyE);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyE);
+
+    expect(rotation, isNotNull);
+    expect(rotation!.nodeIds, ['table-1']);
+    expect(rotation!.endDegrees, 5);
+    expect(rotation!.isPreview, isFalse);
   });
 
 
