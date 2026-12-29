@@ -203,3 +203,15 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 The shared canvas projects each visible Core node into a semantic target positioned from the node's transformed corners after applying the active viewport translation and scale. The semantic label includes the meaningful node name (or kind fallback) and stable editor ID. The selected flag reflects the same transient selection used by pointer interaction. Locked nodes remain discoverable with a locked value but expose no selection action; invisible nodes have no semantic target.
 
 This projection is presentation-only. It does not modify the canonical layout document, persist viewport state, create a second selection model, or own document history. Selection activation calls the same selection callback as pointer selection, allowing an embedding host to remain authoritative.
+
+
+### D2d.4n — Shared-canvas keyboard geometry commands
+
+The standalone shared canvas supports keyboard geometry commands while retaining the same operation boundaries as pointer interaction:
+
+- Arrow keys move the selected visible, unlocked nodes by one Core logical unit. Shift+Arrow uses ten logical units.
+- Alt+Arrow changes each selected node's width or height by one logical unit. Dimensions are clamped to a minimum of one logical unit.
+- Q/E requests a five-degree negative/positive rotation through the existing LayoutRotationChange commit callback.
+- Move and resize each create one immutable Core transform operation and emit one completed onDocumentChanged update. There are no per-key preview commits or additional history stacks.
+
+This is deliberately scoped to the generic standalone canvas. Paired Studio keeps enableKeyboardShortcuts=false and interprets host-level commands through DigitStudioHostController; it must not enable canvas-local transforms in parallel. The host remains responsible for mode checks, sidecar preservation, stable selection and exactly one paired history entry. Native text editing remains outside generic canvas shortcut ownership.
