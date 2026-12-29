@@ -1,21 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// A labeled numeric input with inline +/- stepper buttons. Commits on
+/// A labeled numeric input with accessible +/- stepper controls. Commits on
 /// blur or Enter; reverts to the last known-good value on invalid input;
 /// never overwrites what the user is actively typing.
 ///
-/// Domain-agnostic — usable anywhere a small numeric property needs to be
-/// edited, not tied to any layout/twin concept.
+/// Domain-agnostic — usable anywhere a numeric property needs to be edited.
 class NumericField extends StatefulWidget {
-  final String label;
-  final double value;
-  final double min;
-  final double max;
-  final double step;
-  final int decimals;
-  final bool enabled;
-  final ValueChanged<double>? onChanged;
-
   const NumericField({
     super.key,
     required this.label,
@@ -27,6 +17,15 @@ class NumericField extends StatefulWidget {
     this.enabled = true,
     this.onChanged,
   });
+
+  final String label;
+  final double value;
+  final double min;
+  final double max;
+  final double step;
+  final int decimals;
+  final bool enabled;
+  final ValueChanged<double>? onChanged;
 
   @override
   State<NumericField> createState() => _NumericFieldState();
@@ -61,7 +60,9 @@ class _NumericFieldState extends State<NumericField> {
   }
 
   void _step(double direction) {
-    final next = (widget.value + direction * widget.step).clamp(widget.min, widget.max).toDouble();
+    final next = (widget.value + direction * widget.step)
+        .clamp(widget.min, widget.max)
+        .toDouble();
     widget.onChanged?.call(next);
   }
 
@@ -87,38 +88,51 @@ class _NumericFieldState extends State<NumericField> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(widget.label, style: Theme.of(context).textTheme.labelSmall),
-        const SizedBox(height: 4),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _controller,
-                focusNode: _focusNode,
-                enabled: widget.enabled,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: OutlineInputBorder(),
-                  contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-                ),
-                onSubmitted: _commit,
-              ),
+        TextField(
+          controller: _controller,
+          focusNode: _focusNode,
+          enabled: widget.enabled,
+          keyboardType: const TextInputType.numberWithOptions(
+            decimal: true,
+            signed: true,
+          ),
+          decoration: InputDecoration(
+            labelText: widget.label,
+            border: const OutlineInputBorder(),
+            constraints: const BoxConstraints(minHeight: 52),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
             ),
-            if (widget.enabled) ...[
+          ),
+          onSubmitted: _commit,
+        ),
+        if (widget.enabled) ...[
+          const SizedBox(height: 2),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
               IconButton(
-                icon: const Icon(Icons.remove, size: 16),
-                visualDensity: VisualDensity.compact,
+                tooltip: 'Decrease ${widget.label}',
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
                 onPressed: () => _step(-1),
+                icon: const Icon(Icons.remove),
               ),
               IconButton(
-                icon: const Icon(Icons.add, size: 16),
-                visualDensity: VisualDensity.compact,
+                tooltip: 'Increase ${widget.label}',
+                constraints: const BoxConstraints(
+                  minWidth: 48,
+                  minHeight: 48,
+                ),
                 onPressed: () => _step(1),
+                icon: const Icon(Icons.add),
               ),
             ],
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
