@@ -29,3 +29,10 @@ typedef StudioMultiLevel3DViewBuilder = Widget Function(
 
 /// Host-owned mapping from a Studio element's stable ID to a level ID.
 typedef StudioElementLevelResolver = String? Function(String elementId);
+
+/// Host callback invoked after Studio creates an element for an explicit level.
+/// The host remains the source of truth for element-to-level membership.
+typedef StudioElementCreatedInLevel = void Function(
+  String elementId,
+  String levelId,
+);

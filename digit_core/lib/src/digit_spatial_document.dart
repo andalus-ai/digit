@@ -61,7 +61,8 @@ final class DigitSpatialNode {
       throw ArgumentError.value(kindVersion, 'kindVersion');
     }
     if (parentId != null) _requireNonBlank(parentId!, 'parentId');
-    if (domainEntityId != null) _requireNonBlank(domainEntityId!, 'domainEntityId');
+    if (domainEntityId != null)
+      _requireNonBlank(domainEntityId!, 'domainEntityId');
     if (name != null) _requireNonBlank(name!, 'name');
     if (groupId != null) _requireNonBlank(groupId!, 'groupId');
     geometry.validated();
@@ -72,6 +73,7 @@ final class DigitSpatialNode {
   final int? kindVersion;
   final String? domainEntityId;
   final String? name;
+
   /// Flat visual grouping remains independent from [parentId].
   final String? groupId;
   final bool isVisible;
@@ -99,9 +101,18 @@ final class DigitSpatialNode {
 
   @override
   int get hashCode => Object.hash(
-        id, kind, kindVersion, domainEntityId, name, groupId, isVisible,
-        isLocked, parentId, geometry, jsonEncode(_properties),
-      );
+    id,
+    kind,
+    kindVersion,
+    domainEntityId,
+    name,
+    groupId,
+    isVisible,
+    isLocked,
+    parentId,
+    geometry,
+    jsonEncode(_properties),
+  );
 }
 
 /// Immutable schema-v2 spatial document.
@@ -184,14 +195,16 @@ final class DigitSpatialDocument {
       }
     }
 
-    final targetNodes = nodes.map((node) {
-      if (!parentIds.containsKey(node.id)) return node;
-      return _copySpatialNode(
-        node,
-        parentId: parentIds[node.id],
-        replaceParent: true,
-      );
-    }).toList(growable: false);
+    final targetNodes = nodes
+        .map((node) {
+          if (!parentIds.containsKey(node.id)) return node;
+          return _copySpatialNode(
+            node,
+            parentId: parentIds[node.id],
+            replaceParent: true,
+          );
+        })
+        .toList(growable: false);
 
     // Constructing this candidate validates the final graph independent of
     // map iteration order. No partially changed document can escape.
@@ -205,30 +218,181 @@ final class DigitSpatialDocument {
     final worldById = <String, DigitMatrix4>{
       for (final nodeId in parentIds.keys) nodeId: worldMatrixFor(nodeId),
     };
-    final adjusted = candidate.nodes.map((node) {
-      if (!parentIds.containsKey(node.id)) return node;
-      final oldWorld = worldById[node.id]!;
-      final parentId = node.parentId;
-      final parentWorld = parentId == null
-          ? DigitMatrix4.identity
-          : worldMatrixFor(parentId);
-      final local = parentWorld.inverse(tolerance: tolerance) * oldWorld;
-      final transform = local.toSpatialTransform(tolerance: tolerance);
-      final geometry = DigitSpatialGeometry(
-        footprintWidth: node.geometry.footprintWidth,
-        footprintDepth: node.geometry.footprintDepth,
-        height: node.geometry.height,
-        capability: node.geometry.capability,
-        transform: transform,
-      );
-      return _copySpatialNode(node, geometry: geometry);
-    }).toList(growable: false);
+    final adjusted = candidate.nodes
+        .map((node) {
+          if (!parentIds.containsKey(node.id)) return node;
+          final oldWorld = worldById[node.id]!;
+          final parentId = node.parentId;
+          final parentWorld = parentId == null
+              ? DigitMatrix4.identity
+              : worldMatrixFor(parentId);
+          final local = parentWorld.inverse(tolerance: tolerance) * oldWorld;
+          final transform = local.toSpatialTransform(tolerance: tolerance);
+          final geometry = DigitSpatialGeometry(
+            footprintWidth: node.geometry.footprintWidth,
+            footprintDepth: node.geometry.footprintDepth,
+            height: node.geometry.height,
+            capability: node.geometry.capability,
+            transform: transform,
+          );
+          return _copySpatialNode(node, geometry: geometry);
+        })
+        .toList(growable: false);
 
     return DigitSpatialDocument(
       id: id,
       coordinateFrame: coordinateFrame,
       nodes: adjusted,
     );
+  }
+
+  /// Returns a new document after deleting the requested nodes atomically.
+  ///
+  /// [DigitSpatialDeleteMode.rejectIfChildren] rejects removal when a surviving
+  /// node still references a removed parent. [cascade] also removes every
+  /// descendant of each requested node.
+  DigitSpatialDocument removeNodes(
+    Set<String> nodeIds, {
+    required DigitSpatialDeleteMode mode,
+  }) {
+    if (nodeIds.isEmpty) return this;
+    final byId = {for (final node in nodes) node.id: node};
+    for (final nodeId in nodeIds) {
+      if (!byId.containsKey(nodeId)) {
+        throw ArgumentError('Unknown spatial node to remove: "$nodeId".');
+      }
+    }
+
+    final removedIds = <String>{...nodeIds};
+    if (mode == DigitSpatialDeleteMode.cascade) {
+      var changed = true;
+      while (changed) {
+        changed = false;
+        for (final node in nodes) {
+          if (node.parentId != null &&
+              removedIds.contains(node.parentId) &&
+              removedIds.add(node.id)) {
+            changed = true;
+          }
+        }
+      }
+    } else {
+      for (final node in nodes) {
+        if (node.parentId != null &&
+            removedIds.contains(node.parentId) &&
+            !removedIds.contains(node.id)) {
+          throw StateError(
+            'Cannot remove a spatial parent while child "${node.id}" remains.',
+          );
+        }
+      }
+    }
+
+    return DigitSpatialDocument(
+      id: id,
+      coordinateFrame: coordinateFrame,
+      nodes: nodes.where((node) => !removedIds.contains(node.id)),
+    );
+  }
+
+  /// Duplicates selected hierarchy roots and their descendants.
+  ///
+  /// IDs are supplied by [createId], keeping Core deterministic and leaving
+  /// identity policy to the host. A selected node whose parent is not selected
+  /// becomes a root unless [parentId] is supplied. Internal parent links are
+  /// remapped. Domain-entity bindings are cleared by default.
+  DigitSpatialDuplicateResult duplicateSubtrees(
+    Set<String> nodeIds, {
+    required String Function(String sourceId) createId,
+    String? parentId,
+    bool preserveDomainEntityIds = false,
+  }) {
+    if (nodeIds.isEmpty) {
+      throw ArgumentError.value(
+        nodeIds,
+        'nodeIds',
+        'Select at least one node.',
+      );
+    }
+    final byId = {for (final node in nodes) node.id: node};
+    for (final nodeId in nodeIds) {
+      if (!byId.containsKey(nodeId)) {
+        throw ArgumentError('Unknown spatial node to duplicate: "$nodeId".');
+      }
+    }
+    if (parentId != null && !byId.containsKey(parentId)) {
+      throw ArgumentError('Unknown destination parent: "$parentId".');
+    }
+
+    // Remove selected descendants from the root set; their subtree is already
+    // included by the selected ancestor.
+    final roots = nodeIds.where((nodeId) {
+      var ancestorId = byId[nodeId]!.parentId;
+      while (ancestorId != null) {
+        if (nodeIds.contains(ancestorId)) return false;
+        ancestorId = byId[ancestorId]!.parentId;
+      }
+      return true;
+    }).toSet();
+
+    final includedIds = <String>{...roots};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final node in nodes) {
+        if (node.parentId != null &&
+            includedIds.contains(node.parentId) &&
+            includedIds.add(node.id)) {
+          changed = true;
+        }
+      }
+    }
+    if (parentId != null && includedIds.contains(parentId)) {
+      throw ArgumentError('A duplicated subtree cannot be parented to itself.');
+    }
+
+    final idMap = <String, String>{};
+    final allocated = <String>{};
+    for (final node in nodes) {
+      if (!includedIds.contains(node.id)) continue;
+      final newId = createId(node.id);
+      _requireNonBlank(newId, 'generated node ID');
+      if (byId.containsKey(newId) || !allocated.add(newId)) {
+        throw ArgumentError(
+          'Generated spatial node ID is not unique: "$newId".',
+        );
+      }
+      idMap[node.id] = newId;
+    }
+
+    final duplicates = <DigitSpatialNode>[];
+    for (final node in nodes) {
+      if (!includedIds.contains(node.id)) continue;
+      final copiedParent =
+          idMap[node.parentId] ?? (roots.contains(node.id) ? parentId : null);
+      duplicates.add(
+        DigitSpatialNode(
+          id: idMap[node.id]!,
+          kind: node.kind,
+          kindVersion: node.kindVersion,
+          domainEntityId: preserveDomainEntityIds ? node.domainEntityId : null,
+          name: node.name,
+          groupId: node.groupId,
+          isVisible: node.isVisible,
+          isLocked: node.isLocked,
+          parentId: copiedParent,
+          geometry: node.geometry,
+          properties: node.properties,
+        ),
+      );
+    }
+
+    final document = DigitSpatialDocument(
+      id: id,
+      coordinateFrame: coordinateFrame,
+      nodes: [...nodes, ...duplicates],
+    );
+    return DigitSpatialDuplicateResult(document: document, idMap: idMap);
   }
 
   static void _validateGraph(List<DigitSpatialNode> nodes) {
@@ -246,7 +410,9 @@ final class DigitSpatialDocument {
         throw ArgumentError('A spatial node cannot be its own parent.');
       }
       if (!byId.containsKey(parentId)) {
-        throw ArgumentError('Unknown parent "$parentId" for node "${node.id}".');
+        throw ArgumentError(
+          'Unknown parent "$parentId" for node "${node.id}".',
+        );
       }
     }
     final complete = <String>{};
@@ -274,18 +440,38 @@ DigitSpatialNode _copySpatialNode(
   bool replaceParent = false,
   DigitSpatialGeometry? geometry,
 }) => DigitSpatialNode(
-      id: node.id,
-      kind: node.kind,
-      kindVersion: node.kindVersion,
-      domainEntityId: node.domainEntityId,
-      name: node.name,
-      groupId: node.groupId,
-      isVisible: node.isVisible,
-      isLocked: node.isLocked,
-      parentId: replaceParent ? parentId : node.parentId,
-      geometry: geometry ?? node.geometry,
-      properties: node.properties,
-    );
+  id: node.id,
+  kind: node.kind,
+  kindVersion: node.kindVersion,
+  domainEntityId: node.domainEntityId,
+  name: node.name,
+  groupId: node.groupId,
+  isVisible: node.isVisible,
+  isLocked: node.isLocked,
+  parentId: replaceParent ? parentId : node.parentId,
+  geometry: geometry ?? node.geometry,
+  properties: node.properties,
+);
+
+/// Explicit behavior when deleting spatial hierarchy nodes.
+enum DigitSpatialDeleteMode {
+  /// Reject a deletion if it would leave a child with a missing parent.
+  rejectIfChildren,
+
+  /// Delete the selected nodes and every descendant.
+  cascade,
+}
+
+/// Immutable result of a subtree duplication, including source-to-copy IDs.
+final class DigitSpatialDuplicateResult {
+  DigitSpatialDuplicateResult({
+    required this.document,
+    required Map<String, String> idMap,
+  }) : idMap = Map.unmodifiable(idMap);
+
+  final DigitSpatialDocument document;
+  final Map<String, String> idMap;
+}
 
 /// Policy for preserving a node's transform when changing its parent.
 enum DigitSpatialReparentMode {
@@ -298,18 +484,29 @@ enum DigitSpatialReparentMode {
 
 /// A finite 4×4 affine matrix using row-major storage and column vectors.
 final class DigitMatrix4 {
-  DigitMatrix4(List<double> values)
-      : values = List.unmodifiable(values) {
+  DigitMatrix4(List<double> values) : values = List.unmodifiable(values) {
     if (values.length != 16 || values.any((value) => !value.isFinite)) {
       throw ArgumentError.value(values, 'values', 'Expected 16 finite values.');
     }
   }
 
   static final identity = DigitMatrix4([
-    1, 0, 0, 0,
-    0, 1, 0, 0,
-    0, 0, 1, 0,
-    0, 0, 0, 1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
   ]);
 
   final List<double> values;
@@ -343,7 +540,10 @@ final class DigitMatrix4 {
       (2 * (yz + wx)) * sy,
       (1 - 2 * (x2 + y2)) * sz,
       t.z,
-      0, 0, 0, 1,
+      0,
+      0,
+      0,
+      1,
     ]);
   }
 
@@ -369,15 +569,13 @@ final class DigitMatrix4 {
       4,
       (row) => [
         ...values.sublist(row * 4, row * 4 + 4),
-        for (var column = 0; column < 4; column++)
-          row == column ? 1.0 : 0.0,
+        for (var column = 0; column < 4; column++) row == column ? 1.0 : 0.0,
       ],
     );
     for (var column = 0; column < 4; column++) {
       var pivot = column;
       for (var row = column + 1; row < 4; row++) {
-        if (augmented[row][column].abs() >
-            augmented[pivot][column].abs()) {
+        if (augmented[row][column].abs() > augmented[pivot][column].abs()) {
           pivot = row;
         }
       }
@@ -401,8 +599,7 @@ final class DigitMatrix4 {
     }
     return DigitMatrix4([
       for (var row = 0; row < 4; row++)
-        for (var column = 0; column < 4; column++)
-          augmented[row][column + 4],
+        for (var column = 0; column < 4; column++) augmented[row][column + 4],
     ]);
   }
 
@@ -441,14 +638,18 @@ final class DigitMatrix4 {
     if (dot(n0, n1).abs() > tolerance ||
         dot(n0, n2).abs() > tolerance ||
         dot(n1, n2).abs() > tolerance) {
-      throw StateError('World transform contains shear and cannot be stored as TRS.');
+      throw StateError(
+        'World transform contains shear and cannot be stored as TRS.',
+      );
     }
     final determinant =
         n0.x * (n1.y * n2.z - n1.z * n2.y) -
         n1.x * (n0.y * n2.z - n0.z * n2.y) +
         n2.x * (n0.y * n1.z - n0.z * n1.y);
     if ((determinant - 1).abs() > tolerance) {
-      throw StateError('Reflected transforms cannot be represented by positive TRS.');
+      throw StateError(
+        'Reflected transforms cannot be represented by positive TRS.',
+      );
     }
 
     final r00 = n0.x, r01 = n1.x, r02 = n2.x;
@@ -496,7 +697,9 @@ final class DigitMatrix4 {
     final z = m[8] * point.x + m[9] * point.y + m[10] * point.z + m[11];
     final w = m[12] * point.x + m[13] * point.y + m[14] * point.z + m[15];
     if (!w.isFinite || w.abs() <= 1e-12) {
-      throw StateError('Point transformed to an invalid homogeneous coordinate.');
+      throw StateError(
+        'Point transformed to an invalid homogeneous coordinate.',
+      );
     }
     return DigitVector3(x / w, y / w, z / w).validated();
   }
@@ -519,40 +722,46 @@ DigitSpatialDocument migrateDigitDocumentV1ToSpatialV2(
   DigitDocument source, {
   required DigitSpatialCoordinateFrame coordinateFrame,
 }) {
-  final nodes = source.nodes.map((node) {
-    final angle = node.transform.rotationDegrees * math.pi / 180;
-    final cosine = math.cos(angle);
-    final sine = math.sin(angle);
-    final pivotX = node.geometry.left +
-        node.geometry.width * node.transform.pivotX;
-    final pivotY = node.geometry.top +
-        node.geometry.height * node.transform.pivotY;
-    final dx = node.geometry.left - pivotX;
-    final dy = node.geometry.top - pivotY;
-    final originX = pivotX + dx * cosine - dy * sine;
-    final originY = pivotY + dx * sine + dy * cosine;
-    final halfAngle = angle / 2;
-    return DigitSpatialNode(
-      id: node.id,
-      kind: node.kind,
-      kindVersion: node.kindVersion,
-      domainEntityId: node.domainEntityId,
-      name: node.name,
-      groupId: node.groupId,
-      isVisible: node.isVisible,
-      isLocked: node.isLocked,
-      geometry: DigitSpatialGeometry(
-        footprintWidth: node.geometry.width,
-        footprintDepth: node.geometry.height,
-        transform: DigitSpatialTransform(
-          translation: DigitVector3(originX, originY, 0),
-          rotation: DigitQuaternion(0, 0, math.sin(halfAngle), math.cos(halfAngle))
-              .normalized(),
-        ),
-      ),
-      properties: node.properties,
-    );
-  }).toList(growable: false);
+  final nodes = source.nodes
+      .map((node) {
+        final angle = node.transform.rotationDegrees * math.pi / 180;
+        final cosine = math.cos(angle);
+        final sine = math.sin(angle);
+        final pivotX =
+            node.geometry.left + node.geometry.width * node.transform.pivotX;
+        final pivotY =
+            node.geometry.top + node.geometry.height * node.transform.pivotY;
+        final dx = node.geometry.left - pivotX;
+        final dy = node.geometry.top - pivotY;
+        final originX = pivotX + dx * cosine - dy * sine;
+        final originY = pivotY + dx * sine + dy * cosine;
+        final halfAngle = angle / 2;
+        return DigitSpatialNode(
+          id: node.id,
+          kind: node.kind,
+          kindVersion: node.kindVersion,
+          domainEntityId: node.domainEntityId,
+          name: node.name,
+          groupId: node.groupId,
+          isVisible: node.isVisible,
+          isLocked: node.isLocked,
+          geometry: DigitSpatialGeometry(
+            footprintWidth: node.geometry.width,
+            footprintDepth: node.geometry.height,
+            transform: DigitSpatialTransform(
+              translation: DigitVector3(originX, originY, 0),
+              rotation: DigitQuaternion(
+                0,
+                0,
+                math.sin(halfAngle),
+                math.cos(halfAngle),
+              ).normalized(),
+            ),
+          ),
+          properties: node.properties,
+        );
+      })
+      .toList(growable: false);
   return DigitSpatialDocument(
     id: source.id,
     coordinateFrame: coordinateFrame,

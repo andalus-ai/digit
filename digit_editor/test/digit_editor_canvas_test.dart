@@ -699,12 +699,18 @@ void main() {
       tester.getSemantics(first).getSemanticsData().hasAction(SemanticsAction.tap),
       isTrue,
     );
-    expect(tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected), isFalse);
+    expect(
+      tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected),
+      isFalse,
+    );
 
     await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
     expect(selected, ['table-1']);
-    expect(tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected), isTrue);
+    expect(
+      tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected),
+      isTrue,
+    );
   });
 
   testWidgets('locked canvas nodes are announced but not selectable',
@@ -768,5 +774,6 @@ void main() {
     expect(bounds.height, greaterThan(100));
     expect(bounds.left, greaterThan(10));
   });
+
 
 }
