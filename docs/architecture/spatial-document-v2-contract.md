@@ -197,3 +197,31 @@ Core now exposes explicit immutable hierarchy operations:
 - Deletion and duplication are immutable and atomic. Existing source snapshots and planar schema v1 remain unchanged.
 
 This does not yet migrate Studio sidecar containment into v2 or provide paired v2 Studio undo/redo. Those remain prerequisites before enabling v2 persistence or replacing the legacy Studio session.
+
+
+## Implementation status — MP3e Studio spatial migration and paired history
+
+Studio now has an opt-in migration boundary alongside the unchanged planar
+adapter/session:
+
+- `DigitStudioSpatialMigration.fromLegacy` requires an explicit coordinate
+  frame and unit, migrates the planar Core document through the Core v1-to-v2
+  migration, and lifts legacy `parentId` values into the v2 spatial graph.
+- The complete v2 graph is validated before a migration result is returned.
+  Missing parents, self-parenting and cycles are rejected; no hierarchy is
+  guessed or repaired.
+- The versioned Studio sidecar stores root metadata and per-node extension
+  fields that are not owned by Core. It does not duplicate spatial hierarchy,
+  geometry, locks, visibility, entity bindings or Core properties.
+- Operational `status` is extracted into a separate migration result and is
+  not stored in the design-time sidecar or paired undo history.
+- `DigitStudioSpatialSidecarCodec` versions the non-spatial metadata
+  independently and binds it to the spatial document ID.
+- `DigitStudioSpatialEditorSession` commits the spatial document and Studio
+  sidecar as one immutable snapshot, with one monotonic session revision and
+  paired undo/redo.
+
+This is an isolated migration/session API, not a production route switch. The
+legacy adapter, legacy JSON shape and current Studio session remain intact.
+The host must keep runtime status in its runtime projection and persist the
+Core spatial document and Studio sidecar as paired versioned artifacts.
