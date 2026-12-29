@@ -732,4 +732,41 @@ void main() {
     expect(data.hasAction(SemanticsAction.tap), isFalse);
   });
 
+
+  testWidgets('semantic bounds follow rotated nodes and viewport transforms',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'rotated-semantic-canvas',
+      nodes: [
+        LayoutNode(
+          id: 'rotated-table',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 10, top: 10, width: 100, height: 60),
+          transform: const LayoutTransform(rotationDegrees: 90),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 400,
+          height: 300,
+          child: LayoutEditorCanvas(
+            document: document,
+            onDocumentChanged: (_) {},
+            initialScale: 2,
+            initialTranslation: const Offset(10, 20),
+          ),
+        ),
+      ),
+    ));
+
+    final target = find.bySemanticsLabel('restaurant.table, rotated-table');
+    expect(target, findsOneWidget);
+    final bounds = tester.getRect(target);
+    expect(bounds.width, greaterThan(100));
+    expect(bounds.height, greaterThan(100));
+    expect(bounds.left, greaterThan(10));
+  });
+
 }
