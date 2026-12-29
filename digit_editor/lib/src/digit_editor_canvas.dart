@@ -641,6 +641,55 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
     widget.onDocumentChanged(_document);
   }
 
+  void _moveSelectionBy(double dx, double dy) {
+    if (_selection.isEmpty) return;
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final id in _selection.nodeIds) {
+      final node = _document.nodeById(id);
+      if (node == null || !node.isVisible || node.isLocked) continue;
+      patches[id] = LayoutNodeTransformPatch(
+        geometry: LayoutRect(
+          left: node.geometry.left + dx,
+          top: node.geometry.top + dy,
+          width: node.geometry.width,
+          height: node.geometry.height,
+        ),
+      );
+    }
+    if (patches.isNotEmpty) {
+      _commitDocumentOperation(_document.transformNodes(patches));
+    }
+  }
+
+  void _resizeSelectionBy(double dx, double dy) {
+    if (_selection.isEmpty) return;
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final id in _selection.nodeIds) {
+      final node = _document.nodeById(id);
+      if (node == null || !node.isVisible || node.isLocked) continue;
+      final width = (node.geometry.width + dx)
+          .clamp(1.0, double.infinity)
+          .toDouble();
+      final height = (node.geometry.height + dy)
+          .clamp(1.0, double.infinity)
+          .toDouble();
+      if (width == node.geometry.width && height == node.geometry.height) {
+        continue;
+      }
+      patches[id] = LayoutNodeTransformPatch(
+        geometry: LayoutRect(
+          left: node.geometry.left,
+          top: node.geometry.top,
+          width: width,
+          height: height,
+        ),
+      );
+    }
+    if (patches.isNotEmpty) {
+      _commitDocumentOperation(_document.transformNodes(patches));
+    }
+  }
+
   void _align(LayoutAlignmentCommand command) {
     _commitDocumentOperation(LayoutArrange.align(_document, _selection.nodeIds, command));
   }
@@ -706,6 +755,47 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
             return KeyEventResult.handled;
           default:
             break;
+        }
+      }
+    }
+    if (!command && !_selection.isEmpty) {
+      final step = HardwareKeyboard.instance.isShiftPressed ? 10.0 : 1.0;
+      final key = event.logicalKey;
+      if (HardwareKeyboard.instance.isAltPressed) {
+        switch (key) {
+          case LogicalKeyboardKey.arrowLeft:
+            _resizeSelectionBy(-step, 0);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowRight:
+            _resizeSelectionBy(step, 0);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowUp:
+            _resizeSelectionBy(0, -step);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowDown:
+            _resizeSelectionBy(0, step);
+            return KeyEventResult.handled;
+        }
+      } else {
+        switch (key) {
+          case LogicalKeyboardKey.arrowLeft:
+            _moveSelectionBy(-step, 0);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowRight:
+            _moveSelectionBy(step, 0);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowUp:
+            _moveSelectionBy(0, -step);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.arrowDown:
+            _moveSelectionBy(0, step);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyQ:
+            _adjustRotationBy(-5);
+            return KeyEventResult.handled;
+          case LogicalKeyboardKey.keyE:
+            _adjustRotationBy(5);
+            return KeyEventResult.handled;
         }
       }
     }
