@@ -247,8 +247,7 @@ void main() {
     await tester.dragFrom(tester.getTopLeft(find.byType(CustomPaint)) + const Offset(50, 40), const Offset(35, 0));
     await tester.pumpAndSettle();
 
-    expect(committed, isNotNull);
-    expect(committed!.nodeById('moving')!.geometry.left, 50);
+    expect(committed, isNotNull);    expect(committed!.nodeById('moving')!.geometry.left, 50);
     expect(committed!.revision, 1);
   });
 
@@ -497,8 +496,7 @@ void main() {
       document: floorPlan(),
       onChanged: (next) => committed = next,
     ));
-    await tapCanvasAt(tester, const Offset(50, 40));
-    await tester.pump();
+    await tapCanvasAt(tester, const Offset(50, 40));    await tester.pump();
     await tester.tap(find.byTooltip('Rename object'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'Entrance table');
