@@ -697,7 +697,7 @@ void main() {
       tester.getSemantics(first).getSemanticsData().hasAction(SemanticsAction.tap),
       isTrue,
     );
-    expect(tester.getSemantics(first).getSemanticsData().isSelected, isFalse);
+    expect(tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected), isFalse);
 
     await tapCanvasAt(tester, const Offset(50, 40));
     await tester.pump();
