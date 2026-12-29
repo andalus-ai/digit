@@ -13,7 +13,9 @@ This roadmap carries forward the existing spatial/editor implementation while br
 - [x] **D2d.1 — Domain renderer adapter:** merged in [PR #18](https://github.com/andalus-ai/digit/pull/18). Studio adapts each `DomainPreset`/`ElementTypeDef` to the shared immutable `LayoutComponentRegistry`, with design-time shape/color/label rendering and no runtime status. Follow-up test-import and shared-editor package API compatibility fixes are included in [PR #20](https://github.com/andalus-ai/digit/pull/20); Studio CI passed dependency resolution, analyzer and tests on commit `143ec923`.
 - [x] **D2d.2 — Studio editor session/controller:** implemented in [PR #20](https://github.com/andalus-ai/digit/pull/20). `DigitStudioEditorSession` pairs the Core document and Studio sidecar in one paired history, rejects stale revisions/identity changes, and restores both through undo/redo. Studio CI passed on the merged implementation.
 - [x] **D2d.3 — Controlled shared-editor history:** merged in [PR #22](https://github.com/andalus-ai/digit/pull/22). `DigitEditorHistoryMode.hostControlled` disables canvas-local history/undo controls and emits completed immutable updates; self-managed mode remains the compatibility default. Studio workflow run #53 passed.
-- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history audit are documented in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). D2d.4a host state, D2d.4b shared canvas and the D2d.4b adapter repair are merged in [PR #35](https://github.com/andalus-ai/digit/pull/35), [PR #56](https://github.com/andalus-ai/digit/pull/56) and [PR #62](https://github.com/andalus-ai/digit/pull/62); their CI evidence remains non-green. D2d.4c palette/inspector command primitives and paired hierarchy history are in [PR #72](https://github.com/andalus-ai/digit/pull/72). D2d.4d arrange/layers/generator commands are implemented in a stacked draft pending validation; they reuse Core grouping, duplication and ordering primitives, keep Studio parent links in paired sidecar history, cascade-delete descendants, and batch generated placements into one undo entry. Production Studio remains on the legacy route. Follow with D2d.4e paired persistence/toolbar. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
+- [ ] **D2d.4 — Map Studio commands to the shared editor:** migration contract and command/history audit are documented in [Studio Command Ownership Audit](architecture/studio-command-ownership-audit.md). D2d.4a host state, D2d.4b shared canvas and the D2d.4b adapter repair are merged in [PR #35](https://github.com/andalus-ai/digit/pull/35), [PR #56](https://github.com/andalus-ai/digit/pull/56) and [PR #62](https://github.com/andalus-ai/digit/pull/62); their CI evidence remains non-green. D2d.4c paired hierarchy history and D2d.4d arrange/layers/generator commands are merged in [PR #72](https://github.com/andalus-ai/digit/pull/72) and [PR #75](https://github.com/andalus-ai/digit/pull/75), but post-merge CI validation remains outstanding. D2d.4e now includes a host-owned paired persistence boundary and a serialized coordinator over the optional PairedLayoutRepository capability. Built-in in-memory and REST repositories preserve complete JSON sidecars and unknown fields; coordinator tests cover save/load and operation ordering. Paired persistence and the initial opt-in toolbar Save/Open integration are merged in [PR #88](https://github.com/andalus-ai/digit/pull/88) and [PR #90](https://github.com/andalus-ai/digit/pull/90); production Studio remains on the legacy route until full widget parity and quality gates pass. See [Studio shared-editor integration](architecture/studio-shared-editor-integration.md).
+- [ ] **D2d.4f — Opt-in paired Studio screen:** an initial `DigitStudioPairedScreen` now composes the host controller, shared canvas, preset palette, undo/redo and paired Save/Open flow. This route remains opt-in and lacks generators, keyboard shortcuts, Operation Viewer, view-mode/3D and responsive parity; inspector/layer panels are added in D2d.4g. Tests are authored and CI validation is pending.
+- [ ] **D2d.4g — Paired inspector and layers:** the opt-in paired route now has a Core-backed design inspector (label, geometry, rotation, lock, duplicate and cascade delete) and a hierarchy-aware reorderable layer list. Both use the same host selection/history; runtime status and opaque sidecar properties remain untouched. Widget coverage and CI validation are pending.
 - [ ] **D2d.5 — Responsive shared canvas composition:** compact/mobile sheets and focused panels, tablet collapsible panes, wide persistent palette/inspector; one shared canvas and command model at every breakpoint. Keep legacy canvas fallback until interaction parity tests pass.
 - [ ] **D2d.6 — Rollout and legacy retirement:** compare restaurant, warehouse, factory and parking fixtures; remove legacy canvas only after round-trip and behavior parity evidence.
 - [ ] **D3 — Schema and API compatibility:** define package naming, schema ownership, compatibility aliases, migrations and deprecation policy.
@@ -118,3 +120,59 @@ Hosts opting into multi-level 3D should use
 `StudioScreen.multiLevelScene3DBuilder` with
 `buildDigitStudioMultiLevel3DView`. Floor membership remains host-owned;
 Studio does not reinterpret containment or change its persisted schema.
+
+
+### D2d.4h — Paired domain generator integration
+
+- The paired route resolves the active domain generator through the existing `GeneratorRegistry`; no duplicate generator catalog or algorithm is introduced.
+- A shared parameter dialog renders each generator's declared numeric inputs and previews element count and generated canvas dimensions.
+- Applying a result replaces the authored element set through one paired session commit. Core nodes, generated parent links and canvas/grid sidecar metadata move together through undo/redo.
+- The generated document must retain active document identity and domain. Runtime status and business-entity bindings from the previous layout are not copied.
+- Coverage is authored for warehouse parent-child generation and the restaurant screen workflow. Formatter/analyzer/widget-test CI remains required before validation.
+
+
+### D2d.4i — Host-owned paired keyboard commands
+
+- The paired Studio route owns platform-aware keyboard command routing (Control on Windows/Linux, Meta on macOS) for Save, Open, Undo/Redo, Duplicate, Group/Ungroup and Delete/Backspace.
+- Host-controlled `LayoutEditorCanvas` disables its own document shortcuts so commands cannot bypass paired sidecar/history semantics. Standalone/self-managed editor behavior remains enabled by default.
+- Text inputs retain native editing shortcuts; the screen does not consume commands while an `EditableText` owns focus.
+- Duplicate and cascade delete use paired host APIs; grouping and ungrouping use host commands and the same history as inspector/layer edits.
+- Widget coverage is authored for duplicate/undo/redo routing. Full formatter/analyzer/test CI is required before validation.
+
+
+### D2d.4j — Responsive paired Studio composition
+
+- Compact viewports below 720 logical pixels keep the shared canvas as the primary full-screen workspace; Palette, Inspector and Layers open in scrollable modal bottom sheets from a compact navigation bar.
+- Tablet widths use narrower persistent panes with explicit palette/inspector collapse controls. Wide desktop/web layouts retain the expanded three-pane composition.
+- Breakpoint changes affect only presentation. The route continues to own one paired host, one persistence coordinator, one document history and the same host command APIs.
+- Responsive widget coverage is authored for compact phone, tablet and desktop widths. Formatter, analyzer and full Studio/Core CI remain required before rollout.
+
+
+### D2d.4k — Paired Studio accessibility and interaction parity
+
+- Numeric fields use associated input labels and 48×48 minimum stepper targets; stepper layout remains usable in narrow side panels.
+- Inspector headings, stable element IDs, lock state, layer selection/reorder, palette add actions and compact-sheet dismissal expose explicit accessibility semantics.
+- Automated semantics and target-size widget tests are authored. Manual VoiceOver/TalkBack and keyboard-only device/browser verification remain release checks.
+- Compact Palette, Inspector and Layers sheets temporarily own focus; after any dismissal path, restore focus to the existing paired Studio host command scope.
+- Keep one keyboard command handler and the existing `DigitStudioHostController` history path. Do not add a second editor/session or enable canvas-local document shortcuts.
+- Widget coverage opens and dismisses a compact panel, then verifies host-owned keyboard undo is still received. Native text-editing shortcuts remain unhandled while an editable control owns focus.
+- This is an incremental interaction-parity gate, not a claim that full canvas keyboard selection/move/resize/rotation parity is complete.
+
+
+### MP3c — Spatial hierarchy transform operations
+
+- [x] Add atomic batch reparenting with explicit preserve-local and preserve-world modes in Core.
+- [x] Add matrix inversion and checked affine-to-TRS decomposition; reject shear, reflection and singular transforms.
+- [x] Validate the final graph independent of batch input order and preserve immutable source snapshots.
+- [x] Add explicit reject-or-cascade deletion and subtree duplication with injected stable-ID generation and internal parent remapping.
+- [ ] Lift Studio sidecar hierarchy into a versioned spatial snapshot and pair it with Core v2 history.
+- [ ] Add v1 golden fixtures and end-to-end Studio sidecar compatibility tests before enabling v2 persistence.
+
+
+### D2d.4m — Canvas node semantic navigation
+
+- The shared 2D canvas exposes visible nodes as individual semantic targets, labeled with their meaningful node name/kind and stable editor ID.
+- Semantic hit regions are derived from each node's transformed corners and the active viewport; small nodes receive a minimum accessible target size.
+- Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
+- Tests cover semantic discovery, selected state, locked-node behavior, rotated geometry and viewport transforms. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
+- This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.

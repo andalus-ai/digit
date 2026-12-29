@@ -127,6 +127,7 @@ class InspectorPanel extends ConsumerWidget {
         const SizedBox(height: 12),
         SectionLabel('Status'),
         DropdownButtonFormField<ElementStatus>(
+          isExpanded: true,
           value: element.status,
           decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
           items: [
@@ -138,7 +139,12 @@ class InspectorPanel extends ConsumerWidget {
                   children: [
                     StatusDot(color: ElementVisuals.statusColor(status)),
                     const SizedBox(width: 8),
-                    Text(ElementVisuals.statusLabel(status)),
+                    Expanded(
+                      child: Text(
+                        ElementVisuals.statusLabel(status),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
               ),

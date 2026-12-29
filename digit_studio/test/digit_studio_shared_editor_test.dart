@@ -197,7 +197,7 @@ void main() {
   });
 
 
-  testWidgets('host snap preference is independent from grid visibility', (
+  testWidgets('host snap preference is passed independently from grid visibility', (
     tester,
   ) async {
     final host = DigitStudioHostController.openJson(_fixture());
@@ -228,10 +228,11 @@ void main() {
     expect(canvas.showGrid, isTrue);
     expect(canvas.gridSize, 10);
 
-    await tester.dragFrom(
+    final gesture = await tester.startGesture(
       tester.getTopLeft(_canvasSurface()) + const Offset(50, 40),
-      const Offset(17, 7),
     );
+    await gesture.moveBy(const Offset(17, 7));
+    await tester.pump();
     // The first movement crosses touch slop and establishes the scale gesture.
     await gesture.moveBy(const Offset(20, 10));
     await tester.pump();
@@ -241,7 +242,7 @@ void main() {
     await gesture.up();
     await tester.pumpAndSettle();
 
-    expect(host.document.nodeById('table-01')!.geometry.left, closeTo(50, 0.001));
+    expect(host.document.nodeById('table-01')!.geometry.left, closeTo(60, 0.001));
     expect(host.document.nodeById('table-01')!.geometry.top, closeTo(40, 0.001));
     expect(host.document.revision, 1);
     expect(host.state.canUndo, isTrue);

@@ -60,6 +60,10 @@ final class DigitQuaternion {
   double get magnitude =>
       math.sqrt(x * x + y * y + z * z + w * w);
 
+  bool get hasCanonicalSign =>
+      w > 0 ||
+      (w == 0 && (x > 0 || (x == 0 && (y > 0 || (y == 0 && z >= 0)))));
+
   DigitQuaternion normalized() {
     if (!isFinite) {
       throw ArgumentError.value(this, 'quaternion', 'Components must be finite.');
@@ -87,8 +91,15 @@ final class DigitQuaternion {
   }
 
   DigitQuaternion validated({double tolerance = 1e-9}) {
-    final canonical = normalized();
-    if ((magnitude - 1).abs() > tolerance || canonical != this) {
+    if (!tolerance.isFinite || tolerance < 0) {
+      throw ArgumentError.value(
+        tolerance,
+        'tolerance',
+        'Tolerance must be finite and non-negative.',
+      );
+    }
+    normalized();
+    if ((magnitude - 1).abs() > tolerance || !hasCanonicalSign) {
       throw ArgumentError.value(
         this,
         'quaternion',
@@ -131,27 +142,13 @@ final class DigitSpatialTransform {
 
   DigitSpatialTransform validated() {
     translation.validated(name: 'translation');
-    final canonicalRotation = rotation.normalized();
+    rotation.validated();
     scale.validated(name: 'scale');
     if (scale.x <= 0 || scale.y <= 0 || scale.z <= 0) {
       throw ArgumentError.value(
         scale,
         'scale',
         'Scale components must be finite and strictly positive.',
-      );
-    }
-    if ((rotation.magnitude - 1).abs() > 1e-9) {
-      throw ArgumentError.value(
-        rotation,
-        'rotation',
-        'Rotation must be a normalized quaternion.',
-      );
-    }
-    if (canonicalRotation != rotation) {
-      throw ArgumentError.value(
-        rotation,
-        'rotation',
-        'Rotation must use the canonical quaternion sign.',
       );
     }
     return this;
@@ -168,6 +165,9 @@ final class DigitSpatialTransform {
   int get hashCode => Object.hash(translation, rotation, scale);
 }
 
+/// The spatial capability declared by one node's geometry.
+enum DigitSpatialGeometryCapability { footprint, volumetric, model }
+
 /// Authored spatial dimensions for one node.
 ///
 /// [footprintWidth] and [footprintDepth] are required positive extents.
@@ -179,12 +179,14 @@ final class DigitSpatialGeometry {
     required this.footprintWidth,
     required this.footprintDepth,
     this.height,
+    this.capability = DigitSpatialGeometryCapability.footprint,
     this.transform = const DigitSpatialTransform(),
   });
 
   final double footprintWidth;
   final double footprintDepth;
   final double? height;
+  final DigitSpatialGeometryCapability capability;
   final DigitSpatialTransform transform;
 
   DigitSpatialGeometry validated() {
@@ -219,9 +221,10 @@ final class DigitSpatialGeometry {
       other.footprintWidth == footprintWidth &&
       other.footprintDepth == footprintDepth &&
       other.height == height &&
+      other.capability == capability &&
       other.transform == transform;
 
   @override
   int get hashCode =>
-      Object.hash(footprintWidth, footprintDepth, height, transform);
+      Object.hash(footprintWidth, footprintDepth, height, capability, transform);
 }

@@ -49,6 +49,22 @@ void main() {
       );
     });
 
+    test('rejects invalid validation tolerances', () {
+      const quaternion = DigitQuaternion.identity;
+      expect(
+        () => quaternion.validated(tolerance: -1),
+        throwsArgumentError,
+      );
+      expect(
+        () => quaternion.validated(tolerance: double.nan),
+        throwsArgumentError,
+      );
+      expect(
+        () => quaternion.validated(tolerance: double.infinity),
+        throwsArgumentError,
+      );
+    });
+
     test('uses deterministic sign for half-turn rotations', () {
       final positive = const DigitQuaternion(-1, 0, 0, 0).normalized();
       expect(positive, const DigitQuaternion(1, 0, 0, 0));

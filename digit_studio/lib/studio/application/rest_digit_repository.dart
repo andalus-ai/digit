@@ -9,10 +9,11 @@ import 'layout_repository.dart';
 /// Real, HTTP-backed [LayoutRepository] for the companion Quarkus service
 /// under `backend/`. The wire format for a single layout is exactly the
 /// JSON document described by `schema/layout-schema.schema.json` —
-/// `LayoutResource` on the Java side stores/returns it verbatim, so this
-/// class only has to serialize/deserialize [LayoutSchema] itself, with no
-/// separate DTO layer to keep in sync.
-class RestLayoutRepository implements LayoutRepository {
+/// `LayoutResource` on the Java side stores/returns it verbatim. The typed
+/// methods retain the legacy [LayoutSchema] API; paired methods preserve the
+/// complete JSON document without narrowing extension fields.
+class RestLayoutRepository
+    implements LayoutRepository, PairedLayoutRepository {
   final LayoutBackendConfig config;
   final http.Client _client;
 
@@ -30,23 +31,45 @@ class RestLayoutRepository implements LayoutRepository {
 
   @override
   Future<LayoutSchema?> find(String id) async {
+    final json = await findJson(id);
+    return json == null
+        ? null
+        : LayoutSchema.fromJson(json.cast<String, dynamic>());
+  }
+
+  /// Reads the full wire document without narrowing it through LayoutSchema.
+  @override
+  Future<Map<String, Object?>?> findJson(String id) async {
     final response = await _client.get(config.baseUrl.resolve(id));
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) {
-      throw LayoutRepositoryException('Failed to load layout "$id": HTTP ${response.statusCode}');
+      throw LayoutRepositoryException(
+        'Failed to load layout "$id": HTTP ${response.statusCode}',
+      );
     }
-    return LayoutSchema.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+    return (jsonDecode(response.body) as Map).cast<String, Object?>();
   }
 
   @override
-  Future<void> save(LayoutSchema schema) async {
+  Future<void> save(LayoutSchema schema) => saveJson(schema.toJson());
+
+  /// Writes the complete paired Studio document verbatim, including unknown
+  /// extension fields retained by the adapter sidecar.
+  @override
+  Future<void> saveJson(Map<String, Object?> document) async {
+    final id = document['id'];
+    if (id is! String || id.trim().isEmpty) {
+      throw ArgumentError.value(id, 'document.id', 'A non-empty ID is required.');
+    }
     final response = await _client.put(
-      config.baseUrl.resolve(schema.id),
+      config.baseUrl.resolve(id),
       headers: {'Content-Type': 'application/json'},
-      body: jsonEncode(schema.toJson()),
+      body: jsonEncode(document),
     );
     if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
-      throw LayoutRepositoryException('Failed to save layout "${schema.id}": HTTP ${response.statusCode}');
+      throw LayoutRepositoryException(
+        'Failed to save layout "$id": HTTP ${response.statusCode}',
+      );
     }
   }
 

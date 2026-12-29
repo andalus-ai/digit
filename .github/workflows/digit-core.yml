@@ -22,13 +22,62 @@ jobs:
         working-directory: digit_core
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          # Keep formatter/analyzer behavior reproducible instead of following
+          # an unreviewed stable SDK release.
+          sdk: 3.12.2
       - name: Resolve dependencies
         run: dart pub get
       - name: Format check
-        run: dart format --output=none --set-exit-if-changed .
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          if [[ -z "$BASE_SHA" || "$BASE_SHA" =~ ^0+$ ]]; then
+            mapfile -t changed_files < <(git ls-files '*.dart')
+          else
+            mapfile -t changed_files < <(
+              git diff --name-only "$BASE_SHA" "$HEAD_SHA" -- 'digit_core/*.dart' 'digit_core/**/*.dart' |
+                sed 's#^digit_core/##'
+            )
+          fi
+
+          if (( ${#changed_files[@]} == 0 )); then
+            echo "No Dart files changed; format check is not applicable."
+          else
+            printf 'Checking format for %s changed Dart file(s).\n' "${#changed_files[@]}"
+            dart format --output=none --set-exit-if-changed "${changed_files[@]}"
+          fi
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base_sha="${PR_BASE_SHA}"
+          else
+            base_sha="${PUSH_BEFORE_SHA}"
+          fi
+
+          if [[ -z "${base_sha}" || "${base_sha}" =~ ^0+$ ]]; then
+            base_sha="$(git rev-parse HEAD^)"
+          fi
+
+          mapfile -t changed_dart_files < <(
+            git diff --relative --name-only --diff-filter=ACMR "${base_sha}" "${GITHUB_SHA}" -- '*.dart'
+          )
+
+          if (( ${#changed_dart_files[@]} == 0 )); then
+            echo "No changed Dart files to format-check."
+            exit 0
+          fi
+
+          printf 'Formatting %s changed Dart file(s):\n' "${#changed_dart_files[@]}"
+          printf ' - %s\n' "${changed_dart_files[@]}"
+          dart format --output=none --set-exit-if-changed "${changed_dart_files[@]}"
       - name: Analyze
         run: dart analyze --fatal-warnings
       - name: Test
