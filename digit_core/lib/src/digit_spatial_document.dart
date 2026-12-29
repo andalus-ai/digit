@@ -231,6 +231,150 @@ final class DigitSpatialDocument {
     );
   }
 
+  /// Returns a new document after deleting the requested nodes atomically.
+  ///
+  /// [DigitSpatialDeleteMode.rejectIfChildren] rejects removal when a surviving
+  /// node still references a removed parent. [cascade] also removes every
+  /// descendant of each requested node.
+  DigitSpatialDocument removeNodes(
+    Set<String> nodeIds, {
+    required DigitSpatialDeleteMode mode,
+  }) {
+    if (nodeIds.isEmpty) return this;
+    final byId = {for (final node in nodes) node.id: node};
+    for (final nodeId in nodeIds) {
+      if (!byId.containsKey(nodeId)) {
+        throw ArgumentError('Unknown spatial node to remove: "$nodeId".');
+      }
+    }
+
+    final removedIds = <String>{...nodeIds};
+    if (mode == DigitSpatialDeleteMode.cascade) {
+      var changed = true;
+      while (changed) {
+        changed = false;
+        for (final node in nodes) {
+          if (node.parentId != null &&
+              removedIds.contains(node.parentId) &&
+              removedIds.add(node.id)) {
+            changed = true;
+          }
+        }
+      }
+    } else {
+      for (final node in nodes) {
+        if (node.parentId != null &&
+            removedIds.contains(node.parentId) &&
+            !removedIds.contains(node.id)) {
+          throw StateError(
+            'Cannot remove a spatial parent while child "${node.id}" remains.',
+          );
+        }
+      }
+    }
+
+    return DigitSpatialDocument(
+      id: id,
+      coordinateFrame: coordinateFrame,
+      nodes: nodes.where((node) => !removedIds.contains(node.id)),
+    );
+  }
+
+  /// Duplicates selected hierarchy roots and their descendants.
+  ///
+  /// IDs are supplied by [createId], keeping Core deterministic and leaving
+  /// identity policy to the host. A selected node whose parent is not selected
+  /// becomes a root unless [parentId] is supplied. Internal parent links are
+  /// remapped. Domain-entity bindings are cleared by default.
+  DigitSpatialDuplicateResult duplicateSubtrees(
+    Set<String> nodeIds, {
+    required String Function(String sourceId) createId,
+    String? parentId,
+    bool preserveDomainEntityIds = false,
+  }) {
+    if (nodeIds.isEmpty) {
+      throw ArgumentError.value(nodeIds, 'nodeIds', 'Select at least one node.');
+    }
+    final byId = {for (final node in nodes) node.id: node};
+    for (final nodeId in nodeIds) {
+      if (!byId.containsKey(nodeId)) {
+        throw ArgumentError('Unknown spatial node to duplicate: "$nodeId".');
+      }
+    }
+    if (parentId != null && !byId.containsKey(parentId)) {
+      throw ArgumentError('Unknown destination parent: "$parentId".');
+    }
+
+    // Remove selected descendants from the root set; their subtree is already
+    // included by the selected ancestor.
+    final roots = nodeIds.where((nodeId) {
+      var ancestorId = byId[nodeId]!.parentId;
+      while (ancestorId != null) {
+        if (nodeIds.contains(ancestorId)) return false;
+        ancestorId = byId[ancestorId]!.parentId;
+      }
+      return true;
+    }).toSet();
+
+    final includedIds = <String>{...roots};
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (final node in nodes) {
+        if (node.parentId != null &&
+            includedIds.contains(node.parentId) &&
+            includedIds.add(node.id)) {
+          changed = true;
+        }
+      }
+    }
+    if (parentId != null && includedIds.contains(parentId)) {
+      throw ArgumentError('A duplicated subtree cannot be parented to itself.');
+    }
+
+    final idMap = <String, String>{};
+    final allocated = <String>{};
+    for (final node in nodes) {
+      if (!includedIds.contains(node.id)) continue;
+      final newId = createId(node.id);
+      _requireNonBlank(newId, 'generated node ID');
+      if (byId.containsKey(newId) || !allocated.add(newId)) {
+        throw ArgumentError('Generated spatial node ID is not unique: "$newId".');
+      }
+      idMap[node.id] = newId;
+    }
+
+    final duplicates = <DigitSpatialNode>[];
+    for (final node in nodes) {
+      if (!includedIds.contains(node.id)) continue;
+      final copiedParent = idMap[node.parentId] ??
+          (roots.contains(node.id) ? parentId : null);
+      duplicates.add(
+        DigitSpatialNode(
+          id: idMap[node.id]!,
+          kind: node.kind,
+          kindVersion: node.kindVersion,
+          domainEntityId:
+              preserveDomainEntityIds ? node.domainEntityId : null,
+          name: node.name,
+          groupId: node.groupId,
+          isVisible: node.isVisible,
+          isLocked: node.isLocked,
+          parentId: copiedParent,
+          geometry: node.geometry,
+          properties: node.properties,
+        ),
+      );
+    }
+
+    final document = DigitSpatialDocument(
+      id: id,
+      coordinateFrame: coordinateFrame,
+      nodes: [...nodes, ...duplicates],
+    );
+    return DigitSpatialDuplicateResult(document: document, idMap: idMap);
+  }
+
   static void _validateGraph(List<DigitSpatialNode> nodes) {
     final byId = <String, DigitSpatialNode>{};
     for (final node in nodes) {
@@ -286,6 +430,26 @@ DigitSpatialNode _copySpatialNode(
       geometry: geometry ?? node.geometry,
       properties: node.properties,
     );
+
+/// Explicit behavior when deleting spatial hierarchy nodes.
+enum DigitSpatialDeleteMode {
+  /// Reject a deletion if it would leave a child with a missing parent.
+  rejectIfChildren,
+
+  /// Delete the selected nodes and every descendant.
+  cascade,
+}
+
+/// Immutable result of a subtree duplication, including source-to-copy IDs.
+final class DigitSpatialDuplicateResult {
+  DigitSpatialDuplicateResult({
+    required this.document,
+    required Map<String, String> idMap,
+  }) : idMap = Map.unmodifiable(idMap);
+
+  final DigitSpatialDocument document;
+  final Map<String, String> idMap;
+}
 
 /// Policy for preserving a node's transform when changing its parent.
 enum DigitSpatialReparentMode {
