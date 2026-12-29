@@ -385,12 +385,6 @@ void main() {
     );
 
     test('preserve-world rejects shear atomically', () {
-      final quarterTurn = DigitQuaternion(
-        0,
-        0,
-        0.3826834323650898,
-        0.9238795325112867,
-      );
       final source = DigitSpatialDocument(
         id: 'shear-reparent',
         coordinateFrame: frame,
