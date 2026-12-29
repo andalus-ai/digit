@@ -176,3 +176,12 @@ Studio does not reinterpret containment or change its persisted schema.
 - Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
 - Tests cover semantic discovery, selected state and locked-node behavior. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
 - This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
+
+
+### D2d.4n — Shared-canvas keyboard geometry parity
+
+- Standalone shared-canvas keyboard commands now move selected nodes with Arrow keys (1 logical unit; Shift+Arrow 10), resize with Alt+Arrow (1 logical unit, minimum dimension 1), and request rotation with Q/E (5 degrees).
+- Move and resize filter out invisible, missing and locked nodes, apply one immutable Core transform operation, and emit one completed document update so host-controlled history can remain authoritative.
+- Rotation reuses the existing LayoutRotationChange callback rather than persisting previews or introducing a second transform model.
+- The paired Studio host continues to disable canvas-local shortcuts; host-owned keyboard routing and DigitStudioHostController remain authoritative for paired history and sidecar semantics.
+- Widget tests are authored for move, resize and rotation callbacks. Formatter, analyzer, focused editor tests, dependent Studio tests and manual keyboard/accessibility verification remain required before validation or rollout.
