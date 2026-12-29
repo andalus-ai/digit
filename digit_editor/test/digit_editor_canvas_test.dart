@@ -681,4 +681,98 @@ void main() {
     expect(committed!.nodeById('two')!.geometry.left, 130);
     expect(committed!.nodeById('three')!.geometry.left, 250);
   });
+
+  testWidgets('exposes visible canvas nodes as selectable semantic targets',
+      (tester) async {
+    List<String>? selected;
+    await tester.pumpWidget(editorHost(
+      document: floorPlan(twoNodes: true),
+      onChanged: (_) {},
+      onSelectionChanged: (ids) => selected = ids,
+    ));
+
+    final first = find.bySemanticsLabel('restaurant.table, table-1');
+    final second = find.bySemanticsLabel('restaurant.table, table-2');
+    expect(first, findsOneWidget);
+    expect(second, findsOneWidget);
+    expect(
+      tester.getSemantics(first).getSemanticsData().hasAction(SemanticsAction.tap),
+      isTrue,
+    );
+    expect(
+      tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected),
+      isFalse,
+    );
+
+    await tapCanvasAt(tester, const Offset(50, 40));
+    await tester.pump();
+    expect(selected, ['table-1']);
+    expect(
+      tester.getSemantics(first).getSemanticsData().hasFlag(SemanticsFlag.isSelected),
+      isTrue,
+    );
+  });
+
+  testWidgets('locked canvas nodes are announced but not selectable',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'locked-canvas',
+      nodes: [
+        LayoutNode(
+          id: 'locked-table',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 10, top: 10, width: 100, height: 60),
+          isLocked: true,
+        ),
+      ],
+    );
+    await tester.pumpWidget(editorHost(
+      document: document,
+      onChanged: (_) {},
+    ));
+
+    final locked = find.bySemanticsLabel('restaurant.table, locked-table');
+    expect(locked, findsOneWidget);
+    final data = tester.getSemantics(locked).getSemanticsData();
+    expect(data.value, 'Locked');
+    expect(data.hasAction(SemanticsAction.tap), isFalse);
+  });
+
+  testWidgets('semantic bounds follow rotated nodes and viewport transforms',
+      (tester) async {
+    final document = LayoutDocument(
+      id: 'rotated-semantic-canvas',
+      nodes: [
+        LayoutNode(
+          id: 'rotated-table',
+          kind: 'restaurant.table',
+          geometry: const LayoutRect(left: 10, top: 10, width: 100, height: 60),
+          transform: const LayoutTransform(rotationDegrees: 90),
+        ),
+      ],
+    );
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 400,
+          height: 300,
+          child: LayoutEditorCanvas(
+            document: document,
+            onDocumentChanged: (_) {},
+            initialScale: 2,
+            initialTranslation: const Offset(10, 20),
+          ),
+        ),
+      ),
+    ));
+
+    final target = find.bySemanticsLabel('restaurant.table, rotated-table');
+    expect(target, findsOneWidget);
+    final bounds = tester.getRect(target);
+    expect(bounds.width, greaterThan(100));
+    expect(bounds.height, greaterThan(100));
+    expect(bounds.left, greaterThan(10));
+  });
+
+
 }

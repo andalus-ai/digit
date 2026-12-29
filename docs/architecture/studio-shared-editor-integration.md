@@ -196,3 +196,10 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - Inspector section headings, element IDs, selection state, layer entries and reorder affordances expose meaningful semantics. Layer rows keep a minimum 56-pixel height and explicit reorder tooltips.
 - Palette actions announce the element being added; compact bottom sheets expose a dismiss barrier label and semantic heading. Toolbar and responsive pane toggles retain descriptive tooltips.
 - Widget tests assert semantic labels, selected state, dismiss affordances and touch target dimensions. Screen-reader behavior still requires manual VoiceOver/TalkBack verification on supported devices.
+
+
+### Canvas semantic projection
+
+The shared canvas projects each visible Core node into a semantic target positioned from the node's transformed corners after applying the active viewport translation and scale. The semantic label includes the meaningful node name (or kind fallback) and stable editor ID. The selected flag reflects the same transient selection used by pointer interaction. Locked nodes remain discoverable with a locked value but expose no selection action; invisible nodes have no semantic target.
+
+This projection is presentation-only. It does not modify the canonical layout document, persist viewport state, create a second selection model, or own document history. Selection activation calls the same selection callback as pointer selection, allowing an embedding host to remain authoritative.
