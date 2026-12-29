@@ -180,7 +180,7 @@ Studio does not reinterpret containment or change its persisted schema.
 
 ### D2d.4n — Shared-canvas keyboard geometry parity
 
-- Standalone shared-canvas keyboard commands now move selected nodes with Arrow keys (1 logical unit; Shift+Arrow 10), resize with Alt+Arrow (1 logical unit, minimum dimension 1), and request rotation with Q/E (5 degrees).
+- Standalone shared-canvas keyboard commands now move selected nodes with Arrow keys (1 logical unit; Shift+Arrow 10), resize with Alt+Arrow (1 logical unit; Shift+Alt+Arrow 10; minimum dimension 1), and request rotation with Q/E (5 degrees).
 - Move and resize filter out invisible, missing and locked nodes, apply one immutable Core transform operation, and emit one completed document update so host-controlled history can remain authoritative.
 - Rotation reuses the existing LayoutRotationChange callback rather than persisting previews or introducing a second transform model.
 - The paired Studio host continues to disable canvas-local shortcuts; host-owned keyboard routing and DigitStudioHostController remain authoritative for paired history and sidecar semantics.
