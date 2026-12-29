@@ -133,3 +133,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 47. **Spatial reparenting is an atomic transform operation.** Core v2 parent changes must validate the complete final graph before returning a new immutable document. Preserve-local leaves local TRS unchanged. Preserve-world computes `world(newParent)^-1 × world(oldNode)` and must reject singular, reflected, or sheared results that cannot be represented by positive-scale TRS. Never approximate or silently drop shear. Batch reparent validity must not depend on map iteration order. Do not route these v2 operations through Studio's legacy planar paired session until sidecar migration and v2 paired history are explicitly implemented.
+
+
+57. **Canvas nodes are individually discoverable to assistive technology.** The shared 2D canvas must expose every visible node as a semantic target using its stable editor ID and meaningful name/kind. Semantic bounds follow the same transformed world geometry and viewport as the painter. Selection actions route through the existing canvas selection callback; locked or invisible nodes must not be actionable. Keep semantic overlays presentation-only: never add document fields or a parallel selection/history model. Cover visible, selected, locked, rotated and viewport-transformed nodes with semantics/widget tests.
