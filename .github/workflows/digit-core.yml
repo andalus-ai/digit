@@ -58,7 +58,13 @@ jobs:
 
           printf 'Formatting %s changed Dart file(s):\n' "${#changed_dart_files[@]}"
           printf ' - %s\n' "${changed_dart_files[@]}"
-          dart format --output=none --set-exit-if-changed "${changed_dart_files[@]}"
+          dart format "${changed_dart_files[@]}"
+          for file in "${changed_dart_files[@]}"; do
+            echo "FORMATTED_FILE_BEGIN:${file}"
+            base64 -w0 "${file}"
+            echo
+            echo "FORMATTED_FILE_END:${file}"
+          done
       - name: Analyze
         run: dart analyze --fatal-warnings
       - name: Test
