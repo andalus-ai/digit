@@ -188,3 +188,10 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - Tablet widths use narrower persistent palette and inspector panes with explicit collapse controls; wide desktop/web uses the expanded three-pane layout.
 - The responsive branch changes widget composition only. Both branches reuse the same DigitStudioHostController, persistence coordinator, shared canvas, paired history and command semantics. No viewport, camera or panel state is serialized into the authored document.
 - Widget tests cover a compact phone, tablet width and desktop width. This remains an opt-in route until the full quality matrix and accessibility review pass.
+
+
+### Canvas semantic projection
+
+The shared canvas projects each visible Core node into a semantic target positioned from the node's transformed corners after applying the active viewport translation and scale. The semantic label includes the meaningful node name (or kind fallback) and stable editor ID. The selected flag reflects the same transient selection used by pointer interaction. Locked nodes remain discoverable with a locked value but expose no selection action; invisible nodes have no semantic target.
+
+This projection is presentation-only. It does not modify the canonical layout document, persist viewport state, create a second selection model, or own document history. Selection activation calls the same selection callback as pointer selection, allowing an embedding host to remain authoritative.
