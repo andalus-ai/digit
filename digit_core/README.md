@@ -300,3 +300,13 @@ Studio sidecar lifting and paired spatial undo/redo remain follow-up work.
 ### Spatial hierarchy operations
 
 `DigitSpatialDocument.reparentNodes` applies parent changes atomically. Choose `DigitSpatialReparentMode.preserveLocal` to retain local TRS, or `preserveWorld` to retain the previous world matrix. Preserve-world reparenting requires an invertible new-parent world matrix and a resulting local matrix representable as positive-scale TRS; shear, reflection and singular transforms are rejected. The v1 planar document and Studio's current paired session are not implicitly migrated by these APIs.
+
+
+## Spatial document v2 hierarchy operations
+
+The separate `DigitSpatialDocument` model supports atomic hierarchy edits:
+
+- `reparentNodes` offers explicit preserve-local and shear-aware preserve-world modes.
+- `removeNodes` requires a deletion policy: reject surviving children or cascade through all descendants.
+- `duplicateSubtrees` accepts a caller-provided stable-ID generator, remaps internal parent references, and clears domain-entity bindings by default. A selected node whose parent is outside the copied subtree becomes a root unless a destination parent is supplied.
+- These operations return immutable snapshots. They do not change canonical planar schema v1 or switch Studio's legacy paired session to v2.

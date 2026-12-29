@@ -135,3 +135,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 47. **Spatial reparenting is an atomic transform operation.** Core v2 parent changes must validate the complete final graph before returning a new immutable document. Preserve-local leaves local TRS unchanged. Preserve-world computes `world(newParent)^-1 × world(oldNode)` and must reject singular, reflected, or sheared results that cannot be represented by positive-scale TRS. Never approximate or silently drop shear. Batch reparent validity must not depend on map iteration order. Do not route these v2 operations through Studio's legacy planar paired session until sidecar migration and v2 paired history are explicitly implemented.
+
+
+57. **Spatial deletion and subtree duplication are explicit and atomic.** Core v2 deletion must require a declared policy: reject when surviving children would be orphaned, or cascade through the complete descendant closure. Subtree duplication must use a caller-injected stable-ID generator, validate the entire allocation batch before returning, remap all internal parent references, and make copied roots independent of their original external parents unless a destination parent is explicitly supplied. Clear domain-entity bindings by default. Do not generate random IDs inside Core or change planar schema v1/legacy Studio history.

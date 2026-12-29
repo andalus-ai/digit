@@ -164,6 +164,6 @@ Studio does not reinterpret containment or change its persisted schema.
 - [x] Add atomic batch reparenting with explicit preserve-local and preserve-world modes in Core.
 - [x] Add matrix inversion and checked affine-to-TRS decomposition; reject shear, reflection and singular transforms.
 - [x] Validate the final graph independent of batch input order and preserve immutable source snapshots.
-- [ ] Add explicit cascade deletion and subtree duplication with stable-ID remapping.
+- [x] Add explicit reject-or-cascade deletion and subtree duplication with injected stable-ID generation and internal parent remapping.
 - [ ] Lift Studio sidecar hierarchy into a versioned spatial snapshot and pair it with Core v2 history.
 - [ ] Add v1 golden fixtures and end-to-end Studio sidecar compatibility tests before enabling v2 persistence.
