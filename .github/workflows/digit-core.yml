@@ -52,6 +52,32 @@ jobs:
             printf 'Checking format for %s changed Dart file(s).\n' "${#changed_files[@]}"
             dart format --output=none --set-exit-if-changed "${changed_files[@]}"
           fi
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
+            base_sha="${PR_BASE_SHA}"
+          else
+            base_sha="${PUSH_BEFORE_SHA}"
+          fi
+
+          if [[ -z "${base_sha}" || "${base_sha}" =~ ^0+$ ]]; then
+            base_sha="$(git rev-parse HEAD^)"
+          fi
+
+          mapfile -t changed_dart_files < <(
+            git diff --relative --name-only --diff-filter=ACMR "${base_sha}" "${GITHUB_SHA}" -- '*.dart'
+          )
+
+          if (( ${#changed_dart_files[@]} == 0 )); then
+            echo "No changed Dart files to format-check."
+            exit 0
+          fi
+
+          printf 'Formatting %s changed Dart file(s):\n' "${#changed_dart_files[@]}"
+          printf ' - %s\n' "${changed_dart_files[@]}"
+          dart format --output=none --set-exit-if-changed "${changed_dart_files[@]}"
       - name: Analyze
         run: dart analyze --fatal-warnings
       - name: Test

@@ -188,3 +188,11 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 - Tablet widths use narrower persistent palette and inspector panes with explicit collapse controls; wide desktop/web uses the expanded three-pane layout.
 - The responsive branch changes widget composition only. Both branches reuse the same DigitStudioHostController, persistence coordinator, shared canvas, paired history and command semantics. No viewport, camera or panel state is serialized into the authored document.
 - Widget tests cover a compact phone, tablet width and desktop width. This remains an opt-in route until the full quality matrix and accessibility review pass.
+
+
+### D2d.4k — Paired Studio accessibility and interaction parity
+
+- Numeric inspector controls expose their visible labels as actual input semantics; increment/decrement actions have explicit labels and minimum 48×48 logical-pixel targets. Stepper controls are placed below the numeric field so paired X/Y and width/depth fields remain usable in narrow inspector panes.
+- Inspector section headings, element IDs, selection state, layer entries and reorder affordances expose meaningful semantics. Layer rows keep a minimum 56-pixel height and explicit reorder tooltips.
+- Palette actions announce the element being added; compact bottom sheets expose a dismiss barrier label and semantic heading. Toolbar and responsive pane toggles retain descriptive tooltips.
+- Widget tests assert semantic labels, selected state, dismiss affordances and touch target dimensions. Screen-reader behavior still requires manual VoiceOver/TalkBack verification on supported devices.

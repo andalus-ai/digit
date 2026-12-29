@@ -193,6 +193,18 @@ void main() {
     await tester.tap(find.text('Inspector').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+    await tester.tap(find.byTooltip('Close panel'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<IconButton>(find.byTooltip('Redo')).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('tablet and desktop retain persistent three-pane composition', (
@@ -231,4 +243,86 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
   });
 
+  testWidgets('paired inspector exposes labeled controls and accessible targets', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Label'), findsWidgets);
+    expect(find.bySemanticsLabel('X (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Y (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Width (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Depth (m)'), findsWidgets);
+    expect(find.bySemanticsLabel('Rotation (°)'), findsWidgets);
+    expect(find.bySemanticsLabel('Locked'), findsWidgets);
+
+    final decrease = find.byTooltip('Decrease X (m)');
+    final increase = find.byTooltip('Increase X (m)');
+    expect(tester.getSize(decrease).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(decrease).height, greaterThanOrEqualTo(48));
+    expect(tester.getSize(increase).width, greaterThanOrEqualTo(48));
+    expect(tester.getSize(increase).height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('paired layer entries expose selection and reorder affordances', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Layers').last);
+    await tester.pumpAndSettle();
+
+    expect(find.bySemanticsLabel('Reorder Table'), findsWidgets);
+    expect(find.byTooltip('Reorder Table'), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is ListTile && widget.selected,
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('compact navigation and panel dismissal have accessible labels', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Palette'), findsWidgets);
+    expect(find.bySemanticsLabel('Inspector'), findsWidgets);
+    expect(find.bySemanticsLabel('Layers'), findsWidgets);
+
+    await tester.tap(find.text('Palette'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Close panel'), findsWidgets);
+    await tester.tap(find.byTooltip('Close panel'));
+    await tester.pumpAndSettle();
+    expect(find.text('ELEMENTS'), findsNothing);
+  });
 }

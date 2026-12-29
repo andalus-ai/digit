@@ -295,3 +295,8 @@ Hierarchy references and cycles are validated at document construction.
 silently forcing it back into TRS. This is the Core model/codec foundation,
 not yet the complete editing milestone: atomic reparenting, subtree operations,
 Studio sidecar lifting and paired spatial undo/redo remain follow-up work.
+
+
+### Spatial hierarchy operations
+
+`DigitSpatialDocument.reparentNodes` applies parent changes atomically. Choose `DigitSpatialReparentMode.preserveLocal` to retain local TRS, or `preserveWorld` to retain the previous world matrix. Preserve-world reparenting requires an invertible new-parent world matrix and a resulting local matrix representable as positive-scale TRS; shear, reflection and singular transforms are rejected. The v1 planar document and Studio's current paired session are not implicitly migrated by these APIs.
