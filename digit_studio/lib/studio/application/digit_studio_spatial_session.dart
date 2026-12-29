@@ -4,6 +4,27 @@ import 'package:alhambra_digit_core/digit_core.dart';
 
 import 'digit_studio_document_adapter.dart';
 
+const _reservedSpatialRootMetadataFields = <String>{'id', 'elements'};
+
+const _reservedSpatialNodeMetadataFields = <String>{
+  'id',
+  'typeId',
+  'label',
+  'position',
+  'size',
+  'rotationDeg',
+  'pivotX',
+  'pivotY',
+  'parentId',
+  'locked',
+  'visible',
+  'domainEntityId',
+  'groupId',
+  'kindVersion',
+  'properties',
+  'status',
+};
+
 /// Versioned Studio metadata that is not part of the canonical spatial model.
 ///
 /// Hierarchy, geometry, visibility, locks, entity references and extension
@@ -14,8 +35,17 @@ final class DigitStudioSpatialSidecar {
   DigitStudioSpatialSidecar({
     Map<String, Object?> rootMetadata = const {},
     Map<String, Map<String, Object?>> nodeMetadata = const {},
-  })  : rootMetadata = _copyObjectMap(rootMetadata),
-        nodeMetadata = _copyNodeMetadata(nodeMetadata);
+  })  : rootMetadata = _freezeObjectMap(rootMetadata),
+        nodeMetadata = _freezeNodeMetadata(nodeMetadata) {
+    if (this.rootMetadata.keys.any(_reservedSpatialRootMetadataFields.contains)) {
+      throw ArgumentError('Studio sidecar cannot override spatial root fields.');
+    }
+    for (final metadata in this.nodeMetadata.values) {
+      if (metadata.keys.any(_reservedSpatialNodeMetadataFields.contains)) {
+        throw ArgumentError('Studio sidecar cannot override Core-owned node fields.');
+      }
+    }
+  }
 
   final Map<String, Object?> rootMetadata;
   final Map<String, Map<String, Object?>> nodeMetadata;
@@ -69,7 +99,7 @@ final class DigitStudioSpatialMigrationResult {
   DigitStudioSpatialMigrationResult({
     required this.snapshot,
     required Map<String, Object?> runtimeStatusByNodeId,
-  }) : runtimeStatusByNodeId = _copyObjectMap(runtimeStatusByNodeId);
+  }) : runtimeStatusByNodeId = _freezeObjectMap(runtimeStatusByNodeId);
 
   final DigitStudioSpatialSnapshot snapshot;
   final Map<String, Object?> runtimeStatusByNodeId;
@@ -80,26 +110,8 @@ final class DigitStudioSpatialMigrationResult {
 /// The existing [DigitStudioDocumentAdapter] and planar editor session remain
 /// unchanged. This migration is opt-in and never changes legacy persistence.
 abstract final class DigitStudioSpatialMigration {
-  static const _coreElementFields = <String>{
-    'id',
-    'typeId',
-    'label',
-    'position',
-    'size',
-    'rotationDeg',
-    'pivotX',
-    'pivotY',
-    'parentId',
-    'locked',
-    'visible',
-    'domainEntityId',
-    'groupId',
-    'kindVersion',
-    'properties',
-    'status',
-  };
-
-  static const _rootCoreFields = <String>{'id', 'elements'};
+  static const _coreElementFields = _reservedSpatialNodeMetadataFields;
+  static const _rootCoreFields = _reservedSpatialRootMetadataFields;
 
   /// Lifts validated legacy [parentId] values into the v2 document hierarchy.
   ///
@@ -363,13 +375,35 @@ final class DigitStudioSpatialEditorSession {
 Map<String, Object?> _copyObjectMap(Map<String, Object?> source) =>
     _stringObjectMap(jsonDecode(jsonEncode(source)) as Map);
 
-Map<String, Map<String, Object?>> _copyNodeMetadata(
+Map<String, Object?> _freezeObjectMap(Map<String, Object?> source) =>
+    Map.unmodifiable({
+      for (final entry in source.entries)
+        entry.key: _freezeJsonValue(_copyJsonValue(entry.value)),
+    });
+
+Map<String, Map<String, Object?>> _freezeNodeMetadata(
   Map<String, Map<String, Object?>> source,
 ) =>
     Map.unmodifiable({
       for (final entry in source.entries)
-        entry.key: _copyObjectMap(entry.value),
+        entry.key: _freezeObjectMap(entry.value),
     });
+
+Object? _freezeJsonValue(Object? value) {
+  if (value is Map) {
+    return Map.unmodifiable({
+      for (final entry in value.entries)
+        if (entry.key is String)
+          entry.key as String: _freezeJsonValue(entry.value)
+        else
+          throw const FormatException('JSON object keys must be strings.'),
+    });
+  }
+  if (value is List) {
+    return List.unmodifiable(value.map(_freezeJsonValue));
+  }
+  return value;
+}
 
 Map<String, Object?> _stringObjectMap(Map source) {
   final result = <String, Object?>{};
