@@ -96,6 +96,7 @@ abstract final class DigitStudioSpatialMigration {
     'groupId',
     'kindVersion',
     'properties',
+    'status',
   };
 
   static const _rootCoreFields = <String>{'id', 'elements'};
