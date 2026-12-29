@@ -210,7 +210,7 @@ This projection is presentation-only. It does not modify the canonical layout do
 The standalone shared canvas supports keyboard geometry commands while retaining the same operation boundaries as pointer interaction:
 
 - Arrow keys move the selected visible, unlocked nodes by one Core logical unit. Shift+Arrow uses ten logical units.
-- Alt+Arrow changes each selected node's width or height by one logical unit. Dimensions are clamped to a minimum of one logical unit.
+- Alt+Arrow changes each selected node's width or height by one logical unit; Shift+Alt+Arrow uses ten. Dimensions are clamped to a minimum of one logical unit.
 - Q/E requests a five-degree negative/positive rotation through the existing LayoutRotationChange commit callback.
 - Move and resize each create one immutable Core transform operation and emit one completed onDocumentChanged update. There are no per-key preview commits or additional history stacks.
 
