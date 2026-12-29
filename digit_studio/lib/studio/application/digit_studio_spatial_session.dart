@@ -391,13 +391,14 @@ Map<String, Map<String, Object?>> _freezeNodeMetadata(
 
 Object? _freezeJsonValue(Object? value) {
   if (value is Map) {
-    return Map.unmodifiable({
-      for (final entry in value.entries)
-        if (entry.key is String)
-          entry.key as String: _freezeJsonValue(entry.value)
-        else
-          throw const FormatException('JSON object keys must be strings.'),
-    });
+    final result = <String, Object?>{};
+    for (final entry in value.entries) {
+      if (entry.key is! String) {
+        throw const FormatException('JSON object keys must be strings.');
+      }
+      result[entry.key as String] = _freezeJsonValue(entry.value);
+    }
+    return Map.unmodifiable(result);
   }
   if (value is List) {
     return List.unmodifiable(value.map(_freezeJsonValue));
