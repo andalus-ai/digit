@@ -38,6 +38,8 @@ class LayoutCanvas extends ConsumerStatefulWidget {
     this.multiLevelScene3DBuilder,
     this.levels = const [],
     this.levelIdForElement,
+    this.activeLevelId,
+    this.onElementCreatedInLevel,
   });
 
   /// Optional host-supplied 3D view. Kept as an injected builder so the
@@ -46,6 +48,8 @@ class LayoutCanvas extends ConsumerStatefulWidget {
   final StudioMultiLevel3DViewBuilder? multiLevelScene3DBuilder;
   final List<DigitLevelDescriptor> levels;
   final StudioElementLevelResolver? levelIdForElement;
+  final String? activeLevelId;
+  final StudioElementCreatedInLevel? onElementCreatedInLevel;
 
   @override
   ConsumerState<LayoutCanvas> createState() => LayoutCanvasState();
@@ -688,7 +692,17 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
               onAcceptWithDetails: (details) {
                 final local = _globalToCanvasPixels(details.offset);
                 if (local == null) return;
-                controller.addElement(details.data, Point2D(local.dx / kPixelsPerMeter, local.dy / kPixelsPerMeter));
+                final elementId = controller.addElement(
+                  details.data,
+                  Point2D(
+                    local.dx / kPixelsPerMeter,
+                    local.dy / kPixelsPerMeter,
+                  ),
+                );
+                final levelId = widget.activeLevelId;
+                if (levelId != null) {
+                  widget.onElementCreatedInLevel?.call(elementId, levelId);
+                }
               },
               builder: (context, candidateData, rejectedData) => content,
             ),

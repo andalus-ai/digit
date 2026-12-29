@@ -182,3 +182,18 @@ The Core spatial document now exposes an immutable batch reparent operation:
 - The source document remains immutable. The operation returns a new snapshot or throws.
 
 This slice does not yet add cascade deletion, subtree duplication, persisted Studio sidecar lifting, or v2 paired Studio history. Studio's existing session still pairs the planar `LayoutDocument` with its legacy sidecar; do not route v2 operations through that session until a dedicated migration and compatibility design is implemented.
+
+
+## Implementation status — MP3d deletion and subtree duplication
+
+Core now exposes explicit immutable hierarchy operations:
+
+- `removeNodes` requires `DigitSpatialDeleteMode`. `rejectIfChildren` refuses to orphan surviving nodes; `cascade` removes the complete descendant closure.
+- `duplicateSubtrees` duplicates selected hierarchy roots and all descendants, remaps every internal parent reference, and returns a source-to-copy ID map.
+- The host injects the ID generator. Core does not generate random IDs or assume a storage identity service.
+- A copied root whose original parent is outside the copied set becomes a root unless the caller supplies a destination parent. Selecting both an ancestor and its descendant copies that subtree only once.
+- Domain-entity bindings are cleared by default to prevent visual copies from silently claiming the same business entity. Hosts may explicitly opt into preserving them.
+- Generated IDs are checked for nonblank values, collisions with existing nodes and collisions within the batch before a result is returned.
+- Deletion and duplication are immutable and atomic. Existing source snapshots and planar schema v1 remain unchanged.
+
+This does not yet migrate Studio sidecar containment into v2 or provide paired v2 Studio undo/redo. Those remain prerequisites before enabling v2 persistence or replacing the legacy Studio session.

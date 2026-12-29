@@ -27,6 +27,8 @@ class StudioScreen extends ConsumerStatefulWidget {
     this.multiLevelScene3DBuilder,
     this.levels = const [],
     this.levelIdForElement,
+    this.activeLevelId,
+    this.onElementCreatedInLevel,
   });
 
   /// Optional host-supplied 3D renderer. When absent, Studio stays 2D/isometric
@@ -42,6 +44,13 @@ class StudioScreen extends ConsumerStatefulWidget {
   /// Resolves each stable element ID to a host-owned level ID.
   final StudioElementLevelResolver? levelIdForElement;
 
+  /// Explicit destination level for new palette drops. Null leaves placement
+  /// unassigned; Studio never infers a level from descriptor order.
+  final String? activeLevelId;
+
+  /// Host callback that records the new stable ID in its own level mapping.
+  final StudioElementCreatedInLevel? onElementCreatedInLevel;
+
   @override
   ConsumerState<StudioScreen> createState() => _StudioScreenState();
 }
@@ -55,6 +64,14 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
     final mode = ref.watch(studioControllerProvider.select((s) => s.mode));
     for (final level in widget.levels) {
       level.validated();
+    }
+    if (widget.activeLevelId != null &&
+        !widget.levels.any((level) => level.id == widget.activeLevelId)) {
+      throw ArgumentError.value(
+        widget.activeLevelId,
+        'activeLevelId',
+        'Must identify one of the supplied host-owned levels.',
+      );
     }
 
     return Scaffold(
@@ -74,6 +91,8 @@ class _StudioScreenState extends ConsumerState<StudioScreen> {
                 multiLevelScene3DBuilder: widget.multiLevelScene3DBuilder,
                 levels: widget.levels,
                 levelIdForElement: widget.levelIdForElement,
+                activeLevelId: widget.activeLevelId,
+                onElementCreatedInLevel: widget.onElementCreatedInLevel,
               ),
             ),
             if (mode == StudioMode.design) const InspectorPanel(),

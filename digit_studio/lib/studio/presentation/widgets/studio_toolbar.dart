@@ -39,11 +39,14 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
     final state = ref.watch(studioControllerProvider);
     final controller = ref.read(studioControllerProvider.notifier);
     final isDesign = state.mode == StudioMode.design;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final compactToolbar = screenWidth < 900;
+    final actionsWidth = (screenWidth * 0.48).clamp(120.0, 680.0);
 
     return AppBar(
       title: Row(
         children: [
-          const Text('Digital Twin Studio'),
+          Text(compactToolbar ? 'Digit' : 'Digital Twin Studio'),
           const SizedBox(width: 16),
           DropdownButton<String>(
             value: state.schema.domainType,
@@ -73,9 +76,11 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
         ],
       ),
       actions: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
+        SizedBox(
+          width: actionsWidth,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
         SegmentedButton<DigitViewMode>(
@@ -211,6 +216,7 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
           ),
         const SizedBox(width: 8),
             ],
+            ),
           ),
         ),
       ],
