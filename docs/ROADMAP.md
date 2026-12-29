@@ -176,3 +176,16 @@ Studio does not reinterpret containment or change its persisted schema.
 - Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
 - Tests cover semantic discovery, selected state and locked-node behavior. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
 - This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
+
+
+### MP3e — Studio spatial v2 migration and paired session
+
+An opt-in migration API now lifts validated legacy Studio hierarchy into the
+Core spatial document and separates non-spatial Studio extension metadata into
+a versioned sidecar. Operational status is extracted separately and excluded
+from design-time history. A dedicated spatial Studio session commits the
+document and sidecar atomically with monotonic revisions and paired undo/redo.
+The legacy planar adapter/session and persistence route remain unchanged.
+Remaining gates: green Studio/Core CI, golden migration fixtures from real
+legacy layouts, host persistence integration for paired v2 artifacts, and
+widget/command parity before any production route rollout.
