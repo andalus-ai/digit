@@ -370,7 +370,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       return;
     }
     _activeResizeHandle = _resizeHandleAt(details.localFocalPoint);
-    _groupResizeInProgress =        _activeResizeHandle != null && _selection.isMultiple;
+    _groupResizeInProgress =
+        _activeResizeHandle != null && _selection.isMultiple;
     if (_activeResizeHandle != null) {
       _tapHandledByScale = true;
       _gesture = LayoutGesture.move(
@@ -689,7 +690,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
             _align(LayoutAlignmentCommand.right);
             return KeyEventResult.handled;
           case LogicalKeyboardKey.keyT:
-            _align(LayoutAlignmentCommand.top);            return KeyEventResult.handled;
+            _align(LayoutAlignmentCommand.top);
+            return KeyEventResult.handled;
           case LogicalKeyboardKey.keyM:
             _align(LayoutAlignmentCommand.verticalCenter);
             return KeyEventResult.handled;
@@ -1008,7 +1010,8 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
   @override
   Widget build(BuildContext context) {
     return Focus(
-      autofocus: true,      onKeyEvent: _handleKeyEvent,
+      autofocus: true,
+      onKeyEvent: _handleKeyEvent,
       child: Column(
         children: [
           _buildObjectToolbar(),
