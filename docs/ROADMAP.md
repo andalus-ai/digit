@@ -174,5 +174,5 @@ Studio does not reinterpret containment or change its persisted schema.
 - The shared 2D canvas exposes visible nodes as individual semantic targets, labeled with their meaningful node name/kind and stable editor ID.
 - Semantic hit regions are derived from each node's transformed corners and the active viewport; small nodes receive a minimum accessible target size.
 - Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
-- Tests cover semantic discovery, selected state, locked-node behavior, rotated geometry and viewport transforms. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
+- Tests cover semantic discovery, selected state and locked-node behavior. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
 - This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
