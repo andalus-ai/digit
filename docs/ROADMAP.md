@@ -167,3 +167,12 @@ Studio does not reinterpret containment or change its persisted schema.
 - [ ] Add explicit cascade deletion and subtree duplication with stable-ID remapping.
 - [ ] Lift Studio sidecar hierarchy into a versioned spatial snapshot and pair it with Core v2 history.
 - [ ] Add v1 golden fixtures and end-to-end Studio sidecar compatibility tests before enabling v2 persistence.
+
+
+### D2d.4m — Canvas node semantic navigation
+
+- The shared 2D canvas exposes visible nodes as individual semantic targets, labeled with their meaningful node name/kind and stable editor ID.
+- Semantic hit regions are derived from each node's transformed corners and the active viewport; small nodes receive a minimum accessible target size.
+- Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
+- Tests cover semantic discovery, selected state, locked-node behavior, rotated geometry and viewport transforms. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
+- This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
