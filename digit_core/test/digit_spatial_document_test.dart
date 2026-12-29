@@ -6,17 +6,16 @@ void main() {
     String id, {
     String? parentId,
     DigitVector3 translation = DigitVector3.zero,
-  }) =>
-      DigitSpatialNode(
-        id: id,
-        kind: 'shape.box',
-        parentId: parentId,
-        geometry: DigitSpatialGeometry(
-          footprintWidth: 2,
-          footprintDepth: 3,
-          transform: DigitSpatialTransform(translation: translation),
-        ),
-      );
+  }) => DigitSpatialNode(
+    id: id,
+    kind: 'shape.box',
+    parentId: parentId,
+    geometry: DigitSpatialGeometry(
+      footprintWidth: 2,
+      footprintDepth: 3,
+      transform: DigitSpatialTransform(translation: translation),
+    ),
+  );
 
   group('DigitSpatialDocument', () {
     final frame = DigitSpatialCoordinateFrame(id: 'site-local', unit: 'm');
@@ -96,46 +95,47 @@ void main() {
       );
     });
 
-    test('retains shear in composed affine matrices instead of decomposing it', () {
-      final quarterTurn = DigitQuaternion(
-        0,
-        0,
-        0.7071067811865475,
-        0.7071067811865476,
-      );
-      final document = DigitSpatialDocument(
-        id: 'affine',
-        coordinateFrame: frame,
-        nodes: [
-          DigitSpatialNode(
-            id: 'parent',
-            kind: 'shape.box',
-            geometry: const DigitSpatialGeometry(
-              footprintWidth: 2,
-              footprintDepth: 2,
-              transform: DigitSpatialTransform(
-                scale: DigitVector3(2, 1, 1),
+    test(
+      'retains shear in composed affine matrices instead of decomposing it',
+      () {
+        final quarterTurn = DigitQuaternion(
+          0,
+          0,
+          0.7071067811865475,
+          0.7071067811865476,
+        );
+        final document = DigitSpatialDocument(
+          id: 'affine',
+          coordinateFrame: frame,
+          nodes: [
+            DigitSpatialNode(
+              id: 'parent',
+              kind: 'shape.box',
+              geometry: const DigitSpatialGeometry(
+                footprintWidth: 2,
+                footprintDepth: 2,
+                transform: DigitSpatialTransform(scale: DigitVector3(2, 1, 1)),
               ),
             ),
-          ),
-          DigitSpatialNode(
-            id: 'child',
-            kind: 'shape.box',
-            parentId: 'parent',
-            geometry: DigitSpatialGeometry(
-              footprintWidth: 1,
-              footprintDepth: 1,
-              transform: DigitSpatialTransform(rotation: quarterTurn),
+            DigitSpatialNode(
+              id: 'child',
+              kind: 'shape.box',
+              parentId: 'parent',
+              geometry: DigitSpatialGeometry(
+                footprintWidth: 1,
+                footprintDepth: 1,
+                transform: DigitSpatialTransform(rotation: quarterTurn),
+              ),
             ),
-          ),
-        ],
-      );
-      final matrix = document.worldMatrixFor('child');
-      expect(matrix.values[0], closeTo(0, 1e-9));
-      expect(matrix.values[1].abs(), closeTo(2, 1e-9));
-      expect(matrix.values[4].abs(), closeTo(1, 1e-9));
-      expect(matrix.values[5], closeTo(0, 1e-9));
-    });
+          ],
+        );
+        final matrix = document.worldMatrixFor('child');
+        expect(matrix.values[0], closeTo(0, 1e-9));
+        expect(matrix.values[1].abs(), closeTo(2, 1e-9));
+        expect(matrix.values[4].abs(), closeTo(1, 1e-9));
+        expect(matrix.values[5], closeTo(0, 1e-9));
+      },
+    );
   });
 
   group('DigitSpatialDocumentCodec', () {
@@ -161,7 +161,9 @@ void main() {
                 translation: DigitVector3(100, 200, 0),
               ),
             ),
-            properties: {'vendor': {'bayCount': 4}},
+            properties: {
+              'vendor': {'bayCount': 4},
+            },
           ),
         ],
       );
@@ -192,10 +194,7 @@ void main() {
         ),
       );
       expect(
-        () => DigitSpatialDocumentCodec.decode({
-          ...valid,
-          'schemaVersion': 3,
-        }),
+        () => DigitSpatialDocumentCodec.decode({...valid, 'schemaVersion': 3}),
         throwsUnsupportedError,
       );
       final data = valid['document'] as Map<String, Object?>;
@@ -219,47 +218,45 @@ void main() {
   });
 
   group('v1 to v2 migration', () {
-    test('preserves IDs, planar extents, pivoted rotation and opaque properties', () {
-      final source = DigitDocument(
-        id: 'legacy-floor',
-        nodes: [
-          DigitNode(
-            id: 'rotated-table',
-            kind: 'restaurant.table',
-            geometry: const DigitRect(
-              left: 0,
-              top: 0,
-              width: 2,
-              height: 2,
+    test(
+      'preserves IDs, planar extents, pivoted rotation and opaque properties',
+      () {
+        final source = DigitDocument(
+          id: 'legacy-floor',
+          nodes: [
+            DigitNode(
+              id: 'rotated-table',
+              kind: 'restaurant.table',
+              geometry: const DigitRect(left: 0, top: 0, width: 2, height: 2),
+              transform: const DigitTransform(
+                rotationDegrees: 90,
+                pivotX: 0.5,
+                pivotY: 0.5,
+              ),
+              properties: {'shape': 'round'},
             ),
-            transform: const DigitTransform(
-              rotationDegrees: 90,
-              pivotX: 0.5,
-              pivotY: 0.5,
-            ),
-            properties: {'shape': 'round'},
+          ],
+        );
+        final migrated = migrateDigitDocumentV1ToSpatialV2(
+          source,
+          coordinateFrame: DigitSpatialCoordinateFrame(
+            id: 'legacy-plan',
+            unit: 'logical',
           ),
-        ],
-      );
-      final migrated = migrateDigitDocumentV1ToSpatialV2(
-        source,
-        coordinateFrame: DigitSpatialCoordinateFrame(
-          id: 'legacy-plan',
-          unit: 'logical',
-        ),
-      );
-      final migratedNode = migrated.nodes.single;
-      expect(migratedNode.id, 'rotated-table');
-      expect(migratedNode.geometry.footprintWidth, 2);
-      expect(migratedNode.geometry.footprintDepth, 2);
-      expect(migratedNode.geometry.height, isNull);
-      expect(migratedNode.properties, {'shape': 'round'});
-      final migratedOrigin = migrated
-          .worldMatrixFor(migratedNode.id)
-          .transformPoint(DigitVector3.zero);
-      expect(migratedOrigin.x, closeTo(2, 1e-9));
-      expect(migratedOrigin.y, closeTo(0, 1e-9));
-    });
+        );
+        final migratedNode = migrated.nodes.single;
+        expect(migratedNode.id, 'rotated-table');
+        expect(migratedNode.geometry.footprintWidth, 2);
+        expect(migratedNode.geometry.footprintDepth, 2);
+        expect(migratedNode.geometry.height, isNull);
+        expect(migratedNode.properties, {'shape': 'round'});
+        final migratedOrigin = migrated
+            .worldMatrixFor(migratedNode.id)
+            .transformPoint(DigitVector3.zero);
+        expect(migratedOrigin.x, closeTo(2, 1e-9));
+        expect(migratedOrigin.y, closeTo(0, 1e-9));
+      },
+    );
 
     test('does not infer parent links or physical units', () {
       final source = DigitDocument(
@@ -268,12 +265,7 @@ void main() {
           DigitNode(
             id: 'one',
             kind: 'shape.rect',
-            geometry: const DigitRect(
-              left: 5,
-              top: 7,
-              width: 10,
-              height: 20,
-            ),
+            geometry: const DigitRect(left: 5, top: 7, width: 10, height: 20),
           ),
         ],
       );
@@ -297,17 +289,16 @@ void main() {
       String id, {
       String? parentId,
       DigitSpatialTransform transform = const DigitSpatialTransform(),
-    }) =>
-        DigitSpatialNode(
-          id: id,
-          kind: 'shape.box',
-          parentId: parentId,
-          geometry: DigitSpatialGeometry(
-            footprintWidth: 1,
-            footprintDepth: 1,
-            transform: transform,
-          ),
-        );
+    }) => DigitSpatialNode(
+      id: id,
+      kind: 'shape.box',
+      parentId: parentId,
+      geometry: DigitSpatialGeometry(
+        footprintWidth: 1,
+        footprintDepth: 1,
+        transform: transform,
+      ),
+    );
 
     test('preserve-local changes parent without rewriting local TRS', () {
       final source = DigitSpatialDocument(
@@ -363,10 +354,9 @@ void main() {
       );
 
       final before = source.worldMatrixFor('child');
-      final result = source.reparentNodes(
-        {'child': 'parent'},
-        mode: DigitSpatialReparentMode.preserveWorld,
-      );
+      final result = source.reparentNodes({
+        'child': 'parent',
+      }, mode: DigitSpatialReparentMode.preserveWorld);
       expect(
         result.worldMatrixFor('child').transformPoint(DigitVector3.zero),
         before.transformPoint(DigitVector3.zero),
@@ -377,23 +367,22 @@ void main() {
       );
     });
 
-    test('batch reparent validates the final graph independent of map order', () {
-      final source = DigitSpatialDocument(
-        id: 'batch',
-        coordinateFrame: frame,
-        nodes: [
-          spatialNode('root'),
-          spatialNode('a'),
-          spatialNode('b'),
-        ],
-      );
+    test(
+      'batch reparent validates the final graph independent of map order',
+      () {
+        final source = DigitSpatialDocument(
+          id: 'batch',
+          coordinateFrame: frame,
+          nodes: [spatialNode('root'), spatialNode('a'), spatialNode('b')],
+        );
 
-      final first = source.reparentNodes({'a': 'b', 'b': 'root'});
-      final second = source.reparentNodes({'b': 'root', 'a': 'b'});
-      expect(first.nodes, orderedEquals(second.nodes));
-      expect(first.nodeById('a')!.parentId, 'b');
-      expect(first.nodeById('b')!.parentId, 'root');
-    });
+        final first = source.reparentNodes({'a': 'b', 'b': 'root'});
+        final second = source.reparentNodes({'b': 'root', 'a': 'b'});
+        expect(first.nodes, orderedEquals(second.nodes));
+        expect(first.nodeById('a')!.parentId, 'b');
+        expect(first.nodeById('b')!.parentId, 'root');
+      },
+    );
 
     test('preserve-world rejects shear atomically', () {
       final quarterTurn = DigitQuaternion(
@@ -423,10 +412,9 @@ void main() {
       );
 
       expect(
-        () => source.reparentNodes(
-          {'child': 'parent'},
-          mode: DigitSpatialReparentMode.preserveWorld,
-        ),
+        () => source.reparentNodes({
+          'child': 'parent',
+        }, mode: DigitSpatialReparentMode.preserveWorld),
         throwsStateError,
       );
       expect(source.nodeById('child')!.parentId, isNull);
@@ -436,14 +424,19 @@ void main() {
       final matrix = DigitMatrix4.fromTransform(
         const DigitSpatialTransform(
           translation: DigitVector3(3, -2, 5),
-          rotation: DigitQuaternion(0, 0, 0.3826834323650898, 0.9238795325112867),
+          rotation: DigitQuaternion(
+            0,
+            0,
+            0.3826834323650898,
+            0.9238795325112867,
+          ),
           scale: DigitVector3(2, 3, 4),
         ),
       );
       const point = DigitVector3(7, 8, 9);
       final restored = matrix.inverse().transformPoint(
-            matrix.transformPoint(point),
-          );
+        matrix.transformPoint(point),
+      );
       expect(restored.x, closeTo(point.x, 1e-9));
       expect(restored.y, closeTo(point.y, 1e-9));
       expect(restored.z, closeTo(point.z, 1e-9));
@@ -454,39 +447,42 @@ void main() {
     });
   });
 
-
   group('atomic spatial deletion and subtree duplication', () {
-    final frame = DigitSpatialCoordinateFrame(id: 'delete-duplicate', unit: 'm');
+    final frame = DigitSpatialCoordinateFrame(
+      id: 'delete-duplicate',
+      unit: 'm',
+    );
 
     DigitSpatialNode item(
       String id, {
       String? parentId,
       String? domainEntityId,
-    }) =>
-        DigitSpatialNode(
-          id: id,
-          kind: 'shape.box',
-          parentId: parentId,
-          domainEntityId: domainEntityId ?? 'entity-$id',
-          geometry: const DigitSpatialGeometry(
-            footprintWidth: 2,
-            footprintDepth: 3,
-          ),
-          properties: {'source': id},
-        );
+    }) => DigitSpatialNode(
+      id: id,
+      kind: 'shape.box',
+      parentId: parentId,
+      domainEntityId: domainEntityId ?? 'entity-$id',
+      geometry: const DigitSpatialGeometry(
+        footprintWidth: 2,
+        footprintDepth: 3,
+      ),
+      properties: {'source': id},
+    );
 
     test('rejects deleting a parent with surviving children', () {
       final source = DigitSpatialDocument(
         id: 'delete-reject',
         coordinateFrame: frame,
-        nodes: [item('root'), item('child', parentId: 'root')],
+        nodes: [
+          item('root'),
+          item('child', parentId: 'root'),
+        ],
       );
 
       expect(
-        () => source.removeNodes(
-          {'root'},
-          mode: DigitSpatialDeleteMode.rejectIfChildren,
-        ),
+        () => source.removeNodes({
+          'root',
+        }, mode: DigitSpatialDeleteMode.rejectIfChildren),
         throwsStateError,
       );
       expect(source.nodes, hasLength(2));
@@ -504,10 +500,9 @@ void main() {
         ],
       );
 
-      final result = source.removeNodes(
-        {'root'},
-        mode: DigitSpatialDeleteMode.cascade,
-      );
+      final result = source.removeNodes({
+        'root',
+      }, mode: DigitSpatialDeleteMode.cascade);
       expect(result.nodes.map((node) => node.id), ['unrelated']);
       expect(source.nodes, hasLength(4));
     });
@@ -524,10 +519,10 @@ void main() {
         ],
       );
 
-      final result = source.duplicateSubtrees(
-        {'root', 'child'},
-        createId: (sourceId) => 'copy-$sourceId',
-      );
+      final result = source.duplicateSubtrees({
+        'root',
+        'child',
+      }, createId: (sourceId) => 'copy-$sourceId');
       expect(result.idMap, {
         'root': 'copy-root',
         'child': 'copy-child',
@@ -546,46 +541,50 @@ void main() {
       expect(source.nodes, hasLength(4));
     });
 
-    test('duplicating a child makes it a root unless a destination is given', () {
-      final source = DigitSpatialDocument(
-        id: 'duplicate-child',
-        coordinateFrame: frame,
-        nodes: [item('parent'), item('child', parentId: 'parent')],
-      );
+    test(
+      'duplicating a child makes it a root unless a destination is given',
+      () {
+        final source = DigitSpatialDocument(
+          id: 'duplicate-child',
+          coordinateFrame: frame,
+          nodes: [
+            item('parent'),
+            item('child', parentId: 'parent'),
+          ],
+        );
 
-      final detached = source.duplicateSubtrees(
-        {'child'},
-        createId: (_) => 'detached-child',
-      );
-      expect(detached.document.nodeById('detached-child')!.parentId, isNull);
+        final detached = source.duplicateSubtrees({
+          'child',
+        }, createId: (_) => 'detached-child');
+        expect(detached.document.nodeById('detached-child')!.parentId, isNull);
 
-      final attached = source.duplicateSubtrees(
-        {'child'},
-        createId: (_) => 'attached-child',
-        parentId: 'parent',
-      );
-      expect(
-        attached.document.nodeById('attached-child')!.parentId,
-        'parent',
-      );
-    });
+        final attached = source.duplicateSubtrees(
+          {'child'},
+          createId: (_) => 'attached-child',
+          parentId: 'parent',
+        );
+        expect(
+          attached.document.nodeById('attached-child')!.parentId,
+          'parent',
+        );
+      },
+    );
 
     test('rejects duplicate IDs before returning any changed snapshot', () {
       final source = DigitSpatialDocument(
         id: 'duplicate-invalid',
         coordinateFrame: frame,
-        nodes: [item('root'), item('child', parentId: 'root')],
+        nodes: [
+          item('root'),
+          item('child', parentId: 'root'),
+        ],
       );
 
       expect(
-        () => source.duplicateSubtrees(
-          {'root'},
-          createId: (_) => 'root',
-        ),
+        () => source.duplicateSubtrees({'root'}, createId: (_) => 'root'),
         throwsArgumentError,
       );
       expect(source.nodes, hasLength(2));
     });
   });
-
 }
