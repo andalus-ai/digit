@@ -193,6 +193,18 @@ void main() {
     await tester.tap(find.text('Inspector').last);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('paired-inspector-panel')), findsOneWidget);
+    await tester.tap(find.byTooltip('Close panel'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<IconButton>(find.byTooltip('Redo')).onPressed,
+      isNotNull,
+    );
   });
 
   testWidgets('tablet and desktop retain persistent three-pane composition', (

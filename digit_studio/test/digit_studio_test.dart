@@ -732,7 +732,7 @@ void main() {
         container.read(studioControllerProvider).schema.elements.single.position;
     expect(currentPosition.x, schema.elements.single.position.x);
     expect(currentPosition.y, schema.elements.single.position.y);
-    expect(container.read(studioControllerProvider).canUndo, isFalse);
+    expect(container.read(studioControllerProvider).canUndo, initialCanUndo);
   });
 
   group('LayoutBackendConfig', () {

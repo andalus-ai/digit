@@ -153,3 +153,17 @@ Studio does not reinterpret containment or change its persisted schema.
 - Numeric fields use associated input labels and 48×48 minimum stepper targets; stepper layout remains usable in narrow side panels.
 - Inspector headings, stable element IDs, lock state, layer selection/reorder, palette add actions and compact-sheet dismissal expose explicit accessibility semantics.
 - Automated semantics and target-size widget tests are authored. Manual VoiceOver/TalkBack and keyboard-only device/browser verification remain release checks.
+- Compact Palette, Inspector and Layers sheets temporarily own focus; after any dismissal path, restore focus to the existing paired Studio host command scope.
+- Keep one keyboard command handler and the existing `DigitStudioHostController` history path. Do not add a second editor/session or enable canvas-local document shortcuts.
+- Widget coverage opens and dismisses a compact panel, then verifies host-owned keyboard undo is still received. Native text-editing shortcuts remain unhandled while an editable control owns focus.
+- This is an incremental interaction-parity gate, not a claim that full canvas keyboard selection/move/resize/rotation parity is complete.
+
+
+### MP3c — Spatial hierarchy transform operations
+
+- [x] Add atomic batch reparenting with explicit preserve-local and preserve-world modes in Core.
+- [x] Add matrix inversion and checked affine-to-TRS decomposition; reject shear, reflection and singular transforms.
+- [x] Validate the final graph independent of batch input order and preserve immutable source snapshots.
+- [ ] Add explicit cascade deletion and subtree duplication with stable-ID remapping.
+- [ ] Lift Studio sidecar hierarchy into a versioned spatial snapshot and pair it with Core v2 history.
+- [ ] Add v1 golden fixtures and end-to-end Studio sidecar compatibility tests before enabling v2 persistence.
