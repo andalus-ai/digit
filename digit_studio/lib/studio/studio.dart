@@ -4,6 +4,7 @@ export 'application/digit_backend_config.dart';
 export 'application/digit_studio_document_adapter.dart';
 export 'application/digit_studio_editor_bridge.dart';
 export 'application/digit_studio_editor_session.dart';
+export 'application/digit_studio_spatial_session.dart';
 export 'application/digit_studio_host_controller.dart';
 export 'application/digit_studio_persistence_coordinator.dart';
 export 'application/digit_repository.dart';
