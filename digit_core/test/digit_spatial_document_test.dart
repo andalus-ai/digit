@@ -454,4 +454,138 @@ void main() {
     });
   });
 
+
+  group('atomic spatial deletion and subtree duplication', () {
+    final frame = DigitSpatialCoordinateFrame(id: 'delete-duplicate', unit: 'm');
+
+    DigitSpatialNode item(
+      String id, {
+      String? parentId,
+      String? domainEntityId,
+    }) =>
+        DigitSpatialNode(
+          id: id,
+          kind: 'shape.box',
+          parentId: parentId,
+          domainEntityId: domainEntityId ?? 'entity-$id',
+          geometry: const DigitSpatialGeometry(
+            footprintWidth: 2,
+            footprintDepth: 3,
+          ),
+          properties: {'source': id},
+        );
+
+    test('rejects deleting a parent with surviving children', () {
+      final source = DigitSpatialDocument(
+        id: 'delete-reject',
+        coordinateFrame: frame,
+        nodes: [item('root'), item('child', parentId: 'root')],
+      );
+
+      expect(
+        () => source.removeNodes(
+          {'root'},
+          mode: DigitSpatialDeleteMode.rejectIfChildren,
+        ),
+        throwsStateError,
+      );
+      expect(source.nodes, hasLength(2));
+    });
+
+    test('cascade deletion removes all descendants atomically', () {
+      final source = DigitSpatialDocument(
+        id: 'delete-cascade',
+        coordinateFrame: frame,
+        nodes: [
+          item('root'),
+          item('child', parentId: 'root'),
+          item('grandchild', parentId: 'child'),
+          item('unrelated'),
+        ],
+      );
+
+      final result = source.removeNodes(
+        {'root'},
+        mode: DigitSpatialDeleteMode.cascade,
+      );
+      expect(result.nodes.map((node) => node.id), ['unrelated']);
+      expect(source.nodes, hasLength(4));
+    });
+
+    test('duplicates complete subtrees and remaps internal parent IDs', () {
+      final source = DigitSpatialDocument(
+        id: 'duplicate-subtree',
+        coordinateFrame: frame,
+        nodes: [
+          item('root'),
+          item('child', parentId: 'root'),
+          item('grandchild', parentId: 'child'),
+          item('unrelated'),
+        ],
+      );
+
+      final result = source.duplicateSubtrees(
+        {'root', 'child'},
+        createId: (sourceId) => 'copy-$sourceId',
+      );
+      expect(result.idMap, {
+        'root': 'copy-root',
+        'child': 'copy-child',
+        'grandchild': 'copy-grandchild',
+      });
+      expect(result.document.nodeById('copy-root')!.parentId, isNull);
+      expect(result.document.nodeById('copy-child')!.parentId, 'copy-root');
+      expect(
+        result.document.nodeById('copy-grandchild')!.parentId,
+        'copy-child',
+      );
+      expect(result.document.nodeById('copy-root')!.domainEntityId, isNull);
+      expect(result.document.nodeById('copy-child')!.properties, {
+        'source': 'child',
+      });
+      expect(source.nodes, hasLength(4));
+    });
+
+    test('duplicating a child makes it a root unless a destination is given', () {
+      final source = DigitSpatialDocument(
+        id: 'duplicate-child',
+        coordinateFrame: frame,
+        nodes: [item('parent'), item('child', parentId: 'parent')],
+      );
+
+      final detached = source.duplicateSubtrees(
+        {'child'},
+        createId: (_) => 'detached-child',
+      );
+      expect(detached.document.nodeById('detached-child')!.parentId, isNull);
+
+      final attached = source.duplicateSubtrees(
+        {'child'},
+        createId: (_) => 'attached-child',
+        parentId: 'parent',
+      );
+      expect(
+        attached.document.nodeById('attached-child')!.parentId,
+        'parent',
+      );
+    });
+
+    test('rejects duplicate IDs before returning any changed snapshot', () {
+      final source = DigitSpatialDocument(
+        id: 'duplicate-invalid',
+        coordinateFrame: frame,
+        nodes: [item('root'), item('child', parentId: 'root')],
+      );
+
+      expect(
+        () => source.duplicateSubtrees(
+          {'root'},
+          createId: (_) => 'root',
+        ),
+        throwsArgumentError,
+      );
+      expect(source.nodes, hasLength(2));
+    });
+  });
+
 }
