@@ -185,3 +185,12 @@ Studio does not reinterpret containment or change its persisted schema.
 - Default nudge is one active grid step when snapping is enabled, otherwise one world unit. Shift+Arrow uses ten steps. Locked selected nodes are skipped.
 - Core/editor package retains renderer-neutral semantics and does not own paired document history. Studio host remains the only mutation/history boundary.
 - Coverage checks focus traversal, locked-node exclusion, exact movement deltas and paired undo. Full formatter/analyzer/widget CI remains required before validation.
+
+
+### D2d.4o — Paired keyboard resize and rotation
+
+- Paired Studio now routes Alt+Arrow resize and Q/E rotation through its existing host keyboard handler; text-editing focus and command-modifier shortcuts retain their existing behavior.
+- Resize applies the active grid step (or one world unit when snapping is off) to each selected visible/unlocked node, with Shift multiplying the step by ten and a one-unit minimum dimension.
+- Q/E applies a five-degree relative rotation to each selected visible/unlocked node around its own authored pivot. Multi-selection is one atomic Core transform and one paired history entry.
+- `DigitStudioHostController` remains the only mutation/history boundary. No generic canvas shortcuts, second history stack or sidecar schema changes are introduced.
+- Widget tests cover exact resize/rotation changes and paired undo. Formatter, analyzer, paired Studio tests and manual keyboard-only/accessibility verification remain required before validation or rollout.
