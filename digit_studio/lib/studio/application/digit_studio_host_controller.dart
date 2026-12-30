@@ -235,6 +235,33 @@ final class DigitStudioHostController extends ChangeNotifier {
     _commitIfChanged(next);
   }
 
+  /// Moves the current selection by one host-defined keyboard delta.
+  ///
+  /// All unlocked selected nodes are transformed in one Core transaction, so
+  /// keyboard movement participates in the same paired undo/redo history as
+  /// pointer gestures and inspector edits.
+  void moveSelectedNodes({required double deltaX, required double deltaY}) {
+    _requireDesignMode();
+    if (!deltaX.isFinite || !deltaY.isFinite ||
+        (deltaX == 0 && deltaY == 0)) {
+      return;
+    }
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final node in _session.document.nodes) {
+      if (!_selectedNodeIds.contains(node.id) || node.isLocked) continue;
+      patches[node.id] = LayoutNodeTransformPatch(
+        geometry: LayoutRect(
+          left: node.geometry.left + deltaX,
+          top: node.geometry.top + deltaY,
+          width: node.geometry.width,
+          height: node.geometry.height,
+        ).validated(),
+      );
+    }
+    if (patches.isEmpty) return;
+    _commitIfChanged(_session.document.transformNodes(patches));
+  }
+
   /// Applies an absolute rotation from the inspector as one history entry.
   void setNodeRotation(String nodeId, double rotationDegrees) {
     _requireDesignMode();
