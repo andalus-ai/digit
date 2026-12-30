@@ -99,6 +99,41 @@ void main() {
     expect(find.textContaining('table_2-0002'), findsOneWidget);
   });
 
+  testWidgets('paired arrow keys nudge selected nodes through host history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    TextField numericField(String label) => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == label,
+      ),
+    );
+    expect(numericField('X (m)').controller!.text, '2.50');
+    expect(numericField('Y (m)').controller!.text, '7.00');
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(numericField('X (m)').controller!.text, '2.00');
+    expect(numericField('Y (m)').controller!.text, '2.00');
+  });
+
   testWidgets('paired screen applies the registered domain generator', (
     tester,
   ) async {

@@ -269,15 +269,22 @@ class _LayoutEditorCanvasState extends State<LayoutEditorCanvas> {
       top: centerY - height / 2,
       width: width,
       height: height,
-      child: Semantics(
-        container: true,
-        button: !locked,
-        enabled: !locked,
-        selected: selected,
-        label: '${title}, ${node.id}',
-        value: locked ? 'Locked' : node.kind,
-        onTap: locked ? null : () => _selectNodeById(node.id),
-        child: const SizedBox.expand(),
+      child: Focus(
+        debugLabel: 'Digit canvas node ${node.id}',
+        onFocusChange: (hasFocus) {
+          if (hasFocus && !locked) _selectNodeById(node.id);
+        },
+        child: Semantics(
+          container: true,
+          focusable: true,
+          button: !locked,
+          enabled: !locked,
+          selected: selected,
+          label: '${title}, ${node.id}',
+          value: locked ? 'Locked' : node.kind,
+          onTap: locked ? null : () => _selectNodeById(node.id),
+          child: const SizedBox.expand(),
+        ),
       ),
     );
   }

@@ -176,3 +176,12 @@ Studio does not reinterpret containment or change its persisted schema.
 - Semantic selection uses the existing canvas selection callback and therefore remains compatible with host-controlled selection/history. Locked nodes are announced as locked and cannot be selected; invisible nodes are omitted.
 - Tests cover semantic discovery, selected state and locked-node behavior. Screen-reader traversal and activation still require manual VoiceOver/TalkBack verification.
 - This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
+
+
+### D2d.4m — Keyboard canvas navigation and nudge
+
+- Visible canvas nodes expose focusable semantic targets with stable IDs, accessible labels, selection state and lock state. Keyboard focus selects an unlocked node without changing document revision.
+- Paired Studio handles arrow-key movement through `DigitStudioHostController`; one key event creates one atomic transform transaction for all selected unlocked nodes.
+- Default nudge is one active grid step when snapping is enabled, otherwise one world unit. Shift+Arrow uses ten steps. Locked selected nodes are skipped.
+- Core/editor package retains renderer-neutral semantics and does not own paired document history. Studio host remains the only mutation/history boundary.
+- Coverage checks focus traversal, locked-node exclusion, exact movement deltas and paired undo. Full formatter/analyzer/widget CI remains required before validation.
