@@ -30,6 +30,7 @@ abstract interface class PairedLayoutRepository {
 abstract interface class SpatialLayoutRepository {
   Future<Map<String, Object?>?> findSpatialJson(String id);
   Future<void> saveSpatialJson(Map<String, Object?> document);
+  Future<void> deleteSpatial(String id);
 }
 
 /// Default repository: keeps saved layouts in memory for the lifetime of
@@ -95,8 +96,8 @@ class InMemoryLayoutRepository
   }
 
   @override
-  Future<void> delete(String id) async {
-    _store.remove(id);
-    _spatialStore.remove(id);
-  }
+  Future<void> delete(String id) async => _store.remove(id);
+
+  @override
+  Future<void> deleteSpatial(String id) async => _spatialStore.remove(id);
 }
