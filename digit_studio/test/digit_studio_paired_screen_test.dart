@@ -237,7 +237,12 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<IconButton>(find.byTooltip('Redo')).onPressed,
+      tester.widget<IconButton>(
+        find.descendant(
+          of: find.byTooltip('Redo'),
+          matching: find.byType(IconButton),
+        ),
+      ).onPressed,
       isNotNull,
     );
   });

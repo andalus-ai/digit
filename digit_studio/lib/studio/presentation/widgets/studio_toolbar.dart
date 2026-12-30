@@ -41,7 +41,7 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
     final isDesign = state.mode == StudioMode.design;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 900;
-    final actionsWidth = (screenWidth * 0.48).clamp(120.0, 680.0);
+    final actionsWidth = (screenWidth * 0.28).clamp(96.0, 320.0);
 
     return AppBar(
       title: Row(
