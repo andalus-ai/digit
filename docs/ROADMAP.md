@@ -186,6 +186,12 @@ a versioned sidecar. Operational status is extracted separately and excluded
 from design-time history. A dedicated spatial Studio session commits the
 document and sidecar atomically with monotonic revisions and paired undo/redo.
 The legacy planar adapter/session and persistence route remain unchanged.
-Remaining gates: green Studio/Core CI, golden migration fixtures from real
-legacy layouts, host persistence integration for paired v2 artifacts, and
-widget/command parity before any production route rollout.
+An opt-in `DigitStudioSpatialPersistenceCoordinator` now stores the Core v2
+codec and Studio sidecar as one versioned bundle through a separate
+`SpatialLayoutRepository` contract. The in-memory implementation keeps v2
+records in a separate key space from legacy v1 layouts; save acknowledgements
+are revision/generation-safe, and malformed loads cannot replace the active
+session. Runtime status remains excluded. Remaining gates: green Studio/Core
+CI, golden migration fixtures from real legacy layouts, a production backend
+implementation of `SpatialLayoutRepository`, and widget/command parity before
+any production route rollout.
