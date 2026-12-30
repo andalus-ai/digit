@@ -73,6 +73,42 @@ void main() {
     },
   );
 
+  testWidgets('canvas node targets participate in keyboard focus traversal', (
+    tester,
+  ) async {
+    final selections = <List<String>>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 400,
+            height: 300,
+            child: LayoutEditorCanvas(
+              document: _document(),
+              historyMode: DigitEditorHistoryMode.hostControlled,
+              onDocumentChanged: (_) {},
+              onSelectionChanged: (ids) => selections.add(ids),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Semantics &&
+            widget.label == 'restaurant.table, table-1' &&
+            widget.focusable,
+      ),
+      findsOneWidget,
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(selections, isNotEmpty);
+    expect(selections.last, ['table-1']);
+  });
+
   testWidgets('self-managed mode remains the default compatibility behavior', (
     tester,
   ) async {
