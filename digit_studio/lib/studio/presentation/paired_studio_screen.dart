@@ -180,6 +180,27 @@ class _DigitStudioPairedScreenState
       }
     }
 
+    if (!command && selected.isNotEmpty) {
+      final direction = switch (key) {
+        LogicalKeyboardKey.arrowLeft => const Offset(-1, 0),
+        LogicalKeyboardKey.arrowRight => const Offset(1, 0),
+        LogicalKeyboardKey.arrowUp => const Offset(0, -1),
+        LogicalKeyboardKey.arrowDown => const Offset(0, 1),
+        _ => Offset.zero,
+      };
+      if (direction != Offset.zero) {
+        final gridSize = _host.state.snapToGrid
+            ? _host.state.schema.gridSize
+            : 1.0;
+        final multiplier = shift ? 10.0 : 1.0;
+        _runDocumentCommand(() => _host.moveSelectedNodes(
+          deltaX: direction.dx * gridSize * multiplier,
+          deltaY: direction.dy * gridSize * multiplier,
+        ));
+        return KeyEventResult.handled;
+      }
+    }
+
     if (!command &&
         selected.isNotEmpty &&
         (key == LogicalKeyboardKey.delete ||
