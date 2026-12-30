@@ -145,3 +145,6 @@ Use **Digit** for the product/repository. Use “layout” only for the authored
 
 
 57. **Canvas nodes are keyboard reachable and paired movement is host-owned.** Expose each visible node as a focusable semantic target with stable ID, label, lock state and selection state. Focusing an unlocked node updates transient host selection only. Arrow keys move the selected unlocked nodes through one `DigitStudioHostController` transaction; default movement uses the active grid step when snapping is enabled (otherwise one world unit), and Shift multiplies the step by ten. Locked nodes never move. Preserve native text-editing keys and keep all undo/redo in paired history.
+
+
+60. **Paired keyboard geometry remains host-owned.** Route Alt+Arrow resize and Q/E rotation from the paired Studio screen through `DigitStudioHostController`; never enable canvas-local geometry shortcuts in host-controlled mode. Resize and rotate the complete selected visible/unlocked set in one immutable Core transform transaction and one paired history entry. Resize dimensions must remain at least one logical unit; rotation applies a relative delta around each node's authored pivot. Preserve native text editing, design-mode guards, sidecar metadata and undo/redo. Test exact deltas and one-step undo for both commands.
