@@ -225,3 +225,18 @@ This is an isolated migration/session API, not a production route switch. The
 legacy adapter, legacy JSON shape and current Studio session remain intact.
 The host must keep runtime status in its runtime projection and persist the
 Core spatial document and Studio sidecar as paired versioned artifacts.
+
+
+### Spatial v2 persistence boundary
+
+The opt-in Studio v2 persistence path stores a single versioned bundle
+containing the canonical Core spatial-document envelope and the versioned
+Studio sidecar envelope. It uses the separate `SpatialLayoutRepository`
+contract and must not share a legacy v1 record's key space or serialize
+through `LayoutSchema`. Save acknowledgements are conditional on the same
+session generation and revision still being active after the write completes.
+A load fully decodes and validates both envelopes before replacing the active
+session. Runtime status is not persisted in the design-time bundle; it remains
+a separate runtime-state concern. A production backend adapter and migration
+of real legacy fixtures are still required before enabling v2 persistence in
+the production route.
