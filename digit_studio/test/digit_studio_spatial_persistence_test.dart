@@ -50,6 +50,11 @@ final class _BlockingSpatialRepository implements SpatialLayoutRepository {
     if (!started.isCompleted) started.complete();
     await release.future;
   }
+
+  @override
+  Future<void> deleteSpatial(String id) async {
+    if (stored?['documentId'] == id) stored = null;
+  }
 }
 
 void main() {
