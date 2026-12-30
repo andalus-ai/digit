@@ -365,4 +365,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ELEMENTS'), findsNothing);
   });
+
+  testWidgets('paired Alt+Arrow resizes through one host history entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    TextField numericField(String label) => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == label,
+      ),
+    );
+    double fieldValue(String label) =>
+        double.parse(numericField(label).controller!.text);
+
+    final initialWidth = fieldValue('Width (m)');
+    final initialDepth = fieldValue('Depth (m)');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pumpAndSettle();
+
+    expect(fieldValue('Width (m)'), initialWidth + 0.5);
+    expect(fieldValue('Depth (m)'), initialDepth);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(fieldValue('Width (m)'), initialWidth);
+  });
+
+  testWidgets('paired Q/E rotates through one host history entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    TextField rotationField() => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == 'Rotation (°)',
+      ),
+    );
+    double rotation() => double.parse(rotationField().controller!.text);
+
+    expect(rotation(), 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.pumpAndSettle();
+    expect(rotation(), 5);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(rotation(), 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    await tester.pumpAndSettle();
+    expect(rotation(), 355);
+  });
+
 }

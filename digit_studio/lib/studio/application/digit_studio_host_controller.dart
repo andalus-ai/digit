@@ -262,6 +262,75 @@ final class DigitStudioHostController extends ChangeNotifier {
     _commitIfChanged(_session.document.transformNodes(patches));
   }
 
+  /// Resizes all selected visible, unlocked nodes in one paired transaction.
+  ///
+  /// Deltas are applied to each node's authored width and height. Dimensions
+  /// are clamped to one logical unit; the host creates one history entry for
+  /// the complete selection.
+  void resizeSelectedNodes({required double deltaWidth, required double deltaHeight}) {
+    _requireDesignMode();
+    if (!deltaWidth.isFinite || !deltaHeight.isFinite ||
+        (deltaWidth == 0 && deltaHeight == 0)) {
+      return;
+    }
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final node in _session.document.nodes) {
+      if (!_selectedNodeIds.contains(node.id) ||
+          !node.isVisible ||
+          node.isLocked) {
+        continue;
+      }
+      final width = (node.geometry.width + deltaWidth)
+          .clamp(1.0, double.infinity)
+          .toDouble();
+      final height = (node.geometry.height + deltaHeight)
+          .clamp(1.0, double.infinity)
+          .toDouble();
+      if (width == node.geometry.width && height == node.geometry.height) {
+        continue;
+      }
+      patches[node.id] = LayoutNodeTransformPatch(
+        geometry: LayoutRect(
+          left: node.geometry.left,
+          top: node.geometry.top,
+          width: width,
+          height: height,
+        ).validated(),
+      );
+    }
+    if (patches.isEmpty) return;
+    _commitIfChanged(_session.document.transformNodes(patches));
+  }
+
+  /// Rotates all selected visible, unlocked nodes by one shared delta.
+  ///
+  /// Each node rotates around its own authored pivot. The complete selection
+  /// is committed atomically to the paired Core + Studio history.
+  void rotateSelectedNodes({required double deltaDegrees}) {
+    _requireDesignMode();
+    if (!deltaDegrees.isFinite || deltaDegrees == 0) return;
+    final patches = <String, LayoutNodeTransformPatch>{};
+    for (final node in _session.document.nodes) {
+      if (!_selectedNodeIds.contains(node.id) ||
+          !node.isVisible ||
+          node.isLocked) {
+        continue;
+      }
+      final rotation = ((node.transform.rotationDegrees + deltaDegrees) %
+              360 +
+          360) %
+          360;
+      if (rotation == node.transform.rotationDegrees) continue;
+      patches[node.id] = LayoutNodeTransformPatch(
+        transform: node.transform.copyWith(
+          rotationDegrees: rotation,
+        ).validated(),
+      );
+    }
+    if (patches.isEmpty) return;
+    _commitIfChanged(_session.document.transformNodes(patches));
+  }
+
   /// Applies an absolute rotation from the inspector as one history entry.
   void setNodeRotation(String nodeId, double rotationDegrees) {
     _requireDesignMode();
