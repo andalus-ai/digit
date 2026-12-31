@@ -462,6 +462,7 @@ class LayoutCanvasState extends ConsumerState<LayoutCanvas> {
             if (_viewMode == DigitViewMode.isometric)
               Positioned.fill(
                 child: CustomPaint(
+                  key: const ValueKey('digit-isometric-painter'),
                   painter: _IsometricLayoutPainter(
                     schema: schema.copyWith(elements: visibleElements),
                     selectedIds: state.selectedIds,
