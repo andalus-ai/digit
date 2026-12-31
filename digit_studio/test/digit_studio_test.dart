@@ -67,11 +67,7 @@ void main() {
       await tester.tap(find.text('Isometric'));
       await tester.pumpAndSettle();
 
-      final painterFinder = find.byWidgetPredicate(
-        (widget) =>
-            widget is CustomPaint &&
-            widget.painter.toString().contains('_IsometricLayoutPainter'),
-      );
+      final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
       final canvasRect = tester.getRect(painterFinder);
       final start = canvasRect.topLeft + const Offset(18, 18);
       final end = canvasRect.topLeft + const Offset(110, 90);
@@ -228,11 +224,7 @@ void main() {
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
-    final painterFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.toString().contains('_IsometricLayoutPainter'),
-    );
+    final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
     expect(painterFinder, findsOneWidget);
     final painterOrigin = tester.getTopLeft(painterFinder);
     final projection = DigitIsometricProjection();
@@ -322,11 +314,7 @@ void main() {
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
-    final painterFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.toString().contains('_IsometricLayoutPainter'),
-    );
+    final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
     expect(painterFinder, findsOneWidget);
     final origin = tester.getTopLeft(painterFinder);
     final projection = DigitIsometricProjection();
@@ -514,11 +502,7 @@ void main() {
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
-    final painterFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.toString().contains('_IsometricLayoutPainter'),
-    );
+    final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
     expect(painterFinder, findsOneWidget);
     final origin = tester.getTopLeft(painterFinder);
     final projection = DigitIsometricProjection();
@@ -608,11 +592,7 @@ void main() {
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
-    final painterFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.toString().contains('_IsometricLayoutPainter'),
-    );
+    final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
     expect(painterFinder, findsOneWidget);
     final canvasRect = tester.getRect(painterFinder);
     final start = canvasRect.topLeft + const Offset(16, 16);
@@ -686,11 +666,7 @@ void main() {
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
-    final painterFinder = find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          widget.painter.toString().contains('_IsometricLayoutPainter'),
-    );
+    final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
     final canvasRect = tester.getRect(painterFinder);
     final start = canvasRect.topLeft + const Offset(18, 18);
     final end = canvasRect.topLeft + const Offset(100, 92);
