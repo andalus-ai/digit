@@ -197,3 +197,46 @@ Core now exposes explicit immutable hierarchy operations:
 - Deletion and duplication are immutable and atomic. Existing source snapshots and planar schema v1 remain unchanged.
 
 This does not yet migrate Studio sidecar containment into v2 or provide paired v2 Studio undo/redo. Those remain prerequisites before enabling v2 persistence or replacing the legacy Studio session.
+
+
+## Implementation status — MP3e Studio spatial migration and paired history
+
+Studio now has an opt-in migration boundary alongside the unchanged planar
+adapter/session:
+
+- `DigitStudioSpatialMigration.fromLegacy` requires an explicit coordinate
+  frame and unit, migrates the planar Core document through the Core v1-to-v2
+  migration, and lifts legacy `parentId` values into the v2 spatial graph.
+- The complete v2 graph is validated before a migration result is returned.
+  Missing parents, self-parenting and cycles are rejected; no hierarchy is
+  guessed or repaired.
+- The versioned Studio sidecar stores root metadata and per-node extension
+  fields that are not owned by Core. It does not duplicate spatial hierarchy,
+  geometry, locks, visibility, entity bindings or Core properties.
+- Operational `status` is extracted into a separate migration result and is
+  not stored in the design-time sidecar or paired undo history.
+- `DigitStudioSpatialSidecarCodec` versions the non-spatial metadata
+  independently and binds it to the spatial document ID.
+- `DigitStudioSpatialEditorSession` commits the spatial document and Studio
+  sidecar as one immutable snapshot, with one monotonic session revision and
+  paired undo/redo.
+
+This is an isolated migration/session API, not a production route switch. The
+legacy adapter, legacy JSON shape and current Studio session remain intact.
+The host must keep runtime status in its runtime projection and persist the
+Core spatial document and Studio sidecar as paired versioned artifacts.
+
+
+### Spatial v2 persistence boundary
+
+The opt-in Studio v2 persistence path stores a single versioned bundle
+containing the canonical Core spatial-document envelope and the versioned
+Studio sidecar envelope. It uses the separate `SpatialLayoutRepository`
+contract and must not share a legacy v1 record's key space or serialize
+through `LayoutSchema`. Save acknowledgements are conditional on the same
+session generation and revision still being active after the write completes.
+A load fully decodes and validates both envelopes before replacing the active
+session. Runtime status is not persisted in the design-time bundle; it remains
+a separate runtime-state concern. A production backend adapter and migration
+of real legacy fixtures are still required before enabling v2 persistence in
+the production route.

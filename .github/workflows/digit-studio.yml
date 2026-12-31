@@ -32,5 +32,7 @@ jobs:
         # Keep analyzer warnings/errors blocking while info-only SDK notices
         # remain visible without preventing the test step from executing.
         run: dart analyze --fatal-warnings
+      - name: Spatial v2 migration and paired-session tests
+        run: flutter test test/digit_studio_spatial_session_test.dart test/digit_studio_spatial_persistence_test.dart --reporter expanded
       - name: Test
         run: flutter test --reporter expanded

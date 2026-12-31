@@ -178,6 +178,23 @@ Studio does not reinterpret containment or change its persisted schema.
 - This does not yet provide keyboard move/resize/rotation commands or establish full paired-editor interaction parity.
 
 
+### MP3e — Studio spatial v2 migration and paired session
+
+An opt-in migration API now lifts validated legacy Studio hierarchy into the
+Core spatial document and separates non-spatial Studio extension metadata into
+a versioned sidecar. Operational status is extracted separately and excluded
+from design-time history. A dedicated spatial Studio session commits the
+document and sidecar atomically with monotonic revisions and paired undo/redo.
+The legacy planar adapter/session and persistence route remain unchanged.
+An opt-in `DigitStudioSpatialPersistenceCoordinator` now stores the Core v2
+codec and Studio sidecar as one versioned bundle through a separate
+`SpatialLayoutRepository` contract. The in-memory implementation keeps v2
+records in a separate key space from legacy v1 layouts; save acknowledgements
+are revision/generation-safe, and malformed loads cannot replace the active
+session. Runtime status remains excluded. Remaining gates: green Studio/Core
+CI, golden migration fixtures from real legacy layouts, a production backend
+implementation of `SpatialLayoutRepository`, and widget/command parity before
+any production route rollout.
 ### D2d.4m — Keyboard canvas navigation and nudge
 
 - Visible canvas nodes expose focusable semantic targets with stable IDs, accessible labels, selection state and lock state. Keyboard focus selects an unlocked node without changing document revision.
