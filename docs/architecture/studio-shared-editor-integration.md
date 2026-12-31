@@ -203,3 +203,16 @@ Retain the legacy canvas as a compatibility fallback until a separate removal ch
 The shared canvas projects each visible Core node into a semantic target positioned from the node's transformed corners after applying the active viewport translation and scale. The semantic label includes the meaningful node name (or kind fallback) and stable editor ID. The selected flag reflects the same transient selection used by pointer interaction. Locked nodes remain discoverable with a locked value but expose no selection action; invisible nodes have no semantic target.
 
 This projection is presentation-only. It does not modify the canonical layout document, persist viewport state, create a second selection model, or own document history. Selection activation calls the same selection callback as pointer selection, allowing an embedding host to remain authoritative.
+
+
+### D2d.4o — Paired keyboard resize and rotation
+
+The paired Studio keyboard handler extends the existing host-owned arrow nudge model:
+
+- Alt+Arrow changes width or height by the active grid step when snapping is enabled, otherwise one world unit. Shift+Alt+Arrow applies ten steps. Dimensions clamp to at least one logical unit.
+- Q/E rotates each selected visible, unlocked node by five degrees in the negative/positive direction. Each node rotates around its own authored pivot; this is not a group-orbit transform.
+- `DigitStudioHostController` applies the full selected set as one immutable Core transform and one paired session history entry. Undo/redo therefore restores the complete prior selection geometry/rotation and its paired sidecar snapshot.
+- The paired route continues to disable canvas-local document shortcuts. The generic canvas is not a second keyboard command owner in this composition.
+- Native text editing remains unhandled while an `EditableText` owns focus. Geometry commands remain unavailable outside Design mode through the host's mode guard.
+
+The resize/rotation keyboard mapping is intentionally host-specific because paired Studio owns mode, sidecar and history semantics. Do not move these commands into Core or create a second editor shortcut layer.

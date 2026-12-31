@@ -99,6 +99,41 @@ void main() {
     expect(find.textContaining('table_2-0002'), findsOneWidget);
   });
 
+  testWidgets('paired arrow keys nudge selected nodes through host history', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pumpAndSettle();
+
+    TextField numericField(String label) => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == label,
+      ),
+    );
+    expect(numericField('X (m)').controller!.text, '2.50');
+    expect(numericField('Y (m)').controller!.text, '7.00');
+
+    await tester.tap(find.byTooltip('Undo'));
+    await tester.pumpAndSettle();
+    expect(numericField('X (m)').controller!.text, '2.00');
+    expect(numericField('Y (m)').controller!.text, '2.00');
+  });
+
   testWidgets('paired screen applies the registered domain generator', (
     tester,
   ) async {
@@ -202,7 +237,12 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
     expect(
-      tester.widget<IconButton>(find.byTooltip('Redo')).onPressed,
+      tester.widget<IconButton>(
+        find.descendant(
+          of: find.byTooltip('Redo'),
+          matching: find.byType(IconButton),
+        ),
+      ).onPressed,
       isNotNull,
     );
   });
@@ -325,4 +365,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('ELEMENTS'), findsNothing);
   });
+
+  testWidgets('paired Alt+Arrow resizes through one host history entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    TextField numericField(String label) => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == label,
+      ),
+    );
+    double fieldValue(String label) =>
+        double.parse(numericField(label).controller!.text);
+
+    final initialWidth = fieldValue('Width (m)');
+    final initialDepth = fieldValue('Depth (m)');
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+    await tester.pumpAndSettle();
+
+    expect(fieldValue('Width (m)'), initialWidth + 0.5);
+    expect(fieldValue('Depth (m)'), initialDepth);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(fieldValue('Width (m)'), initialWidth);
+  });
+
+  testWidgets('paired Q/E rotates through one host history entry', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: DigitStudioPairedScreen(initialDocumentJson: _fixture()),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Table (2)'));
+    await tester.pumpAndSettle();
+
+    TextField rotationField() => tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) => widget is TextField &&
+            widget.decoration?.labelText == 'Rotation (°)',
+      ),
+    );
+    double rotation() => double.parse(rotationField().controller!.text);
+
+    expect(rotation(), 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await tester.pumpAndSettle();
+    expect(rotation(), 5);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(rotation(), 0);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
+    await tester.pumpAndSettle();
+    expect(rotation(), 355);
+  });
+
 }

@@ -166,6 +166,37 @@ void main() {
       expect(notifications, 3);
     });
 
+    test('keyboard nudge moves selected unlocked nodes in one paired history entry', () {
+      final source = _fixture();
+      (source['elements'] as List).add({
+        'id': 'sensor-01',
+        'typeId': 'factory.sensor',
+        'label': 'Sensor 01',
+        'position': {'x': 12, 'y': 18},
+        'size': {'width': 1, 'depth': 1},
+        'locked': true,
+      });
+      final host = DigitStudioHostController.openJson(source);
+      addTearDown(host.dispose);
+      host.setSelection(['machine-01', 'sensor-01']);
+
+      host.moveSelectedNodes(deltaX: 0.5, deltaY: -1.0);
+
+      expect(host.document.revision, 1);
+      expect(host.document.nodeById('machine-01')!.geometry.position,
+          const LayoutPoint(5.5, 7));
+      expect(host.document.nodeById('sensor-01')!.geometry.position,
+          const LayoutPoint(12, 18));
+      expect(host.state.selectedNodeIds, {'machine-01', 'sensor-01'});
+      expect(host.state.canUndo, isTrue);
+
+      host.undo();
+      expect(host.document.nodeById('machine-01')!.geometry.position,
+          const LayoutPoint(5, 8));
+      expect(host.document.nodeById('sensor-01')!.geometry.position,
+          const LayoutPoint(12, 18));
+    });
+
     test('undo and redo are routed through the paired session only', () {
       final host = DigitStudioHostController.openJson(_fixture());
       addTearDown(host.dispose);
