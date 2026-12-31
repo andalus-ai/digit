@@ -238,7 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       tester.widget<IconButton>(
-        find.descendant(
+        find.ancestor(
           of: find.byTooltip('Redo'),
           matching: find.byType(IconButton),
         ),
