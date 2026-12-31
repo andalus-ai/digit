@@ -41,38 +41,48 @@ class StudioToolbarState extends ConsumerState<StudioToolbar> {
     final isDesign = state.mode == StudioMode.design;
     final screenWidth = MediaQuery.sizeOf(context).width;
     final compactToolbar = screenWidth < 900;
-    final actionsWidth = (screenWidth * 0.28).clamp(96.0, 320.0);
+    final actionsWidth = (screenWidth * 0.55).clamp(180.0, 440.0);
 
     return AppBar(
       title: Row(
         children: [
           Text(compactToolbar ? 'Digit' : 'Digital Twin Studio'),
           const SizedBox(width: 16),
-          DropdownButton<String>(
-            value: state.schema.domainType,
-            underline: const SizedBox.shrink(),
-            items: [
-              for (final preset in DomainPresets.all) DropdownMenuItem(value: preset.id, child: Text(preset.label)),
-            ],
-            onChanged: (domainId) async {
-              if (domainId == null || domainId == state.schema.domainType) return;
-              if (state.schema.elements.isNotEmpty) {
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (_) => AlertDialog(
-                    title: const Text('Switch domain?'),
-                    content: const Text('This clears the current layout. Save or export it first if you want to keep it.'),
-                    actions: [
-                      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                      FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Switch')),
-                    ],
-                  ),
-                );
-                if (confirmed != true) return;
-              }
-              controller.switchDomain(domainId);
-            },
-          ),
+          if (!compactToolbar)
+            DropdownButton<String>(
+              value: state.schema.domainType,
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final preset in DomainPresets.all)
+                  DropdownMenuItem(value: preset.id, child: Text(preset.label)),
+              ],
+              onChanged: (domainId) async {
+                if (domainId == null || domainId == state.schema.domainType) return;
+                if (state.schema.elements.isNotEmpty) {
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Switch domain?'),
+                      content: const Text(
+                        'This clears the current layout. Save or export it first if you want to keep it.',
+                      ),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context, false),
+                          child: const Text('Cancel'),
+                        ),
+                        FilledButton(
+                          onPressed: () => Navigator.pop(context, true),
+                          child: const Text('Switch'),
+                        ),
+                      ],
+                    ),
+                  );
+                  if (confirmed != true) return;
+                }
+                controller.switchDomain(domainId);
+              },
+            ),
         ],
       ),
       actions: [
