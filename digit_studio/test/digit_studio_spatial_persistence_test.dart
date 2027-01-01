@@ -79,7 +79,7 @@ void main() {
       );
       expect(await other.load('spatial-persist-01'), isTrue);
       expect(other.snapshot.document.id, 'spatial-persist-01');
-      expect(other.snapshot.coordinateFrame.unit, 'm');
+      expect(other.snapshot.document.coordinateFrame.unit, 'm');
       expect(other.snapshot.sidecar.rootMetadata['name'], 'Factory A');
       expect(
         other.snapshot.sidecar.nodeMetadata['zone-01']!['vendorExtension'],
