@@ -286,6 +286,8 @@ void main() {
   testWidgets('paired inspector exposes labeled controls and accessible targets', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -316,6 +318,8 @@ void main() {
   testWidgets('paired layer entries expose selection and reorder affordances', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp(
@@ -342,6 +346,8 @@ void main() {
   testWidgets('compact navigation and panel dismissal have accessible labels', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
