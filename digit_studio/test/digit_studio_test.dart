@@ -64,7 +64,8 @@ void main() {
 
       await tester.pumpWidget(buildScreen(initialLevel));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Isometric'));
+      await tester.ensureVisible(find.text('Isometric'));
+    await tester.tap(find.text('Isometric'));
       await tester.pumpAndSettle();
 
       final painterFinder = find.byKey(const ValueKey('digit-isometric-painter'));
@@ -221,6 +222,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
@@ -311,6 +313,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
@@ -415,6 +418,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
     expect(
@@ -422,6 +426,7 @@ void main() {
       {'stable-table-id'},
     );
 
+    await tester.ensureVisible(find.text('2D'));
     await tester.tap(find.text('2D'));
     await tester.pumpAndSettle();
     expect(
@@ -499,6 +504,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
@@ -589,6 +595,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
@@ -663,6 +670,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Isometric'));
     await tester.tap(find.text('Isometric'));
     await tester.pumpAndSettle();
 
@@ -683,6 +691,7 @@ void main() {
 
     // Switch projections while the original pointer is still down. Its
     // remaining movement must not pan or select in the new coordinate space.
+    await tester.ensureVisible(find.text('2D'));
     await tester.tap(find.text('2D'));
     await tester.pumpAndSettle();
     expect(
